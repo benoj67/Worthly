@@ -1,0 +1,47 @@
+
+const API_URL = 'http://127.0.0.1:8001'
+
+export type ApiProduct = {
+  id: number
+  name: string
+  brand: string | null
+  category: string
+  description: string | null
+  model_number: string | null
+}
+
+export async function getProducts(): Promise<ApiProduct[]> {
+  const response = await fetch(`${API_URL}/api/products`)
+
+  if (!response.ok) {
+    throw new Error('Unable to retrieve products')
+  }
+
+  return response.json()
+}
+
+export type ProductCreate = {
+  name: string
+  brand: string | null
+  category: string
+  description: string | null
+  model_number: string | null
+}
+
+export async function createProduct(
+  product: ProductCreate
+): Promise<ApiProduct> {
+  const response = await fetch(`${API_URL}/api/products`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(product),
+  })
+
+  if (!response.ok) {
+    throw new Error('Unable to create product')
+  }
+
+  return response.json()
+}

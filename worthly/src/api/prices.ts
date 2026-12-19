@@ -1,0 +1,59 @@
+
+const API_URL = 'http://127.0.0.1:8001'
+
+export type ProductPrice = {
+  id: number
+  product_id: number
+  retailer_id: number
+  retailer_name: string
+  price: number
+  currency: string
+  product_url: string | null
+  recorded_at: string
+}
+
+export async function getProductPrices(
+  productId: number
+): Promise<ProductPrice[]> {
+  const response = await fetch(
+    `${API_URL}/api/products/${productId}/compare`
+  )
+
+  if (!response.ok) {
+    throw new Error('Unable to retrieve price comparisons')
+  }
+
+  return response.json()
+}
+
+
+export type ProductPriceCreate = {
+  product_id: number
+  retailer_id: number
+  price: number
+  currency: string
+  product_url: string | null
+  in_stock: boolean
+}
+
+export async function createProductPrice(
+  price: ProductPriceCreate
+) {
+  const response = await fetch(`${API_URL}/api/prices`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(price),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Unable to save product price'
+    )
+  }
+
+  return response.json()
+}

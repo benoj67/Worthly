@@ -145,6 +145,38 @@ def read_product_prices(
     "/api/products/{product_id}/compare",
     response_model=list[schemas.PriceComparisonResponse],
 )
+
+@app.get("/api/products/{product_id}/analytics")
+def get_product_analytics(
+    product_id: int,
+    db: Session = Depends(get_db),
+):
+    product = crud.get_product(db, product_id)
+
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found",
+        )
+
+    return crud.get_product_price_analytics(db, product_id)
+
+@app.get("/api/products/{product_id}/deal-score")
+def get_product_deal_score(
+    product_id: int,
+    db: Session = Depends(get_db),
+):
+    product = crud.get_product(db, product_id)
+
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found",
+        )
+
+    return crud.get_product_deal_score(db, product_id)
+
+
 def compare_prices(
     product_id: int,
     db: Session = Depends(get_db),

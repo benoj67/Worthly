@@ -1,12 +1,25 @@
 
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import or_, func
 
 import models
 import schemas
 
 
 def create_product(db: Session, product: schemas.ProductCreate):
+    existing_product = db.query(models.Product).filter(
+        models.Product.name.ilike(product.name),
+        models.Product.brand.ilike(product.brand)
+        if product.brand
+        else models.Product.brand.is_(None),
+        models.Product.model_number.ilike(product.model_number)
+        if product.model_number
+        else models.Product.model_number.is_(None),
+    ).first()
+
+    if existing_product:
+        return existing_product
+
     db_product = models.Product(**product.model_dump())
 
     db.add(db_product)
@@ -58,6 +71,7 @@ def get_retailers(db: Session):
         models.Retailer.name
     ).all()
 
+
 def create_product_price(
     db: Session,
     price: schemas.ProductPriceCreate,
@@ -73,6 +87,22 @@ def create_product_price(
     if not product or not retailer:
         return None
 
+    latest_price = db.query(models.ProductPrice).filter(
+        models.ProductPrice.product_id == price.product_id,
+        models.ProductPrice.retailer_id == price.retailer_id,
+    ).order_by(
+        models.ProductPrice.recorded_at.desc(),
+        models.ProductPrice.id.desc(),
+    ).first()
+
+    if (
+        latest_price
+        and latest_price.price == price.price
+        and latest_price.currency == price.currency
+        and latest_price.in_stock == price.in_stock
+    ):
+        return latest_price
+
     db_price = models.ProductPrice(**price.model_dump())
 
     db.add(db_price)
@@ -86,7 +116,7 @@ def get_product_prices(db: Session, product_id: int):
     return (
         db.query(models.ProductPrice)
         .filter(models.ProductPrice.product_id == product_id)
-        .order_by(models.ProductPrice.recorded_at.desc())
+        .order_by(models.ProductPrice.recorded_at.asc())
         .all()
     )
 
@@ -108,3 +138,76 @@ def compare_product_prices(db: Session, product_id: int):
         .order_by(models.ProductPrice.price.asc())
         .all()
     )
+    
+def get_product_price_analytics(db: Session, product_id: int):
+    prices = db.query(
+        func.count(models.ProductPrice.id).label("price_count"),
+        func.avg(models.ProductPrice.price).label("average_price"),
+        func.min(models.ProductPrice.price).label("lowest_price"),
+        func.max(models.ProductPrice.price).label("highest_price"),
+    ).filter(
+        models.ProductPrice.product_id == product_id
+    ).first()
+
+    latest_price = db.query(
+        models.ProductPrice
+    ).filter(
+        models.ProductPrice.product_id == product_id
+    ).order_by(
+        models.ProductPrice.recorded_at.desc(),
+        models.ProductPrice.id.desc(),
+    ).first()
+
+    return {
+        "price_count": prices.price_count,
+        "current_price": latest_price.price if latest_price else None,
+        "average_price": prices.average_price,
+        "lowest_price": prices.lowest_price,
+        "highest_price": prices.highest_price,
+    }
+    
+def get_product_deal_score(db: Session, product_id: int):
+    analytics = get_product_price_analytics(db, product_id)
+
+    current = analytics["current_price"]
+    average = analytics["average_price"]
+    lowest = analytics["lowest_price"]
+
+    if current is None or average is None or lowest is None:
+        return None
+
+    if average <= 0:
+        return None
+
+    discount_from_average = (
+        (float(average) - float(current)) / float(average)
+    ) * 100
+
+    distance_from_lowest = (
+        (float(current) - float(lowest)) / float(lowest)
+    ) * 100 if lowest > 0 else 0
+
+    score = 50 + (discount_from_average * 5)
+
+    if distance_from_lowest <= 2:
+        score += 15
+    elif distance_from_lowest <= 5:
+        score += 10
+    elif distance_from_lowest <= 10:
+        score += 5
+
+    score = max(0, min(100, round(score)))
+
+    return {
+        "product_id": product_id,
+        "deal_score": score,
+        "current_price": current,
+        "average_price": average,
+        "lowest_price": lowest,
+        "discount_from_average_percent": round(
+            discount_from_average, 2
+        ),
+        "distance_from_lowest_percent": round(
+            distance_from_lowest, 2
+        ),
+    }

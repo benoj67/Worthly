@@ -3,7 +3,16 @@ import { useEffect, useState } from 'react'
 import { products } from './data/products'
 import ProductDetails from './ProductDetails'
 import type { Product } from './data/products'
+import { getProducts } from './api/products'
+import type { ApiProduct } from './api/products'
 import PriceAlerts from './PriceAlerts'
+import ProductPriceComparison from './ProductPriceComparison'
+import ProductAnalytics from './ProductAnalytics'
+import DealScore from './DealScore'
+import PriceHistoryChart from './PriceHistoryChart'
+import AddProduct from './AddProduct'
+import RetailerManager from './RetailerManager'
+import AddProductPrice from './AddProductPrice'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -30,12 +39,70 @@ function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchMessage, setSearchMessage] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
+  const [apiSort, setApiSort] = useState('name')
   const [activeSearch, setActiveSearch] = useState('')
+  const [apiProducts, setApiProducts] = useState<ApiProduct[]>([])
+  const [apiLoading, setApiLoading] = useState(true)
+  const [apiError, setApiError] = useState('')
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
+  const [selectedApiProduct, setSelectedApiProduct] = useState<ApiProduct | null>(null)
   const [watchlist, setWatchlist] = useState<string[]>(() => {
   const saved = localStorage.getItem('worthly-watchlist')
   return saved ? JSON.parse(saved) : []
 })
+
+async function refreshProducts() {
+  try {
+    setApiLoading(true)
+    setApiError('')
+
+    const data = await getProducts()
+    setApiProducts(data)
+  } catch (error) {
+    setApiError(
+      error instanceof Error
+        ? error.message
+        : 'Unable to load products'
+    )
+  } finally {
+    setApiLoading(false)
+  }
+}
+
+useEffect(() => {
+  let cancelled = false
+
+  async function loadProducts() {
+    try {
+      setApiLoading(true)
+      setApiError('')
+
+      const data = await getProducts()
+
+      if (!cancelled) {
+        setApiProducts(data)
+      }
+    } catch (error) {
+      if (!cancelled) {
+        setApiError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to load products'
+        )
+      }
+    } finally {
+      if (!cancelled) {
+        setApiLoading(false)
+      }
+    }
+  }
+
+  loadProducts()
+
+  return () => {
+    cancelled = true
+  }
+}, [])
 
 
 function toggleWatchlist(productName: string) {
@@ -88,6 +155,27 @@ const filteredProducts = products.filter((product) => {
   return matchesCategory && matchesSearch
 })
 
+const filteredApiProducts = apiProducts.filter((product) => {
+  const matchesCategory =
+    selectedCategory === 'All' ||
+    product.category.toLowerCase() === selectedCategory.toLowerCase()
+
+  const matchesSearch =
+    !activeSearch ||
+    `${product.name} ${product.brand ?? ''} ${product.category} ${product.model_number ?? ''}`
+      .toLowerCase()
+      .includes(activeSearch.toLowerCase())
+
+  return matchesCategory && matchesSearch
+})
+
+const sortedApiProducts = [...filteredApiProducts].sort((a, b) => {
+  if (apiSort === 'newest') {
+    return b.id - a.id
+  }
+
+  return a.name.localeCompare(b.name)
+})
 
   const navigation = [
     { label: 'Explore', href: '#explore' },
@@ -97,12 +185,15 @@ const filteredProducts = products.filter((product) => {
     { label: 'Price Alerts', href: '#price-alerts' },
   ]
 
-  if (selectedProduct) {
+if (selectedProduct || selectedApiProduct) {
   return (
     <div className="min-h-screen bg-(--background) text-(--foreground)">
       <ProductDetails
-        product={selectedProduct}
-        onBack={() => setSelectedProduct(null)}
+        product={selectedApiProduct ?? selectedProduct!}
+        onBack={() => {
+          setSelectedProduct(null)
+          setSelectedApiProduct(null)
+        }}
       />
     </div>
   )
@@ -288,6 +379,139 @@ const filteredProducts = products.filter((product) => {
           {category.description}
         </p>
       </button>
+    ))}
+  </div>
+</section>
+<section className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
+  <div className="mb-7">
+    <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#16a36a]">
+      Connected to PostgreSQL
+    </p>
+    <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+  <AddProduct
+    onProductAdded={(newProduct) => {
+      setApiProducts((currentProducts) => [
+        newProduct,
+        ...currentProducts,
+      ])
+    }}
+     />
+    </section>
+
+    <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+      <RetailerManager />
+    </section>
+
+    <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+      <AddProductPrice />
+    </section>
+
+   <div className="flex flex-wrap items-center justify-between gap-3">
+  <div className="flex flex-wrap items-center justify-between gap-3">
+  <h2 className="text-2xl font-bold">
+    Products in our database
+  </h2>
+
+  <button
+  onClick={refreshProducts}
+  disabled={apiLoading}
+  className="rounded-xl border border-(--border) px-4 py-2 text-sm font-semibold transition hover:border-[#16a36a] disabled:opacity-50"
+  >
+  {apiLoading ? 'Refreshing...' : 'Refresh products'}
+  </button>
+
+  <span className="rounded-full bg-[#16a36a]/10 px-4 py-2 text-sm font-semibold text-[#16a36a]">
+    {apiProducts.length} products
+  </span>
+</div>
+
+  <span className="rounded-full bg-[#16a36a]/10 px-4 py-2 text-sm font-semibold text-[#16a36a]">
+    {apiProducts.length} products
+  </span>
+</div>
+
+    <p className="mt-2 text-sm text-(--muted)">
+      Products retrieved directly from Worthly's backend.
+    </p>
+  </div>
+
+  {apiLoading && (
+    <p className="text-sm text-(--muted)">
+      Loading products...
+    </p>
+  )}
+
+  {apiError && (
+    <p className="text-sm text-red-500">
+      {apiError}
+    </p>
+  )}
+
+  {!apiLoading && !apiError && filteredApiProducts.length === 0 && (
+    <p className="rounded-xl border border-(--border) p-6 text-sm text-(--muted)">
+      No database products found. Add products through the API documentation.
+    </p>
+  )}
+
+  <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <p className="text-sm text-(--muted)">
+    Showing {sortedApiProducts.length} products
+  </p>
+
+  <select
+    value={apiSort}
+    onChange={(event) => setApiSort(event.target.value)}
+    className="rounded-xl border border-(--border) bg-(--surface) px-4 py-2 text-sm outline-none"
+  >
+    <option value="name">Alphabetical</option>
+    <option value="newest">Newest first</option>
+  </select>
+</div>
+
+<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {sortedApiProducts.map((product) => (
+      <article
+        key={product.id}
+        className="rounded-2xl border border-(--border) bg-(--surface) p-5"
+      >
+        <span className="rounded-full bg-(--background) px-3 py-1 text-xs text-(--muted)">
+          {product.category}
+        </span>
+
+        <h3 className="mt-4 text-lg font-semibold">
+          {product.name}
+        </h3>
+
+        <p className="mt-2 text-sm text-(--muted)">
+          {product.brand || 'Brand not specified'}
+        </p>
+
+        <p className="mt-3 text-xs text-(--muted)">
+          Product ID: {product.id}
+        </p>
+
+        <button
+            onClick={() => {
+            setSelectedProduct(null)
+            setSelectedApiProduct(product)
+        }}
+        className="mt-4 w-full rounded-xl bg-[#16a36a] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#128456]"
+        >
+        View product details
+        </button>
+
+        {product.model_number && (
+          <p className="mt-1 text-xs text-(--muted)">
+            Model: {product.model_number}
+          </p>
+        )}
+
+        <div className="mt-4 border-t border-(--border) pt-3">
+          <span className="text-xs font-medium text-[#16a36a]">
+            Retrieved from Worthly database
+          </span>
+        </div>
+      </article>
     ))}
   </div>
 </section>
