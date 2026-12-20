@@ -39,6 +39,7 @@ function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchMessage, setSearchMessage] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
+  const [selectedDatabaseCategory, setSelectedDatabaseCategory] = useState('All')
   const [apiSort, setApiSort] = useState('name')
   const [activeSearch, setActiveSearch] = useState('')
   const [apiProducts, setApiProducts] = useState<ApiProduct[]>([])
@@ -156,10 +157,10 @@ const filteredProducts = products.filter((product) => {
 })
 
 const filteredApiProducts = apiProducts.filter((product) => {
-  const matchesCategory =
-    selectedCategory === 'All' ||
-    product.category.toLowerCase() === selectedCategory.toLowerCase()
-
+const matchesCategory =
+  selectedDatabaseCategory === 'All' ||
+  product.category.toLowerCase() === selectedDatabaseCategory.toLowerCase()
+          
   const matchesSearch =
     !activeSearch ||
     `${product.name} ${product.brand ?? ''} ${product.category} ${product.model_number ?? ''}`
@@ -169,9 +170,21 @@ const filteredApiProducts = apiProducts.filter((product) => {
   return matchesCategory && matchesSearch
 })
 
+const databaseCategories = [
+  'All',
+  ...Array.from(
+    new Set(apiProducts.map((product) => product.category))
+  ).sort(),
+]
+
+
 const sortedApiProducts = [...filteredApiProducts].sort((a, b) => {
   if (apiSort === 'newest') {
     return b.id - a.id
+  }
+
+  if (apiSort === 'category') {
+    return a.category.localeCompare(b.category)
   }
 
   return a.name.localeCompare(b.name)
@@ -312,10 +325,19 @@ if (selectedProduct || selectedApiProduct) {
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-(--muted)">
               <span>Popular searches:</span>
               {['Graphics cards', 'Laptops', 'Smartphones', 'Monitors'].map((term) => (
-                <button key={term} onClick={() => setSearch(term)} className="font-medium transition hover:text-[#16a36a]">
-                  {term}
-                </button>
-              ))}
+          <button
+            key={term}
+            onClick={() => {
+            setSearch(term)
+            setActiveSearch(term)
+            setSelectedCategory('All')
+            setSearchMessage(`Showing catalogue matches for "${term}"`)
+          }}
+          className="font-medium transition hover:text-[#16a36a]"
+            >
+          {term}
+          </button>
+            ))}
             </div>
           </div>
         </section>
@@ -407,27 +429,23 @@ if (selectedProduct || selectedApiProduct) {
     </section>
 
    <div className="flex flex-wrap items-center justify-between gap-3">
-  <div className="flex flex-wrap items-center justify-between gap-3">
   <h2 className="text-2xl font-bold">
     Products in our database
   </h2>
 
-  <button
-  onClick={refreshProducts}
-  disabled={apiLoading}
-  className="rounded-xl border border-(--border) px-4 py-2 text-sm font-semibold transition hover:border-[#16a36a] disabled:opacity-50"
-  >
-  {apiLoading ? 'Refreshing...' : 'Refresh products'}
-  </button>
+  <div className="flex items-center gap-3">
+    <button
+      onClick={refreshProducts}
+      disabled={apiLoading}
+      className="rounded-xl border border-(--border) px-4 py-2 text-sm font-semibold transition hover:border-[#16a36a] disabled:opacity-50"
+    >
+      {apiLoading ? 'Refreshing...' : 'Refresh products'}
+    </button>
 
-  <span className="rounded-full bg-[#16a36a]/10 px-4 py-2 text-sm font-semibold text-[#16a36a]">
-    {apiProducts.length} products
-  </span>
-</div>
-
-  <span className="rounded-full bg-[#16a36a]/10 px-4 py-2 text-sm font-semibold text-[#16a36a]">
-    {apiProducts.length} products
-  </span>
+    <span className="rounded-full bg-[#16a36a]/10 px-4 py-2 text-sm font-semibold text-[#16a36a]">
+      {apiProducts.length} products
+    </span>
+  </div>
 </div>
 
     <p className="mt-2 text-sm text-(--muted)">
@@ -453,10 +471,39 @@ if (selectedProduct || selectedApiProduct) {
     </p>
   )}
 
+<div className="mb-5">
+  <select
+    value={selectedCategory}
+    onChange={(event) => setSelectedCategory(event.target.value)}
+    className="rounded-xl border border-(--border) bg-(--surface) px-4 py-2 text-sm outline-none"
+  >
+    {databaseCategories.map((category) => (
+      <option key={category} value={category}>
+        {category === 'All' ? 'All categories' : category}
+      </option>
+    ))}
+  </select>
+</div>
+
   <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <div className="flex items-center gap-3">
   <p className="text-sm text-(--muted)">
     Showing {sortedApiProducts.length} products
   </p>
+
+  {activeSearch && (
+    <button
+      onClick={() => {
+        setSearch('')
+        setActiveSearch('')
+        setSearchMessage('')
+      }}
+      className="text-sm font-semibold text-[#16a36a] hover:underline"
+    >
+      Clear search
+    </button>
+  )}
+</div>
 
   <select
     value={apiSort}
@@ -464,6 +511,7 @@ if (selectedProduct || selectedApiProduct) {
     className="rounded-xl border border-(--border) bg-(--surface) px-4 py-2 text-sm outline-none"
   >
     <option value="name">Alphabetical</option>
+    <option value="category">Category</option>
     <option value="newest">Newest first</option>
   </select>
 </div>
@@ -481,6 +529,10 @@ if (selectedProduct || selectedApiProduct) {
         <h3 className="mt-4 text-lg font-semibold">
           {product.name}
         </h3>
+        
+        <p className="mt-2 text-sm text-(--muted)">
+          Category: {product.category}
+        </p>
 
         <p className="mt-2 text-sm text-(--muted)">
           {product.brand || 'Brand not specified'}
