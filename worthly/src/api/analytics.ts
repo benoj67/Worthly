@@ -1,5 +1,5 @@
 
-const API_URL = 'http://127.0.0.1:8001'
+const API_URL = 'https://worthly-api.onrender.com'
 
 export type ProductAnalytics = {
   price_count: number
