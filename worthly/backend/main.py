@@ -141,16 +141,8 @@ def read_product_prices(
     return crud.get_product_prices(db, product_id)
 
 
-@app.get(
-    "/api/products/{product_id}/compare",
-    response_model=list[schemas.PriceComparisonResponse],
-)
-
 @app.get("/api/products/{product_id}/analytics")
-def get_product_analytics(
-    product_id: int,
-    db: Session = Depends(get_db),
-):
+def get_product_analytics(product_id: int, db: Session = Depends(get_db)):
     product = crud.get_product(db, product_id)
 
     if not product:
@@ -176,6 +168,10 @@ def get_product_deal_score(
 
     return crud.get_product_deal_score(db, product_id)
 
+@app.get(
+    "/api/products/{product_id}/compare",
+    response_model=list[schemas.PriceComparisonResponse],
+)
 
 def compare_prices(
     product_id: int,
