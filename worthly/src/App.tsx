@@ -6,10 +6,6 @@ import type { Product } from './data/products'
 import { getProducts } from './api/products'
 import type { ApiProduct } from './api/products'
 import PriceAlerts from './PriceAlerts'
-import ProductPriceComparison from './ProductPriceComparison'
-import ProductAnalytics from './ProductAnalytics'
-import DealScore from './DealScore'
-import PriceHistoryChart from './PriceHistoryChart'
 import AddProduct from './AddProduct'
 import RetailerManager from './RetailerManager'
 import AddProductPrice from './AddProductPrice'
@@ -472,9 +468,9 @@ if (selectedProduct || selectedApiProduct) {
   )}
 
 <div className="mb-5">
-  <select
-    value={selectedCategory}
-    onChange={(event) => setSelectedCategory(event.target.value)}
+ <select
+  value={selectedDatabaseCategory}
+  onChange={(event) => setSelectedDatabaseCategory(event.target.value)}
     className="rounded-xl border border-(--border) bg-(--surface) px-4 py-2 text-sm outline-none"
   >
     {databaseCategories.map((category) => (
