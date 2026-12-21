@@ -65,6 +65,7 @@ def upgrade() -> None:
     op.execute("CREATE INDEX IF NOT EXISTS ix_product_prices_retailer_id ON product_prices (retailer_id)")
     op.execute("CREATE INDEX IF NOT EXISTS ix_product_prices_recorded_at ON product_prices (recorded_at)")
     op.execute("CREATE INDEX IF NOT EXISTS ix_product_identifiers_product_id ON product_identifiers (product_id)")
+    op.execute("CREATE INDEX IF NOT EXISTS ix_product_identifiers_id ON product_identifiers (id)")
     op.execute("""
         CREATE UNIQUE INDEX IF NOT EXISTS uq_product_identifiers_global
         ON product_identifiers (identifier_type, normalized_value)
