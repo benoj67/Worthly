@@ -178,6 +178,11 @@ def import_rakuten_catalog(
 
             db.flush()
             before_offer = offer
+            if before_offer is not None and before_offer.product_id != product.id:
+                raise ValueError(
+                    "Retailer offer identity conflicts with its matched product; "
+                    "review the UPC/MPN mapping before importing."
+                )
             offer = _upsert_offer(db, retailer_id, product, item)
             db.flush()
             if before_offer is None:
@@ -193,12 +198,6 @@ def import_rakuten_catalog(
             if item.manufacturer_part_number:
                 _save_identifier(db, product, "MPN", item.manufacturer_part_number, "rakuten")
             db.flush()
-
-            if offer.product_id != product.id:
-                raise ValueError(
-                    "Retailer offer identity conflicts with its matched product; "
-                    "review the UPC/MPN mapping before importing."
-                )
 
             if _record_price(db, offer, retailer_id, product.id, item):
                 counts["price_records"] += 1
