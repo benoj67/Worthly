@@ -15,7 +15,7 @@ def _record(*, sale_price="", retail_price="", modification="D"):
 
 
 def test_delta_deletion_does_not_require_price():
-    source = "HDR|12345|Merchant|now\\n" + _record() + "\\nTRL|1\\n"
+    source = "HDR|12345|Merchant|now\n" + _record() + "\nTRL|1\n"
     catalog = parse_product_catalog(source, is_delta=True)
     assert catalog.products[0].modification == "D"
     assert catalog.products[0].price is None
