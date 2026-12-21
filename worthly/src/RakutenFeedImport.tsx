@@ -17,6 +17,20 @@ type ImportResult = {
   is_delta: boolean
 }
 
+type PreviewResult = {
+  merchant_id: string
+  merchant_name: string
+  generated_at: string
+  retailer_name: string
+  is_delta: boolean
+  record_count: number
+  records_with_price: number
+  records_with_upc: number
+  records_with_mpn: number
+  currencies: Record<string, number>
+  sample_products: string[]
+}
+
 type Props = {
   adminToken: string
   onImported: () => void
@@ -31,6 +45,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<ImportResult | null>(null)
+  const [preview, setPreview] = useState<PreviewResult | null>(null)
 
   useEffect(() => {
     getRetailers()
@@ -40,6 +55,32 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
       })
       .catch(() => setError('Unable to load retailers.'))
   }, [])
+
+  async function handlePreview() {
+    if (!file || !retailerId || !expectedMerchantId.trim()) return
+    setLoading(true)
+    setError('')
+    setPreview(null)
+    try {
+      const query = new URLSearchParams({
+        retailer_id: retailerId,
+        expected_merchant_id: expectedMerchantId.trim(),
+        is_delta: String(isDelta),
+      })
+      const response = await fetch(`${API_URL}/api/admin/imports/rakuten/preview?${query.toString()}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/octet-stream' },
+        body: file,
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(data?.detail || 'Feed preview failed.')
+      setPreview(data)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Feed preview failed.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -97,7 +138,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
           <select
             required
             value={retailerId}
-            onChange={(event) => setRetailerId(event.target.value)}
+            onChange={(event) => { setRetailerId(event.target.value); setPreview(null) }}
             className="mt-2 w-full rounded-xl border border-(--border) bg-(--background) p-3"
           >
             <option value="">Select the retailer represented by this feed</option>
@@ -114,7 +155,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
           <input
             required
             value={expectedMerchantId}
-            onChange={(event) => setExpectedMerchantId(event.target.value)}
+            onChange={(event) => { setExpectedMerchantId(event.target.value); setPreview(null) }}
             placeholder="Enter the advertiser MID shown in the feed"
             className="mt-2 w-full rounded-xl border border-(--border) bg-(--background) p-3"
           />
@@ -130,7 +171,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
             type="file"
             accept=".txt,.gz,text/plain,application/gzip"
             required
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            onChange={(event) => { setFile(event.target.files?.[0] ?? null); setPreview(null) }}
             className="mt-2 block w-full rounded-xl border border-(--border) bg-(--background) p-3 text-sm"
           />
         </label>
@@ -145,7 +186,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
           <input
             type="checkbox"
             checked={isDelta}
-            onChange={(event) => setIsDelta(event.target.checked)}
+            onChange={(event) => { setIsDelta(event.target.checked); setPreview(null) }}
             className="mt-1"
           />
           <span>
@@ -160,17 +201,33 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
           Maximum upload size: 25 MB. Make sure the selected retailer matches the advertiser ID in the feed. Full feeds do not deactivate products missing from the file.
         </p>
 
-        <button
-          type="submit"
-          disabled={loading || !file || !retailerId || !expectedMerchantId.trim() || retailers.length === 0 || (file?.size ?? 0) > MAX_FILE_BYTES}
-          className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
-        >
-          {loading ? 'Importing feed...' : 'Validate and import feed'}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => void handlePreview()} disabled={loading || !file || !retailerId || !expectedMerchantId.trim() || (file?.size ?? 0) > MAX_FILE_BYTES} className="rounded-xl border border-(--border) px-5 py-3 font-semibold disabled:opacity-50">
+            Preview without importing
+          </button>
+          <button
+            type="submit"
+            disabled={loading || !file || !retailerId || !expectedMerchantId.trim() || retailers.length === 0 || (file?.size ?? 0) > MAX_FILE_BYTES}
+            className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
+          >
+            {loading ? 'Working...' : 'Import into Worthly'}
+          </button>
+        </div>
       </form>
 
       {error && <p role="alert" className="mt-4 text-sm text-red-500">{error}</p>}
 
+      {preview && (
+        <div className="mt-5 rounded-xl border border-(--border) p-4">
+          <p className="font-semibold">Feed preview passed validation</p>
+          <p className="mt-1 text-sm">{preview.merchant_name} · MID {preview.merchant_id} · {preview.retailer_name}</p>
+          <p className="mt-1 text-xs text-(--muted)">{preview.is_delta ? 'Delta' : 'Full'} feed · {preview.record_count} records · generated {preview.generated_at}</p>
+          <p className="mt-2 text-sm">Prices: {preview.records_with_price} · UPCs: {preview.records_with_upc} · MPNs: {preview.records_with_mpn}</p>
+          <p className="mt-2 text-xs text-(--muted)">Currencies: {Object.entries(preview.currencies || {}).map(([k, v]) => k + ': ' + v).join(' · ')}</p>
+          <p className="mt-2 text-xs text-(--muted)">Sample: {(preview.sample_products || []).join(' · ')}</p>
+          <p className="mt-3 text-sm font-medium">No database changes were made. Review the details, then import if correct.</p>
+        </div>
+      )}
       {result && (
         <div className="mt-5 rounded-xl border border-[#16a36a]/30 bg-[#16a36a]/5 p-4">
           <p className="font-semibold text-[#16a36a]">Feed imported successfully</p>

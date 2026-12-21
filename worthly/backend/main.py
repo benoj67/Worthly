@@ -291,6 +291,49 @@ def compare_prices(
 MAX_RAKUTEN_FEED_BYTES = 25 * 1024 * 1024
 
 
+@app.post("/api/admin/imports/rakuten/preview")
+async def preview_rakuten_feed_endpoint(
+    retailer_id: int, request: Request, expected_merchant_id: str,
+    is_delta: bool = False, db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    """Validate a feed and summarize it without changing the database."""
+    raw = await request.body()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Feed file is empty.")
+    if len(raw) > MAX_RAKUTEN_FEED_BYTES:
+        raise HTTPException(status_code=413, detail="Feed exceeds the 25 MB upload limit.")
+    try:
+        payload = gzip.GzipFile(fileobj=io.BytesIO(raw)).read(MAX_RAKUTEN_FEED_BYTES + 1) if raw.startswith(bytes((31, 139))) else raw
+        if len(payload) > MAX_RAKUTEN_FEED_BYTES:
+            raise ValueError("Decompressed feed exceeds the 25 MB limit")
+        catalog = parse_product_catalog(payload.decode("utf-8-sig"), is_delta=is_delta)
+        if catalog.merchant_id != expected_merchant_id.strip():
+            raise ValueError("Advertiser ID does not match the confirmed ID.")
+        retailer = db.get(models.Retailer, retailer_id)
+        if retailer is None:
+            raise ValueError("Selected Worthly retailer does not exist.")
+        availability = {}
+        currencies = {}
+        for item in catalog.products:
+            key = item.availability or "unspecified"
+            availability[key] = availability.get(key, 0) + 1
+            currencies[item.currency] = currencies.get(item.currency, 0) + 1
+        return {
+            "valid": True, "merchant_id": catalog.merchant_id,
+            "merchant_name": catalog.merchant_name, "generated_at": catalog.generated_at,
+            "retailer_name": retailer.name, "is_delta": catalog.is_delta,
+            "record_count": len(catalog.products),
+            "records_with_price": sum(item.price is not None for item in catalog.products),
+            "records_with_upc": sum(bool(item.upc) for item in catalog.products),
+            "records_with_mpn": sum(bool(item.manufacturer_part_number) for item in catalog.products),
+            "availability": availability, "currencies": currencies,
+            "sample_products": [item.name for item in catalog.products[:5]],
+            "database_changed": False,
+        }
+    except (UnicodeDecodeError, gzip.BadGzipFile, EOFError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
 @app.post("/api/admin/imports/rakuten")
 async def import_rakuten_feed_endpoint(
     retailer_id: int,
