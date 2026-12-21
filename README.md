@@ -1,18 +1,21 @@
+<div align="center">
+
 # Worthly
 
-**Know the price. Know the value. Buy smarter.**
+### Know the price. Know the value. Buy smarter.
 
-Worthly is a shopping intelligence platform being built to help people make more confident purchasing decisions. It brings product information, retailer offers, and pricing data together so shoppers can compare options and make informed decisions.
+A shopping intelligence platform built to make product research and price comparison easier.
 
-<p align="center">
-  <a href="https://benoj67.github.io/Worthly/"><strong>Visit Worthly</strong></a>
-  ·
-  <a href="https://github.com/benoj67/Worthly/issues">Report an issue</a>
-</p>
+[![Live Website](https://img.shields.io/badge/Live%20Website-Visit%20Worthly-16a34a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://benoj67.github.io/Worthly/)
+[![GitHub](https://img.shields.io/badge/GitHub-Source%20Code-181717?style=for-the-badge&logo=github)](https://github.com/benoj67/Worthly)
+
+</div>
 
 ---
 
-## What Worthly is building
+Worthly brings product information, retailer offers, and pricing data together so shoppers can compare options and make more informed purchasing decisions.
+
+## ✨ What Worthly is building
 
 - **Product discovery** — Browse a database-backed product catalogue.
 - **Price comparison** — Compare current retailer offers for the same product.
@@ -24,7 +27,13 @@ Worthly is a shopping intelligence platform being built to help people make more
 
 > Worthly is actively under development. Retailer coverage, catalogue size, and feature availability will grow as data partnerships and integrations come online.
 
-## Technology
+## 🧰 Built with
+
+<div align="center">
+
+[![Technology stack](https://skillicons.dev/icons?i=react,ts,vite,tailwind,py,fastapi,postgres,github&perline=8)](https://skillicons.dev)
+
+</div>
 
 | Layer | Technologies |
 |---|---|
@@ -39,33 +48,37 @@ Worthly is a shopping intelligence platform being built to help people make more
 | Database hosting | Neon |
 | Product data integration | Rakuten Advertising feeds |
 
-## Architecture at a glance
+## 🏗️ Architecture
+
+<div align="center">
 
 ```text
-                    Shoppers
-                       |
-                       v
-          React + TypeScript (Vite)
-                 GitHub Pages
-                       |
-                 HTTPS / REST
-                       |
-                       v
-               FastAPI backend
-                    Render
-                       |
-                       v
-                PostgreSQL
-                    Neon
-                       ^
-                       |
-          Retailer / affiliate feeds
-              (Rakuten imports)
+                       SHOPPERS
+                          |
+                          v
+             React + TypeScript (Vite)
+                    GitHub Pages
+                          |
+                    HTTPS / REST
+                          |
+                          v
+                  FastAPI Backend
+                       Render
+                          |
+                          v
+                    PostgreSQL
+                        Neon
+                          ^
+                          |
+              Retailer / Affiliate Feeds
+                  Rakuten Imports
 ```
+
+</div>
 
 The frontend communicates with the API for product and retailer data. The backend manages catalogue records, retailer offers, product identifiers, and price observations. Database schema changes are managed through Alembic migrations.
 
-## Local development
+## 🚀 Local development
 
 ### Prerequisites
 
@@ -92,7 +105,7 @@ Activate the virtual environment, then install the backend dependencies:
 
 ```bash
 # Windows PowerShell
-.venv\Scripts\Activate.ps1
+.venv\\Scripts\\Activate.ps1
 
 # macOS / Linux
 source .venv/bin/activate
@@ -111,7 +124,7 @@ uvicorn main:app --reload
 
 The API runs locally at `http://localhost:8000` by default.
 
-## Data integrity and security
+## 🔒 Data integrity and security
 
 Worthly is designed around reliable product identity and trustworthy comparisons:
 
@@ -122,7 +135,7 @@ Worthly is designed around reliable product identity and trustworthy comparisons
 - Catalogue imports validate feed structure and advertiser identity before writing data.
 - Administrative write and import operations are protected by a server-side admin token.
 
-## Roadmap
+## 🗺️ Roadmap
 
 Current development priorities include:
 
@@ -133,7 +146,7 @@ Current development priorities include:
 - Building useful price-drop alerts and shopper-facing discovery tools.
 - Developing sustainable affiliate monetization while keeping operating costs lean.
 
-## Links
+## 🔗 Links
 
 - **Live website:** https://benoj67.github.io/Worthly/
 - **Source code:** https://github.com/benoj67/Worthly
@@ -141,4 +154,8 @@ Current development priorities include:
 
 ---
 
-*Built with the goal of making smarter shopping easier.*
+<div align="center">
+
+**Worthly** · *Built to make smarter shopping easier.*
+
+</div>
