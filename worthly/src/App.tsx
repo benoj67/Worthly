@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import ProductDetails from './ProductDetails'
+import ProductCard from './ProductCard'
 import { getProducts } from './api/products'
 import type { ApiProduct } from './api/products'
 import PriceAlerts from './PriceAlerts'
@@ -513,61 +514,17 @@ if (selectedProduct) {
   </select>
 </div>
 
-<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
   {sortedApiProducts.map((product) => (
-      <article
-        key={product.id}
-        className="rounded-2xl border border-(--border) bg-(--surface) p-5"
-      >
-        <span className="rounded-full bg-(--background) px-3 py-1 text-xs text-(--muted)">
-          {product.category}
-        </span>
-
-        <h3 className="mt-4 text-lg font-semibold">
-          {product.name}
-        </h3>
-        
-        <p className="mt-2 text-sm text-(--muted)">
-          Category: {product.category}
-        </p>
-
-        <p className="mt-2 text-sm text-(--muted)">
-          {product.brand || 'Brand not specified'}
-        </p>
-
-        <button
-          onClick={() => toggleWatchlist(product.name)}
-          className="mt-3 flex items-center gap-2 text-sm font-semibold text-[#16a36a] hover:underline"
-        >
-          <Bookmark size={16} fill={watchlist.includes(product.name) ? 'currentColor' : 'none'} />
-          {watchlist.includes(product.name) ? 'Saved to watchlist' : 'Save to watchlist'}
-        </button>
-
-        <p className="mt-3 text-xs text-(--muted)">
-          Product ID: {product.id}
-        </p>
-
-        <button
-          onClick={() => setSelectedProduct(product)}
-          className="mt-4 w-full rounded-xl bg-[#16a36a] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#128456]"
-        >
-          View product details
-        </button>
-
-        {product.model_number && (
-          <p className="mt-1 text-xs text-(--muted)">
-            Model: {product.model_number}
-          </p>
-        )}
-
-        <div className="mt-4 border-t border-(--border) pt-3">
-          <span className="text-xs font-medium text-[#16a36a]">
-            Retrieved from Worthly database
-          </span>
-        </div>
-      </article>
-    ))}
-  </div>
+    <ProductCard
+      key={product.id}
+      product={product}
+      saved={watchlist.includes(product.name)}
+      onToggleSaved={() => toggleWatchlist(product.name)}
+      onView={() => setSelectedProduct(product)}
+    />
+  ))}
+</div>
 </section>
         <section id="compare" className="bg-[#101c32] px-5 py-20 text-white">
           <div className="mx-auto max-w-7xl lg:px-8">
