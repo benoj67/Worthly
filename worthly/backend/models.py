@@ -104,7 +104,7 @@ class ProductPrice(Base):
     price = Column(Numeric(10, 2), nullable=False)
     retail_price = Column(Numeric(10, 2), nullable=True)
     currency = Column(String(3), default="CAD", nullable=False)
-    product_url = Column(String(1500), nullable=True)
+    product_url = Column(String(1000), nullable=True)
     in_stock = Column(Boolean, default=True, nullable=False)
 
     recorded_at = Column(
