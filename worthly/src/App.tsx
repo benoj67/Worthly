@@ -469,7 +469,6 @@ if (selectedProduct || selectedApiProduct) {
       ])
     }}
      />
-    </section>
 
     <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
       <RetailerManager adminToken={adminToken} />
@@ -480,6 +479,7 @@ if (selectedProduct || selectedApiProduct) {
     </section>
     </>
   )}
+    </section>
 
    <div className="flex flex-wrap items-center justify-between gap-3">
   <h2 className="text-2xl font-bold">
