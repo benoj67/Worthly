@@ -1,0 +1,200 @@
+"""Transactional import of validated Rakuten catalogue records into Worthly."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from sqlalchemy.orm import Session
+
+import models
+from identifier_utils import normalize_identifier
+from rakuten_feed import ParsedCatalog, RakutenProduct
+
+
+def _find_product(db: Session, item: RakutenProduct) -> models.Product | None:
+    if item.upc:
+        normalized = normalize_identifier(item.upc)
+        found = db.query(models.ProductIdentifier).filter(
+            models.ProductIdentifier.identifier_type.in_(("UPC", "EAN", "GTIN")),
+            models.ProductIdentifier.normalized_value == normalized,
+        ).first()
+        if found:
+            return db.get(models.Product, found.product_id)
+
+    if item.manufacturer_part_number:
+        query = db.query(models.ProductIdentifier).filter(
+            models.ProductIdentifier.identifier_type == "MPN",
+            models.ProductIdentifier.normalized_value
+            == normalize_identifier(item.manufacturer_part_number),
+        )
+        candidates = query.all()
+        for identifier in candidates:
+            candidate = db.get(models.Product, identifier.product_id)
+            if candidate and (not item.brand or (candidate.brand or "").casefold() == item.brand.casefold()):
+                return candidate
+    return None
+
+
+def _save_identifier(
+    db: Session, product: models.Product, kind: str, value: str | None, source: str,
+) -> None:
+    if not value:
+        return
+    normalized = normalize_identifier(value)
+    existing = db.query(models.ProductIdentifier).filter(
+        models.ProductIdentifier.identifier_type == kind,
+        models.ProductIdentifier.normalized_value == normalized,
+    ).first()
+    if existing:
+        return
+    db.add(models.ProductIdentifier(
+        product_id=product.id,
+        identifier_type=kind,
+        identifier_value=value.strip(),
+        normalized_value=normalized,
+        source=source,
+    ))
+
+
+def _upsert_offer(
+    db: Session, retailer_id: int, product: models.Product, item: RakutenProduct,
+) -> models.RetailerOffer:
+    offer = None
+    if item.product_id:
+        offer = db.query(models.RetailerOffer).filter(
+            models.RetailerOffer.retailer_id == retailer_id,
+            models.RetailerOffer.external_product_id == item.product_id,
+        ).first()
+    if offer is None and item.sku:
+        offer = db.query(models.RetailerOffer).filter(
+            models.RetailerOffer.retailer_id == retailer_id,
+            models.RetailerOffer.retailer_sku == item.sku,
+        ).first()
+
+    if offer is None:
+        offer = models.RetailerOffer(
+            retailer_id=retailer_id,
+            product_id=product.id,
+            external_product_id=item.product_id,
+            retailer_sku=item.sku or None,
+        )
+        db.add(offer)
+
+    offer.product_id = product.id
+    offer.retailer_sku = item.sku or None
+    offer.product_url = item.product_url or None
+    offer.buy_url = item.buy_url
+    offer.image_url = item.image_url or None
+    offer.shipping_information = None
+    offer.availability = item.availability
+    offer.is_active = True
+    offer.source_updated_at = datetime.now(timezone.utc)
+    return offer
+
+
+def _record_price(
+    db: Session, offer: models.RetailerOffer, retailer_id: int, product_id: int,
+    item: RakutenProduct,
+) -> bool:
+    if item.price is None:
+        return False
+    in_stock = item.availability == "in-stock"
+    latest = db.query(models.ProductPrice).filter(
+        models.ProductPrice.offer_id == offer.id,
+    ).order_by(
+        models.ProductPrice.recorded_at.desc(),
+        models.ProductPrice.id.desc(),
+    ).first()
+    if latest and (
+        latest.price == item.price
+        and latest.retail_price == item.retail_price
+        and latest.currency == item.currency
+        and latest.in_stock == in_stock
+    ):
+        return False
+    db.add(models.ProductPrice(
+        product_id=product_id,
+        retailer_id=retailer_id,
+        offer_id=offer.id,
+        price=item.price,
+        retail_price=item.retail_price,
+        currency=item.currency,
+        product_url=item.buy_url or item.product_url or None,
+        in_stock=in_stock,
+    ))
+    return True
+
+
+def import_rakuten_catalog(
+    db: Session, catalog: ParsedCatalog, retailer_id: int,
+) -> dict[str, int | str | bool]:
+    """Apply a validated full/delta feed atomically; delta deletions deactivate offers."""
+    retailer = db.get(models.Retailer, retailer_id)
+    if retailer is None:
+        raise ValueError("Retailer does not exist")
+
+    counts = {"created_products": 0, "matched_products": 0, "created_offers": 0,
+              "updated_offers": 0, "price_records": 0, "deactivated_offers": 0,
+              "skipped_identifiers": 0}
+
+    try:
+        for item in catalog.products:
+            offer = None
+            if item.product_id:
+                offer = db.query(models.RetailerOffer).filter(
+                    models.RetailerOffer.retailer_id == retailer_id,
+                    models.RetailerOffer.external_product_id == item.product_id,
+                ).first()
+
+            if catalog.is_delta and item.modification == "D":
+                if offer and offer.is_active:
+                    offer.is_active = False
+                    offer.source_updated_at = datetime.now(timezone.utc)
+                    counts["deactivated_offers"] += 1
+                continue
+
+            product = _find_product(db, item)
+            if product:
+                counts["matched_products"] += 1
+                if not product.image_url and item.image_url:
+                    product.image_url = item.image_url
+            else:
+                product = models.Product(
+                    name=item.name[:255] or "Unnamed product",
+                    brand=(item.brand or "")[:100] or None,
+                    category=(item.category or "Uncategorized")[:100],
+                    description=item.description,
+                    model_number=(item.manufacturer_part_number or "")[:100] or None,
+                    image_url=item.image_url or None,
+                )
+                db.add(product)
+                db.flush()
+                counts["created_products"] += 1
+
+            db.flush()
+            before_offer = offer
+            offer = _upsert_offer(db, retailer_id, product, item)
+            db.flush()
+            if before_offer is None:
+                counts["created_offers"] += 1
+            else:
+                counts["updated_offers"] += 1
+
+            if item.upc:
+                _save_identifier(db, product, "UPC", item.upc, "rakuten")
+            if item.manufacturer_part_number:
+                _save_identifier(db, product, "MPN", item.manufacturer_part_number, "rakuten")
+
+            if _record_price(db, offer, retailer_id, product.id, item):
+                counts["price_records"] += 1
+
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    counts["merchant_id"] = catalog.merchant_id
+    counts["merchant_name"] = catalog.merchant_name
+    counts["is_delta"] = catalog.is_delta
+    counts["processed_records"] = len(catalog.products)
+    return counts
