@@ -1,6 +1,7 @@
 
 import logging
 import gzip
+import io
 from fastapi import Request
 from rakuten_feed import parse_product_catalog
 from rakuten_import import import_rakuten_catalog
@@ -306,7 +307,7 @@ async def import_rakuten_feed_endpoint(
         raise HTTPException(status_code=413, detail="Feed exceeds the 25 MB upload limit.")
 
     try:
-        payload = gzip.decompress(raw) if raw[:2] == b"\\x1f\\x8b" else raw
+        payload = gzip.GzipFile(fileobj=io.BytesIO(raw)).read(MAX_RAKUTEN_FEED_BYTES + 1) if raw[:2] == b"\\x1f\\x8b" else raw
         if len(payload) > MAX_RAKUTEN_FEED_BYTES:
             raise ValueError("Decompressed feed exceeds the 25 MB limit")
         source = payload.decode("utf-8-sig")
