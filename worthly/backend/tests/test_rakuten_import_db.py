@@ -1,4 +1,9 @@
+import os
 from decimal import Decimal
+
+# The production database module requires a URL at import time. Tests create
+# their own isolated SQLite engine, so provide a harmless default for imports.
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 
 import pytest
 from sqlalchemy import create_engine
@@ -67,9 +72,7 @@ def catalog(*items, is_delta=False):
 
 
 def test_import_creates_product_offer_identifier_and_price(db, retailer):
-    result = import_rakuten_catalog(
-        db, catalog(product_record()), retailer.id
-    )
+    result = import_rakuten_catalog(db, catalog(product_record()), retailer.id)
 
     product = db.query(models.Product).one()
     offer = db.query(models.RetailerOffer).one()
@@ -110,9 +113,7 @@ def test_changed_price_adds_history_without_new_offer(db, retailer):
     changed = product_record(price=Decimal("849.99"))
     result = import_rakuten_catalog(db, catalog(changed), retailer.id)
 
-    prices = db.query(models.ProductPrice).order_by(
-        models.ProductPrice.id
-    ).all()
+    prices = db.query(models.ProductPrice).order_by(models.ProductPrice.id).all()
     assert len(prices) == 2
     assert prices[-1].price == Decimal("849.99")
     assert db.query(models.RetailerOffer).count() == 1
@@ -122,9 +123,7 @@ def test_changed_price_adds_history_without_new_offer(db, retailer):
 def test_delta_delete_deactivates_offer_without_deleting_history(db, retailer):
     import_rakuten_catalog(db, catalog(product_record()), retailer.id)
 
-    deletion = product_record(
-        price=None, retail_price=None, modification="D"
-    )
+    deletion = product_record(price=None, retail_price=None, modification="D")
     result = import_rakuten_catalog(
         db, catalog(deletion, is_delta=True), retailer.id
     )
@@ -160,9 +159,7 @@ def test_conflicting_offer_identity_rolls_back_entire_import(db, retailer):
     db.commit()
 
     with pytest.raises(ValueError, match="identity conflicts"):
-        import_rakuten_catalog(
-            db, catalog(product_record()), retailer.id
-        )
+        import_rakuten_catalog(db, catalog(product_record()), retailer.id)
 
     assert db.query(models.Product).count() == 2
     offer = db.query(models.RetailerOffer).one()
