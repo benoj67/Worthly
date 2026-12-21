@@ -1,0 +1,144 @@
+# Worthly
+
+**Know the price. Know the value. Buy smarter.**
+
+Worthly is a shopping intelligence platform being built to help people make more confident purchasing decisions. It brings product information, retailer offers, and pricing data together so shoppers can compare options and make informed decisions.
+
+<p align="center">
+  <a href="https://benoj67.github.io/Worthly/"><strong>Visit Worthly</strong></a>
+  ·
+  <a href="https://github.com/benoj67/Worthly/issues">Report an issue</a>
+</p>
+
+---
+
+## What Worthly is building
+
+- **Product discovery** — Browse a database-backed product catalogue.
+- **Price comparison** — Compare current retailer offers for the same product.
+- **Price history** — Keep historical price observations to provide context beyond a single price.
+- **Product matching** — Use identifiers such as UPC, EAN, GTIN, and brand-aware manufacturer part numbers to help match equivalent products.
+- **Retailer offers** — Store retailer-specific product links, availability, images, and offer details.
+- **Catalogue imports** — Ingest affiliate product catalogues, with Rakuten feed parsing, preview, and import workflows.
+- **Deal insights** — Surface pricing signals to help shoppers assess value.
+
+> Worthly is actively under development. Retailer coverage, catalogue size, and feature availability will grow as data partnerships and integrations come online.
+
+## Technology
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite |
+| Styling | Tailwind CSS |
+| Backend API | Python, FastAPI |
+| Database | PostgreSQL |
+| Data access | SQLAlchemy |
+| Schema migrations | Alembic |
+| Frontend hosting | GitHub Pages |
+| API hosting | Render |
+| Database hosting | Neon |
+| Product data integration | Rakuten Advertising feeds |
+
+## Architecture at a glance
+
+```text
+                    Shoppers
+                       |
+                       v
+          React + TypeScript (Vite)
+                 GitHub Pages
+                       |
+                 HTTPS / REST
+                       |
+                       v
+               FastAPI backend
+                    Render
+                       |
+                       v
+                PostgreSQL
+                    Neon
+                       ^
+                       |
+          Retailer / affiliate feeds
+              (Rakuten imports)
+```
+
+The frontend communicates with the API for product and retailer data. The backend manages catalogue records, retailer offers, product identifiers, and price observations. Database schema changes are managed through Alembic migrations.
+
+## Local development
+
+### Prerequisites
+
+- Node.js and npm
+- Python 3.11 or newer
+- PostgreSQL, or a compatible Neon database
+
+### Frontend
+
+```bash
+cd worthly
+npm install
+npm run dev
+```
+
+### Backend
+
+```bash
+cd worthly/backend
+python -m venv .venv
+```
+
+Activate the virtual environment, then install the backend dependencies:
+
+```bash
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+
+# macOS / Linux
+source .venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+Configure the backend environment before starting the API. At minimum, set `DATABASE_URL` to your PostgreSQL connection string. Admin-only operations also require `WORTHLY_ADMIN_TOKEN`. Keep secrets in environment variables or a local, untracked `.env` file—never commit credentials.
+
+Run database migrations and start the API:
+
+```bash
+alembic upgrade head
+uvicorn main:app --reload
+```
+
+The API runs locally at `http://localhost:8000` by default.
+
+## Data integrity and security
+
+Worthly is designed around reliable product identity and trustworthy comparisons:
+
+- Product identifiers are normalized before matching.
+- Manufacturer part number matching requires a matching brand to reduce accidental cross-brand matches.
+- Price comparisons keep currencies separate rather than ranking unlike currencies together.
+- Historical price records are retained when offers change.
+- Catalogue imports validate feed structure and advertiser identity before writing data.
+- Administrative write and import operations are protected by a server-side admin token.
+
+## Roadmap
+
+Current development priorities include:
+
+- Onboarding and validating retailer product feeds.
+- Growing the real product and offer catalogue.
+- Improving product matching and catalogue data quality.
+- Strengthening price-history and deal insights.
+- Building useful price-drop alerts and shopper-facing discovery tools.
+- Developing sustainable affiliate monetization while keeping operating costs lean.
+
+## Links
+
+- **Live website:** https://benoj67.github.io/Worthly/
+- **Source code:** https://github.com/benoj67/Worthly
+- **Issues and feedback:** https://github.com/benoj67/Worthly/issues
+
+---
+
+*Built with the goal of making smarter shopping easier.*
