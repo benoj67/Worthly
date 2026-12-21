@@ -33,12 +33,14 @@ export type ProductCreate = {
 }
 
 export async function createProduct(
-  product: ProductCreate
+  product: ProductCreate,
+  adminToken: string
 ): Promise<ApiProduct> {
   const response = await fetch(`${API_URL}/api/products`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminToken}`,
     },
     body: JSON.stringify(product),
   })
