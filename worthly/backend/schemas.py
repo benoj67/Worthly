@@ -24,6 +24,7 @@ class ProductResponse(BaseModel):
     category: str
     description: str | None
     model_number: str | None
+    image_url: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -53,6 +54,8 @@ class ProductPriceResponse(BaseModel):
     product_id: int
     retailer_id: int
     price: Decimal
+    retail_price: Decimal | None = None
+    offer_id: int | None = None
     currency: str
     product_url: str | None
     in_stock: bool

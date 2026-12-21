@@ -8,6 +8,7 @@ from sqlalchemy import (
     Numeric,
     Boolean,
     Index,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.sql import func
@@ -24,6 +25,7 @@ class Product(Base):
     category = Column(String(100), nullable=False, index=True)
     description = Column(Text, nullable=True)
     model_number = Column(String(100), nullable=True)
+    image_url = Column(String(1000), nullable=True)
 
     created_at = Column(
         DateTime(timezone=True),
@@ -46,26 +48,61 @@ class Retailer(Base):
     )
 
 
+class RetailerOffer(Base):
+    """Stable retailer-specific catalogue listing, separate from price history."""
+
+    __tablename__ = "retailer_offers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    product_id = Column(
+        Integer, ForeignKey("products.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    retailer_id = Column(
+        Integer, ForeignKey("retailers.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    external_product_id = Column(String(255), nullable=True)
+    retailer_sku = Column(String(255), nullable=True, index=True)
+    product_url = Column(String(1000), nullable=True)
+    buy_url = Column(String(1500), nullable=True)
+    image_url = Column(String(1000), nullable=True)
+    shipping_information = Column(Text, nullable=True)
+    availability = Column(String(50), nullable=True)
+    is_active = Column(Boolean, nullable=False, server_default=text("true"))
+    source_updated_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False,
+    )
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "retailer_id", "external_product_id",
+            name="uq_retailer_offers_external_product",
+        ),
+    )
+
+
 class ProductPrice(Base):
     __tablename__ = "product_prices"
 
     id = Column(Integer, primary_key=True, index=True)
-
     product_id = Column(
-        Integer,
-        ForeignKey("products.id"),
-        nullable=False,
-        index=True,
+        Integer, ForeignKey("products.id"), nullable=False, index=True,
     )
-
     retailer_id = Column(
-        Integer,
-        ForeignKey("retailers.id"),
-        nullable=False,
-        index=True,
+        Integer, ForeignKey("retailers.id"), nullable=False, index=True,
     )
-
+    offer_id = Column(
+        Integer, ForeignKey("retailer_offers.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
     price = Column(Numeric(10, 2), nullable=False)
+    retail_price = Column(Numeric(10, 2), nullable=True)
     currency = Column(String(3), default="CAD", nullable=False)
     product_url = Column(String(1000), nullable=True)
     in_stock = Column(Boolean, default=True, nullable=False)
