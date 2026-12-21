@@ -1,5 +1,8 @@
 
-from pydantic import BaseModel, ConfigDict, Field
+import re
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from datetime import datetime
 from decimal import Decimal
@@ -64,3 +67,50 @@ class PriceComparisonResponse(BaseModel):
     currency: str
     product_url: str | None
     recorded_at: datetime
+
+
+
+class ProductIdentifierCreate(BaseModel):
+    identifier_type: Literal["GTIN", "UPC", "EAN", "MPN", "ASIN", "ISBN"]
+    identifier_value: str = Field(min_length=1, max_length=128)
+    source: str | None = Field(default=None, max_length=100)
+
+    @field_validator("identifier_value")
+    @classmethod
+    def validate_identifier_value(cls, value: str, info):
+        value = value.strip()
+        identifier_type = info.data.get("identifier_type")
+        compact = re.sub(r"[\\s-]", "", value).upper()
+
+        expected_lengths = {
+            "GTIN": {8, 12, 13, 14},
+            "UPC": {12},
+            "EAN": {13},
+        }
+        if identifier_type in expected_lengths:
+            if not compact.isdigit() or len(compact) not in expected_lengths[identifier_type]:
+                raise ValueError(f"Invalid {identifier_type} identifier length or format.")
+
+        if identifier_type == "ASIN" and (
+            len(compact) != 10 or not compact.isalnum()
+        ):
+            raise ValueError("ASIN identifiers must contain 10 letters or digits.")
+
+        if identifier_type == "ISBN" and not (
+            (len(compact) == 10 and (compact[:9].isdigit() and compact[-1] in "0123456789X"))
+            or (len(compact) == 13 and compact.isdigit())
+        ):
+            raise ValueError("ISBN must be a valid 10- or 13-character identifier.")
+
+        return value
+
+
+class ProductIdentifierResponse(BaseModel):
+    id: int
+    product_id: int
+    identifier_type: str
+    identifier_value: str
+    source: str | None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

@@ -7,6 +7,8 @@ from sqlalchemy import (
     ForeignKey,
     Numeric,
     Boolean,
+    Index,
+    text,
 )
 from sqlalchemy.sql import func
 
@@ -73,4 +75,44 @@ class ProductPrice(Base):
         server_default=func.now(),
         nullable=False,
         index=True,
+    )
+
+
+class ProductIdentifier(Base):
+    __tablename__ = "product_identifiers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    product_id = Column(
+        Integer,
+        ForeignKey("products.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    identifier_type = Column(String(20), nullable=False)
+    identifier_value = Column(String(128), nullable=False)
+    normalized_value = Column(String(128), nullable=False)
+    source = Column(String(100), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        Index(
+            "uq_product_identifiers_global",
+            "identifier_type",
+            "normalized_value",
+            unique=True,
+            postgresql_where=text(
+                "identifier_type IN ('GTIN', 'UPC', 'EAN', 'ASIN', 'ISBN')"
+            ),
+        ),
+        Index(
+            "uq_product_identifiers_per_product",
+            "product_id",
+            "identifier_type",
+            "normalized_value",
+            unique=True,
+        ),
     )

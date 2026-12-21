@@ -1,4 +1,7 @@
 
+import re
+
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 
@@ -211,3 +214,64 @@ def get_product_deal_score(db: Session, product_id: int):
             distance_from_lowest, 2
         ),
     }
+
+
+def get_product_identifiers(db: Session, product_id: int):
+    return (
+        db.query(models.ProductIdentifier)
+        .filter(models.ProductIdentifier.product_id == product_id)
+        .order_by(
+            models.ProductIdentifier.identifier_type,
+            models.ProductIdentifier.normalized_value,
+        )
+        .all()
+    )
+
+
+def create_product_identifier(
+    db: Session,
+    product_id: int,
+    identifier: schemas.ProductIdentifierCreate,
+):
+    product = get_product(db, product_id)
+    if product is None:
+        return None
+
+    normalized_value = re.sub(
+        r"[\\s-]", "", identifier.identifier_value
+    ).upper()
+
+    existing_for_product = db.query(models.ProductIdentifier).filter(
+        models.ProductIdentifier.product_id == product_id,
+        models.ProductIdentifier.identifier_type == identifier.identifier_type,
+        models.ProductIdentifier.normalized_value == normalized_value,
+    ).first()
+    if existing_for_product:
+        return existing_for_product
+
+    globally_unique_types = {"GTIN", "UPC", "EAN", "ASIN", "ISBN"}
+    if identifier.identifier_type in globally_unique_types:
+        existing_global = db.query(models.ProductIdentifier).filter(
+            models.ProductIdentifier.identifier_type == identifier.identifier_type,
+            models.ProductIdentifier.normalized_value == normalized_value,
+        ).first()
+        if existing_global:
+            return None
+
+    db_identifier = models.ProductIdentifier(
+        product_id=product_id,
+        identifier_type=identifier.identifier_type,
+        identifier_value=identifier.identifier_value.strip(),
+        normalized_value=normalized_value,
+        source=identifier.source,
+    )
+    db.add(db_identifier)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return None
+
+    db.refresh(db_identifier)
+    return db_identifier
