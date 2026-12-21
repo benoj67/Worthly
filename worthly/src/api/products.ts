@@ -10,8 +10,12 @@ export type ApiProduct = {
   model_number: string | null
 }
 
-export async function getProducts(): Promise<ApiProduct[]> {
-  const response = await fetch(`${API_URL}/api/products`)
+export async function getProducts(search?: string): Promise<ApiProduct[]> {
+  const query = search?.trim()
+  const endpoint = query
+    ? `${API_URL}/api/products?search=${encodeURIComponent(query)}`
+    : `${API_URL}/api/products`
+  const response = await fetch(endpoint)
 
   if (!response.ok) {
     throw new Error('Unable to retrieve products')
