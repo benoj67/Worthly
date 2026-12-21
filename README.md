@@ -1,10 +1,6 @@
 <div align="center">
 
-# Worthly
-
-### Know the price. Know the value. Buy smarter.
-
-A shopping intelligence platform built to make product research and price comparison easier.
+<img src="./assets/worthly-logo.svg" alt="Worthly — Know the price. Know the value. Buy smarter." width="680" />
 
 [![Live Website](https://img.shields.io/badge/Live%20Website-Visit%20Worthly-16a34a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://benoj67.github.io/Worthly/)
 [![GitHub](https://img.shields.io/badge/GitHub-Source%20Code-181717?style=for-the-badge&logo=github)](https://github.com/benoj67/Worthly)
