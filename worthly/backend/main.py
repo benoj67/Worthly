@@ -8,7 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
-from database import Base, engine
+from database import engine
 from fastapi import Depends, HTTPException
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
@@ -44,9 +44,6 @@ def require_admin(
 
     return True
 
-
-
-Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Worthly API",
