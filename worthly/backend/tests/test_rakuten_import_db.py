@@ -11,6 +11,7 @@ from sqlalchemy.orm import sessionmaker
 
 import models
 from database import Base
+from identifier_utils import normalize_identifier
 from rakuten_feed import ParsedCatalog, RakutenProduct
 from rakuten_import import import_rakuten_catalog
 
@@ -176,7 +177,7 @@ def _add_mpn_product(db, *, name, brand, mpn="SHARED-MPN"):
         product_id=product.id,
         identifier_type="MPN",
         identifier_value=mpn,
-        normalized_value=mpn,
+        normalized_value=normalize_identifier(mpn),
         source="test",
     ))
     db.commit()
