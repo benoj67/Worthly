@@ -64,6 +64,7 @@ class ProductPriceResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class PriceComparisonResponse(BaseModel):
+    id: int
     product_id: int
     retailer_id: int
     retailer_name: str
