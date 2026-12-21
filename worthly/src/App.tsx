@@ -1,8 +1,6 @@
 
 import { useEffect, useState } from 'react'
-import { products } from './data/products'
 import ProductDetails from './ProductDetails'
-import type { Product } from './data/products'
 import { getProducts } from './api/products'
 import type { ApiProduct } from './api/products'
 import PriceAlerts from './PriceAlerts'
@@ -34,7 +32,6 @@ function App() {
   const [search, setSearch] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchMessage, setSearchMessage] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('All')
   const [selectedDatabaseCategory, setSelectedDatabaseCategory] = useState('All')
   const [apiSort, setApiSort] = useState('name')
   const [activeSearch, setActiveSearch] = useState('')
@@ -45,8 +42,7 @@ function App() {
   const [adminToken, setAdminToken] = useState('')
   const [adminAccessError, setAdminAccessError] = useState('')
   const [adminChecking, setAdminChecking] = useState(false)
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
-  const [selectedApiProduct, setSelectedApiProduct] = useState<ApiProduct | null>(null)
+  const [selectedProduct, setSelectedProduct] = useState<ApiProduct | null>(null)
   const [watchlist, setWatchlist] = useState<string[]>(() => {
   const saved = localStorage.getItem('worthly-watchlist')
   return saved ? JSON.parse(saved) : []
@@ -81,7 +77,7 @@ async function refreshProducts() {
     setApiLoading(true)
     setApiError('')
 
-    const data = await getProducts(activeSearch)
+    const data = await getProducts()
     setApiProducts(data)
   } catch (error) {
     setApiError(
@@ -102,7 +98,7 @@ useEffect(() => {
       setApiLoading(true)
       setApiError('')
 
-      const data = await getProducts(activeSearch)
+      const data = await getProducts()
 
       if (!cancelled) {
         setApiProducts(data)
@@ -127,7 +123,7 @@ useEffect(() => {
   return () => {
     cancelled = true
   }
-}, [activeSearch])
+}, [])
 
 
 function toggleWatchlist(productName: string) {
@@ -152,33 +148,12 @@ useEffect(() => {
 function handleSearch(event: React.FormEvent<HTMLFormElement>) {
   event.preventDefault()
   setActiveSearch(search.trim())
-  setSelectedCategory('All')
-  setSearchMessage(
+    setSearchMessage(
     search.trim()
       ? `Showing catalogue matches for "${search.trim()}"`
       : 'Showing all products.'
   )
 }
-
-const categories = [
-  { name: 'All', icon: '✨', description: 'Everything worth exploring' },
-  { name: 'Laptops', icon: '💻', description: 'Work and productivity' },
-  { name: 'Smartphones', icon: '📱', description: 'Phones and accessories' },
-  { name: 'Computers', icon: '🖥️', description: 'PCs and gaming hardware' },
-]
-
-const filteredProducts = products.filter((product) => {
-  const matchesCategory =
-    selectedCategory === 'All' || product.category === selectedCategory
-
-  const matchesSearch =
-    !activeSearch ||
-    `${product.name} ${product.category} ${product.description}`
-      .toLowerCase()
-      .includes(activeSearch.toLowerCase())
-
-  return matchesCategory && matchesSearch
-})
 
 const filteredApiProducts = apiProducts.filter((product) => {
 const matchesCategory =
@@ -216,21 +191,18 @@ const sortedApiProducts = [...filteredApiProducts].sort((a, b) => {
 
   const navigation = [
     { label: 'Explore', href: '#explore' },
-    { label: 'Deals', href: '#deals' },
+    { label: 'Products', href: '#products' },
     { label: 'Compare', href: '#compare' },
     { label: 'Watchlist', href: '#watchlist' },
     { label: 'Price Alerts', href: '#price-alerts' },
   ]
 
-if (selectedProduct || selectedApiProduct) {
+if (selectedProduct) {
   return (
     <div className="min-h-screen bg-(--background) text-(--foreground)">
       <ProductDetails
-        product={selectedApiProduct ?? selectedProduct!}
-        onBack={() => {
-          setSelectedProduct(null)
-          setSelectedApiProduct(null)
-        }}
+        product={selectedProduct}
+        onBack={() => setSelectedProduct(null)}
       />
     </div>
   )
@@ -354,8 +326,7 @@ if (selectedProduct || selectedApiProduct) {
             onClick={() => {
             setSearch(term)
             setActiveSearch(term)
-            setSelectedCategory('All')
-            setSearchMessage(`Showing catalogue matches for "${term}"`)
+                        setSearchMessage(`Showing catalogue matches for "${term}"`)
           }}
           className="font-medium transition hover:text-[#16a36a]"
             >
@@ -393,42 +364,7 @@ if (selectedProduct || selectedApiProduct) {
         </section>
 
         
-<section className="mx-auto max-w-7xl px-5 pb-8 pt-12 lg:px-8">
-  <div className="mb-7">
-    <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#16a36a]">
-      Browse categories
-    </p>
-    <h2 className="text-2xl font-bold tracking-tight">
-      What are you shopping for?
-    </h2>
-  </div>
-
-  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-    {categories.map((category) => (
-      <button
-        key={category.name}
-        onClick={() => {
-          setSelectedCategory(category.name)
-          setActiveSearch('')
-          setSearch('')
-          setSearchMessage('')
-        }}
-        className={`rounded-2xl border p-5 text-left transition hover:-translate-y-1 ${
-          selectedCategory === category.name
-            ? 'border-[#16a36a] bg-[#16a36a]/10'
-            : 'border-(--border) bg-(--surface) hover:border-[#16a36a]/50'
-        }`}
-      >
-        <span className="text-3xl">{category.icon}</span>
-        <h3 className="mt-4 font-semibold">{category.name === 'All' ? 'All products' : category.name}</h3>
-        <p className="mt-1 text-xs text-(--muted)">
-          {category.description}
-        </p>
-      </button>
-    ))}
-  </div>
-</section>
-<section className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
+<section id="products" className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
   <div className="mb-7">
     <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#16a36a]">
       Connected to PostgreSQL
@@ -591,18 +527,23 @@ if (selectedProduct || selectedApiProduct) {
           {product.brand || 'Brand not specified'}
         </p>
 
+        <button
+          onClick={() => toggleWatchlist(product.name)}
+          className="mt-3 flex items-center gap-2 text-sm font-semibold text-[#16a36a] hover:underline"
+        >
+          <Bookmark size={16} fill={watchlist.includes(product.name) ? 'currentColor' : 'none'} />
+          {watchlist.includes(product.name) ? 'Saved to watchlist' : 'Save to watchlist'}
+        </button>
+
         <p className="mt-3 text-xs text-(--muted)">
           Product ID: {product.id}
         </p>
 
         <button
-            onClick={() => {
-            setSelectedProduct(null)
-            setSelectedApiProduct(product)
-        }}
-        className="mt-4 w-full rounded-xl bg-[#16a36a] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#128456]"
+          onClick={() => setSelectedProduct(product)}
+          className="mt-4 w-full rounded-xl bg-[#16a36a] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#128456]"
         >
-        View product details
+          View product details
         </button>
 
         {product.model_number && (
@@ -620,160 +561,6 @@ if (selectedProduct || selectedApiProduct) {
     ))}
   </div>
 </section>
-        <section id="deals" className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-[#16a36a]">Discover value</p>
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Explore popular products</h2>
-              <p className="mt-3 text-(--muted)">A preview of the products Worthly will help you evaluate.</p>
-            </div>
-            <a href="#explore" className="inline-flex items-center gap-2 text-sm font-semibold text-[#16a36a]">
-              Explore products <ArrowRight size={16} />
-            </a>
-          </div>
-
-          <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredProducts.map((product) => {
-              const ProductIcon = product.icon
-              return (
-              
-<article
-  key={product.name}
-  className="overflow-hidden rounded-2xl border border-(--border) bg-(--surface) p-5 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-black/5"
->
-  <div className="flex h-40 items-center justify-center rounded-xl bg-(--background)">
-    <ProductIcon
-      size={64}
-      strokeWidth={1.2}
-      className="text-(--muted)"
-    />
-  </div>
-
-  <div className="mt-5 flex items-center justify-between gap-2">
-    <span className="rounded-full bg-(--background) px-3 py-1 text-xs font-medium text-(--muted)">
-      {product.category}
-    </span>
-
-    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
-      product.dealScore >= 80
-        ? 'bg-emerald-500/10 text-emerald-500'
-        : product.dealScore >= 65
-          ? 'bg-amber-500/10 text-amber-500'
-          : 'bg-(--background) text-(--muted)'
-    }`}>
-      {product.dealScore >= 80
-        ? 'Strong potential'
-        : product.dealScore >= 65
-          ? 'Fair potential'
-          : 'Wait for a drop'}
-    </span>
-  </div>
-
-  <h3 className="mt-4 text-lg font-semibold">{product.name}</h3>
-  <button
-  onClick={() => toggleWatchlist(product.name)}
-  className="mt-3 flex items-center gap-2 text-sm font-semibold text-[#16a36a] hover:underline"
->
-  <Bookmark
-    size={17}
-    fill={watchlist.includes(product.name) ? 'currentColor' : 'none'}
-  />
-  {watchlist.includes(product.name) ? 'Saved to watchlist' : 'Save to watchlist'}
-</button>
-  <button
-  onClick={() => setSelectedProduct(product)}
-  className="mt-5 w-full rounded-xl bg-[#16a36a] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#128456]"
->
-  View product details
-</button>
-  <p className="mt-1 text-sm text-(--muted)">
-    {product.description}
-  </p>
-
-  <div className="mt-5 flex items-center justify-between">
-    <div>
-      <p className="text-xs text-(--muted)">Example price</p>
-      <p className="mt-1 text-2xl font-bold">{product.price}</p>
-      <p className="mt-1 text-xs text-(--muted) line-through">
-        {product.previousPrice}
-      </p>
-    </div>
-
-    <div className="rounded-xl bg-(--background) p-3 text-center">
-      <p className="text-2xl font-bold text-[#16a36a]">
-        {product.dealScore}
-      </p>
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-(--muted)">
-        Worthly score
-      </p>
-      <p className="text-[10px] text-(--muted)">/ 100</p>
-    </div>
-  </div>
-
-  <div className="mt-5 grid grid-cols-2 gap-3 border-t border-(--border) pt-4">
-    <div>
-      <p className="text-xs text-(--muted)">Historical average</p>
-      <p className="mt-1 font-semibold">{product.historicalAverage}</p>
-    </div>
-    <div>
-      <p className="text-xs text-(--muted)">Historical low</p>
-      <p className="mt-1 font-semibold text-[#16a36a]">
-        {product.allTimeLow}
-      </p>
-    </div>
-  </div>
-
-  <div className="mt-5">
-    <div className="mb-3 flex items-center justify-between">
-      <p className="text-xs font-semibold">Example price trend</p>
-      <span className="text-xs text-(--muted)">8 data points</span>
-    </div>
-
-    <div className="flex h-12 items-end gap-1">
-      {product.history.map((point, index) => (
-        <div
-          key={index}
-          className="flex-1 rounded-t-sm bg-[#16a36a]/70 transition hover:bg-[#16a36a]"
-          style={{ height: `${point}%` }}
-        />
-      ))}
-    </div>
-  </div>
-
-  <div className="mt-5 border-t border-(--border) pt-3">
-    <p className="text-xs text-(--muted)">
-      Retailer: {product.retailer}
-    </p>
-    <p className="mt-2 text-[10px] text-(--muted)">
-      Illustrative data only. Score and price history are not live or calculated from verified records.
-    </p>
-  </div>
-</article>  
-              )
-            })}
-{filteredProducts.length === 0 && (
-  <div className="col-span-full rounded-2xl border border-(--border) bg-(--surface) px-6 py-12 text-center">
-    <Search size={32} className="mx-auto text-(--muted)" />
-    <h3 className="mt-4 font-semibold">No products found</h3>
-    <p className="mt-2 text-sm text-(--muted)">
-      Try another search or browse a different category.
-    </p>
-    <button
-      onClick={() => {
-        setSearch('')
-        setActiveSearch('')
-        setSelectedCategory('All')
-        setSearchMessage('')
-      }}
-      className="mt-5 rounded-xl bg-[#16a36a] px-5 py-2.5 text-sm font-semibold text-white"
-    >
-      Clear filters
-    </button>
-  </div>
-)}
-          </div>
-        </section>
-
         <section id="compare" className="bg-[#101c32] px-5 py-20 text-white">
           <div className="mx-auto max-w-7xl lg:px-8">
             <div className="grid items-center gap-10 md:grid-cols-2">
@@ -834,7 +621,7 @@ if (selectedProduct || selectedApiProduct) {
       </main>
 
 
-      <PriceAlerts products={products} />
+      <PriceAlerts products={apiProducts} />
 
 <section
   id="watchlist"
@@ -860,7 +647,7 @@ if (selectedProduct || selectedApiProduct) {
     </div>
   ) : (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {products
+      {apiProducts
         .filter((product) => watchlist.includes(product.name))
         .map((product) => (
           <div
@@ -868,7 +655,7 @@ if (selectedProduct || selectedApiProduct) {
             className="rounded-2xl border border-(--border) bg-(--surface) p-5"
           >
             <h3 className="font-semibold">{product.name}</h3>
-            <p className="mt-2 text-xl font-bold">{product.price}</p>
+            <p className="mt-2 text-sm text-(--muted)">{product.brand || product.category}</p>
 
             <button
               onClick={() => setSelectedProduct(product)}

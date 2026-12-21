@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 import { Bell, Trash2 } from 'lucide-react'
-import type { Product } from './data/products'
+import type { ApiProduct } from './api/products'
 
 type PriceAlert = {
   productName: string
@@ -9,7 +9,7 @@ type PriceAlert = {
 }
 
 type PriceAlertsProps = {
-  products: Product[]
+  products: ApiProduct[]
 }
 
 function PriceAlerts({ products }: PriceAlertsProps) {
@@ -53,7 +53,7 @@ function PriceAlerts({ products }: PriceAlertsProps) {
         </p>
         <h2 className="mt-2 text-3xl font-bold">Price alerts</h2>
         <p className="mt-2 text-sm text-(--muted)">
-          Set a target price for products you want to buy.
+          Set a target price for products in Worthly's database. Alerts are currently saved in this browser; automatic notifications are not active yet.
         </p>
       </div>
 
