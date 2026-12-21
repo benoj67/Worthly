@@ -1,5 +1,9 @@
 
 import logging
+import os
+import secrets
+
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,6 +19,32 @@ from database import SessionLocal
 import models
 
 logger = logging.getLogger(__name__)
+admin_bearer = HTTPBearer(auto_error=False)
+
+
+def require_admin(
+    credentials: HTTPAuthorizationCredentials | None = Depends(admin_bearer),
+):
+    expected_token = os.getenv("WORTHLY_ADMIN_TOKEN")
+
+    if not expected_token:
+        raise HTTPException(
+            status_code=503,
+            detail="Admin access is not configured on the server.",
+        )
+
+    if credentials is None or not secrets.compare_digest(
+        credentials.credentials, expected_token
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="A valid admin token is required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    return True
+
+
 
 Base.metadata.create_all(bind=engine)
 
@@ -42,10 +72,16 @@ def get_db():
     finally:
         db.close()
 
+@app.get("/api/admin/verify")
+def verify_admin(_: bool = Depends(require_admin)):
+    return {"authorized": True}
+
+
 @app.post("/api/products", response_model=schemas.ProductResponse)
 def create_product(
     product: schemas.ProductCreate,
     db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
 ):
     return crud.create_product(db, product)
 
@@ -103,6 +139,7 @@ def database_health():
 def create_retailer(
     retailer: schemas.RetailerCreate,
     db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
 ):
     return crud.create_retailer(db, retailer)
 
@@ -118,6 +155,7 @@ def read_retailers(db: Session = Depends(get_db)):
 def create_price(
     price: schemas.ProductPriceCreate,
     db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
 ):
     result = crud.create_product_price(db, price)
 
