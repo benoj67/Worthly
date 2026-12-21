@@ -62,7 +62,7 @@ export default function PriceHistoryChart({ productId }: Props) {
   if (cadHistory.length === 0) {
     return (
       <p className="mt-4 text-sm text-(--muted)">
-        No price history available yet.
+        No CAD price history available yet.
       </p>
     )
   }
@@ -122,9 +122,9 @@ export default function PriceHistoryChart({ productId }: Props) {
           />
 
           {prices.map((price, index) => {
-            const x = history.length === 1
+            const x = cadHistory.length === 1
               ? 50
-              : (index / (history.length - 1)) * 300
+              : (index / (cadHistory.length - 1)) * 300
 
             const y = 130 - ((price - minPrice) / range) * 110
 
