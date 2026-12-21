@@ -1,0 +1,193 @@
+import { useEffect, useState } from 'react'
+import { getRetailers, type ApiRetailer } from './api/retailers'
+
+const API_URL = 'https://worthly-api.onrender.com'
+const MAX_FILE_BYTES = 25 * 1024 * 1024
+
+type ImportResult = {
+  created_products: number
+  matched_products: number
+  created_offers: number
+  updated_offers: number
+  price_records: number
+  deactivated_offers: number
+  processed_records: number
+  merchant_id: string
+  merchant_name: string
+  is_delta: boolean
+}
+
+type Props = {
+  adminToken: string
+  onImported: () => void
+}
+
+export default function RakutenFeedImport({ adminToken, onImported }: Props) {
+  const [retailers, setRetailers] = useState<ApiRetailer[]>([])
+  const [retailerId, setRetailerId] = useState('')
+  const [expectedMerchantId, setExpectedMerchantId] = useState('')
+  const [file, setFile] = useState<File | null>(null)
+  const [isDelta, setIsDelta] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [result, setResult] = useState<ImportResult | null>(null)
+
+  useEffect(() => {
+    getRetailers()
+      .then((items) => {
+        setRetailers(items)
+        if (items.length === 1) setRetailerId(String(items[0].id))
+      })
+      .catch(() => setError('Unable to load retailers.'))
+  }, [])
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!file || !retailerId || !expectedMerchantId.trim()) return
+
+    setLoading(true)
+    setError('')
+    setResult(null)
+
+    try {
+      const query = new URLSearchParams({
+        retailer_id: retailerId,
+        expected_merchant_id: expectedMerchantId.trim(),
+        is_delta: String(isDelta),
+      })
+      const response = await fetch(
+        `${API_URL}/api/admin/imports/rakuten?${query.toString()}`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${adminToken}`,
+            'Content-Type': 'application/octet-stream',
+          },
+          body: file,
+        },
+      )
+
+      const data = await response.json().catch(() => null)
+      if (!response.ok) {
+        throw new Error(data?.detail || 'The feed import failed.')
+      }
+
+      setResult(data as ImportResult)
+      setFile(null)
+      const input = document.getElementById('rakuten-feed-file') as HTMLInputElement | null
+      if (input) input.value = ''
+      onImported()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The feed import failed.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="rounded-2xl border border-(--border) bg-(--surface) p-6">
+      <h3 className="text-xl font-bold">Rakuten product feed import</h3>
+      <p className="mt-1 text-sm text-(--muted)">
+        Upload an approved advertiser's TXT or gzip feed. Imports are validated and saved as one database transaction.
+      </p>
+
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <label className="block text-sm font-medium">
+          Worthly retailer
+          <select
+            required
+            value={retailerId}
+            onChange={(event) => setRetailerId(event.target.value)}
+            className="mt-2 w-full rounded-xl border border-(--border) bg-(--background) p-3"
+          >
+            <option value="">Select the retailer represented by this feed</option>
+            {retailers.map((retailer) => (
+              <option key={retailer.id} value={retailer.id}>
+                {retailer.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="block text-sm font-medium">
+          Confirm Rakuten advertiser ID
+          <input
+            required
+            value={expectedMerchantId}
+            onChange={(event) => setExpectedMerchantId(event.target.value)}
+            placeholder="Enter the advertiser MID shown in the feed"
+            className="mt-2 w-full rounded-xl border border-(--border) bg-(--background) p-3"
+          />
+          <span className="mt-1 block text-xs text-(--muted)">
+            The backend checks this against the advertiser ID inside the uploaded feed before importing anything.
+          </span>
+        </label>
+
+        <label className="block text-sm font-medium">
+          Feed file (.txt or .gz)
+          <input
+            id="rakuten-feed-file"
+            type="file"
+            accept=".txt,.gz,text/plain,application/gzip"
+            required
+            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            className="mt-2 block w-full rounded-xl border border-(--border) bg-(--background) p-3 text-sm"
+          />
+        </label>
+
+        {file && (
+          <p className="text-xs text-(--muted)">
+            {file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB
+          </p>
+        )}
+
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={isDelta}
+            onChange={(event) => setIsDelta(event.target.checked)}
+            className="mt-1"
+          />
+          <span>
+            This is a delta feed
+            <span className="mt-1 block text-xs text-(--muted)">
+              Leave unchecked for a full catalogue. Delta deletions deactivate offers; they do not delete products or price history.
+            </span>
+          </span>
+        </label>
+
+        <p className="text-xs text-(--muted)">
+          Maximum upload size: 25 MB. Make sure the selected retailer matches the advertiser ID in the feed. Full feeds do not deactivate products missing from the file.
+        </p>
+
+        <button
+          type="submit"
+          disabled={loading || !file || !retailerId || !expectedMerchantId.trim() || retailers.length === 0 || (file?.size ?? 0) > MAX_FILE_BYTES}
+          className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
+        >
+          {loading ? 'Importing feed...' : 'Validate and import feed'}
+        </button>
+      </form>
+
+      {error && <p role="alert" className="mt-4 text-sm text-red-500">{error}</p>}
+
+      {result && (
+        <div className="mt-5 rounded-xl border border-[#16a36a]/30 bg-[#16a36a]/5 p-4">
+          <p className="font-semibold text-[#16a36a]">Feed imported successfully</p>
+          <p className="mt-1 text-sm">{result.merchant_name} · Advertiser ID {result.merchant_id}</p>
+          <p className="mt-1 text-xs text-(--muted)">
+            {result.is_delta ? 'Delta feed' : 'Full feed'} · {result.processed_records} records processed
+          </p>
+          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+            <div><dt className="text-(--muted)">New products</dt><dd className="font-semibold">{result.created_products}</dd></div>
+            <div><dt className="text-(--muted)">Matched products</dt><dd className="font-semibold">{result.matched_products}</dd></div>
+            <div><dt className="text-(--muted)">New offers</dt><dd className="font-semibold">{result.created_offers}</dd></div>
+            <div><dt className="text-(--muted)">Updated offers</dt><dd className="font-semibold">{result.updated_offers}</dd></div>
+            <div><dt className="text-(--muted)">Price records</dt><dd className="font-semibold">{result.price_records}</dd></div>
+            <div><dt className="text-(--muted)">Deactivated offers</dt><dd className="font-semibold">{result.deactivated_offers}</dd></div>
+          </dl>
+        </div>
+      )}
+    </div>
+  )
+}

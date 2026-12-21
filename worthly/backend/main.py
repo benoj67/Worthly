@@ -295,6 +295,7 @@ MAX_RAKUTEN_FEED_BYTES = 25 * 1024 * 1024
 async def import_rakuten_feed_endpoint(
     retailer_id: int,
     request: Request,
+    expected_merchant_id: str,
     is_delta: bool = False,
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
@@ -312,6 +313,11 @@ async def import_rakuten_feed_endpoint(
             raise ValueError("Decompressed feed exceeds the 25 MB limit")
         source = payload.decode("utf-8-sig")
         catalog = parse_product_catalog(source, is_delta=is_delta)
+        if catalog.merchant_id != expected_merchant_id.strip():
+            raise ValueError(
+                f"Advertiser ID mismatch: feed contains {catalog.merchant_id}, "
+                "but the confirmed ID does not match. No records were imported."
+            )
         return import_rakuten_catalog(db, catalog, retailer_id)
     except (UnicodeDecodeError, gzip.BadGzipFile, EOFError, ValueError) as exc:
         db.rollback()
