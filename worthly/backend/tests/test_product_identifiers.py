@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from schemas import ProductIdentifierCreate
+from identifier_utils import normalize_identifier
 
 
 @pytest.mark.parametrize(
@@ -54,3 +55,16 @@ def test_rejects_unknown_identifier_type():
             identifier_type="SKU",
             identifier_value="ABC-123",
         )
+
+
+def test_normalizes_whitespace_and_hyphens_without_removing_letters():
+    assert normalize_identifier(" ASUS ROG-STRIX ") == "ASUSROGSTRIX"
+    assert normalize_identifier("B0S0 123-456") == "B0S0123456"
+
+
+def test_accepts_formatted_upc_with_spaces_and_hyphens():
+    identifier = ProductIdentifierCreate(
+        identifier_type="UPC",
+        identifier_value="0123 4567-8905",
+    )
+    assert identifier.identifier_value == "0123 4567-8905"
