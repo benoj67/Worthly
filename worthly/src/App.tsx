@@ -540,13 +540,10 @@ if (selectedProduct) {
         </p>
 
         <button
-            onClick={() => {
-            setSelectedProduct(null)
-            setSelectedApiProduct(product)
-        }}
-        className="mt-4 w-full rounded-xl bg-[#16a36a] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#128456]"
+          onClick={() => setSelectedProduct(product)}
+          className="mt-4 w-full rounded-xl bg-[#16a36a] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#128456]"
         >
-        View product details
+          View product details
         </button>
 
         {product.model_number && (
