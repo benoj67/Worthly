@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
@@ -135,7 +134,7 @@ def import_rakuten_catalog(
 
     counts = {"created_products": 0, "matched_products": 0, "created_offers": 0,
               "updated_offers": 0, "price_records": 0, "deactivated_offers": 0,
-              "skipped_identifiers": 0}
+}
 
     try:
         for item in catalog.products:
@@ -144,6 +143,12 @@ def import_rakuten_catalog(
                 offer = db.query(models.RetailerOffer).filter(
                     models.RetailerOffer.retailer_id == retailer_id,
                     models.RetailerOffer.external_product_id == item.product_id,
+                ).first()
+
+            if offer is None and item.sku:
+                offer = db.query(models.RetailerOffer).filter(
+                    models.RetailerOffer.retailer_id == retailer_id,
+                    models.RetailerOffer.retailer_sku == item.sku,
                 ).first()
 
             if catalog.is_delta and item.modification == "D":
@@ -181,7 +186,10 @@ def import_rakuten_catalog(
                 counts["updated_offers"] += 1
 
             if item.upc:
-                _save_identifier(db, product, "UPC", item.upc, "rakuten")
+                digits = normalize_identifier(item.upc)
+                identifier_kind = {8: "GTIN", 12: "UPC", 13: "EAN", 14: "GTIN"}.get(len(digits))
+                if identifier_kind and digits.isdigit():
+                    _save_identifier(db, product, identifier_kind, item.upc, "rakuten")
             if item.manufacturer_part_number:
                 _save_identifier(db, product, "MPN", item.manufacturer_part_number, "rakuten")
 
