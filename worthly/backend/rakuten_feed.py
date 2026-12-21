@@ -22,8 +22,8 @@ class RakutenProduct:
     image_url: str
     buy_url: str | None
     description: str | None
-    price: Decimal
-    retail_price: Decimal
+    price: Decimal | None
+    retail_price: Decimal | None
     brand: str | None
     manufacturer_part_number: str | None
     availability: str | None
@@ -106,15 +106,6 @@ def parse_product_catalog(
             raise ValueError("Rakuten product record has fewer than 38 fields")
 
         fields = [value.strip() for value in row]
-        retail = _price(fields[13], "retail price")
-        sale = _price(fields[12], "sale price")
-        if retail is None:
-            raise ValueError("Rakuten product record is missing retail price")
-        price = sale if sale is not None and sale > 0 else retail
-        currency = fields[25].upper()
-        if len(currency) != 3:
-            raise ValueError("Rakuten product record has an invalid currency")
-
         modification = None
         if is_delta:
             if len(fields) not in (39, 51):
@@ -124,6 +115,16 @@ def parse_product_catalog(
                 raise ValueError("Rakuten delta record has an invalid modification")
         elif len(fields) not in (38, 50):
             raise ValueError("Rakuten full-feed record has an unexpected field count")
+
+        # Deletion records need identifiers, not price fields.
+        retail = _price(fields[13], "retail price")
+        sale = _price(fields[12], "sale price")
+        if modification != "D" and retail is None:
+            raise ValueError("Rakuten product record is missing retail price")
+        price = sale if sale is not None and sale > 0 else retail
+        currency = fields[25].upper()
+        if len(currency) != 3:
+            raise ValueError("Rakuten product record has an invalid currency")
 
         products.append(
             RakutenProduct(
