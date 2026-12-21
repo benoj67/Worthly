@@ -20,16 +20,20 @@ def _find_product(db: Session, item: RakutenProduct) -> models.Product | None:
         if found:
             return db.get(models.Product, found.product_id)
 
-    if item.manufacturer_part_number:
+    # MPNs are not globally unique across manufacturers. Only use an MPN
+    # when both records provide a brand and those brands match.
+    if item.manufacturer_part_number and item.brand and item.brand.strip():
         query = db.query(models.ProductIdentifier).filter(
             models.ProductIdentifier.identifier_type == "MPN",
             models.ProductIdentifier.normalized_value
             == normalize_identifier(item.manufacturer_part_number),
         )
         candidates = query.all()
+        incoming_brand = item.brand.strip().casefold()
         for identifier in candidates:
             candidate = db.get(models.Product, identifier.product_id)
-            if candidate and (not item.brand or (candidate.brand or "").casefold() == item.brand.casefold()):
+            candidate_brand = (candidate.brand or "").strip().casefold() if candidate else ""
+            if candidate and candidate_brand and candidate_brand == incoming_brand:
                 return candidate
     return None
 
