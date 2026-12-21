@@ -8,6 +8,7 @@ export type ApiProduct = {
   category: string
   description: string | null
   model_number: string | null
+  image_url: string | null
 }
 
 export async function getProducts(search?: string): Promise<ApiProduct[]> {
