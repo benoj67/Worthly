@@ -192,6 +192,13 @@ def import_rakuten_catalog(
                     _save_identifier(db, product, identifier_kind, item.upc, "rakuten")
             if item.manufacturer_part_number:
                 _save_identifier(db, product, "MPN", item.manufacturer_part_number, "rakuten")
+            db.flush()
+
+            if offer.product_id != product.id:
+                raise ValueError(
+                    "Retailer offer identity conflicts with its matched product; "
+                    "review the UPC/MPN mapping before importing."
+                )
 
             if _record_price(db, offer, retailer_id, product.id, item):
                 counts["price_records"] += 1
