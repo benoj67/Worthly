@@ -37,12 +37,14 @@ export type ProductPriceCreate = {
 }
 
 export async function createProductPrice(
-  price: ProductPriceCreate
+  price: ProductPriceCreate,
+  adminToken: string
 ) {
   const response = await fetch(`${API_URL}/api/prices`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminToken}`,
     },
     body: JSON.stringify(price),
   })
