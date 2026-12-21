@@ -6,7 +6,9 @@ import {
   type ApiRetailer,
 } from './api/retailers'
 
-export default function RetailerManager() {
+type Props = { adminToken: string }
+
+export default function RetailerManager({ adminToken }: Props) {
   const [retailers, setRetailers] = useState<ApiRetailer[]>([])
   const [name, setName] = useState('')
   const [website, setWebsite] = useState('')
@@ -41,7 +43,7 @@ export default function RetailerManager() {
       const retailer = await createRetailer({
         name: name.trim(),
         website: website.trim() || null,
-      })
+      }, adminToken)
 
       setRetailers((current) => {
         const exists = current.some((item) => item.id === retailer.id)
