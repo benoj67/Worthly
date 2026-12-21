@@ -17,6 +17,20 @@ type ImportResult = {
   is_delta: boolean
 }
 
+type PreviewResult = {
+  merchant_id: string
+  merchant_name: string
+  generated_at: string
+  retailer_name: string
+  is_delta: boolean
+  record_count: number
+  records_with_price: number
+  records_with_upc: number
+  records_with_mpn: number
+  currencies: Record<string, number>
+  sample_products: string[]
+}
+
 type Props = {
   adminToken: string
   onImported: () => void
@@ -31,7 +45,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<ImportResult | null>(null)
-  const [preview, setPreview] = useState<Record<string, any> | null>(null)
+  const [preview, setPreview] = useState<PreviewResult | null>(null)
 
   useEffect(() => {
     getRetailers()
@@ -124,7 +138,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
           <select
             required
             value={retailerId}
-            onChange={(event) => setRetailerId(event.target.value)}
+            onChange={(event) => { setRetailerId(event.target.value); setPreview(null) }}
             className="mt-2 w-full rounded-xl border border-(--border) bg-(--background) p-3"
           >
             <option value="">Select the retailer represented by this feed</option>
@@ -141,7 +155,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
           <input
             required
             value={expectedMerchantId}
-            onChange={(event) => setExpectedMerchantId(event.target.value)}
+            onChange={(event) => { setExpectedMerchantId(event.target.value); setPreview(null) }}
             placeholder="Enter the advertiser MID shown in the feed"
             className="mt-2 w-full rounded-xl border border-(--border) bg-(--background) p-3"
           />
@@ -157,7 +171,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
             type="file"
             accept=".txt,.gz,text/plain,application/gzip"
             required
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            onChange={(event) => { setFile(event.target.files?.[0] ?? null); setPreview(null) }}
             className="mt-2 block w-full rounded-xl border border-(--border) bg-(--background) p-3 text-sm"
           />
         </label>
@@ -172,7 +186,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
           <input
             type="checkbox"
             checked={isDelta}
-            onChange={(event) => setIsDelta(event.target.checked)}
+            onChange={(event) => { setIsDelta(event.target.checked); setPreview(null) }}
             className="mt-1"
           />
           <span>
