@@ -25,6 +25,7 @@ type Props = {
 export default function RakutenFeedImport({ adminToken, onImported }: Props) {
   const [retailers, setRetailers] = useState<ApiRetailer[]>([])
   const [retailerId, setRetailerId] = useState('')
+  const [expectedMerchantId, setExpectedMerchantId] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [isDelta, setIsDelta] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -42,7 +43,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!file || !retailerId) return
+    if (!file || !retailerId || !expectedMerchantId.trim()) return
 
     setLoading(true)
     setError('')
@@ -51,6 +52,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
     try {
       const query = new URLSearchParams({
         retailer_id: retailerId,
+        expected_merchant_id: expectedMerchantId.trim(),
         is_delta: String(isDelta),
       })
       const response = await fetch(
@@ -108,6 +110,20 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
         </label>
 
         <label className="block text-sm font-medium">
+          Confirm Rakuten advertiser ID
+          <input
+            required
+            value={expectedMerchantId}
+            onChange={(event) => setExpectedMerchantId(event.target.value)}
+            placeholder="Enter the advertiser MID shown in the feed"
+            className="mt-2 w-full rounded-xl border border-(--border) bg-(--background) p-3"
+          />
+          <span className="mt-1 block text-xs text-(--muted)">
+            The backend checks this against the advertiser ID inside the uploaded feed before importing anything.
+          </span>
+        </label>
+
+        <label className="block text-sm font-medium">
           Feed file (.txt or .gz)
           <input
             id="rakuten-feed-file"
@@ -146,7 +162,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
 
         <button
           type="submit"
-          disabled={loading || !file || !retailerId || retailers.length === 0 || (file?.size ?? 0) > MAX_FILE_BYTES}
+          disabled={loading || !file || !retailerId || !expectedMerchantId.trim() || retailers.length === 0 || (file?.size ?? 0) > MAX_FILE_BYTES}
           className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
         >
           {loading ? 'Importing feed...' : 'Validate and import feed'}
