@@ -107,6 +107,45 @@ def read_product(
     return product
 
 
+@app.get(
+    "/api/products/{product_id}/identifiers",
+    response_model=list[schemas.ProductIdentifierResponse],
+)
+def read_product_identifiers(
+    product_id: int,
+    db: Session = Depends(get_db),
+):
+    product = crud.get_product(db, product_id)
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    return crud.get_product_identifiers(db, product_id)
+
+
+@app.post(
+    "/api/products/{product_id}/identifiers",
+    response_model=schemas.ProductIdentifierResponse,
+    status_code=201,
+)
+def create_product_identifier(
+    product_id: int,
+    identifier: schemas.ProductIdentifierCreate,
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    if crud.get_product(db, product_id) is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    result = crud.create_product_identifier(db, product_id, identifier)
+    if result is None:
+        raise HTTPException(
+            status_code=409,
+            detail="This identifier is already assigned to another product.",
+        )
+
+    return result
+
+
 @app.get("/")
 def home():
     return {
