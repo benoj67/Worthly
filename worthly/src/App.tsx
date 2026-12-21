@@ -41,6 +41,10 @@ function App() {
   const [apiProducts, setApiProducts] = useState<ApiProduct[]>([])
   const [apiLoading, setApiLoading] = useState(true)
   const [apiError, setApiError] = useState('')
+  const [adminTokenInput, setAdminTokenInput] = useState('')
+  const [adminToken, setAdminToken] = useState('')
+  const [adminAccessError, setAdminAccessError] = useState('')
+  const [adminChecking, setAdminChecking] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [selectedApiProduct, setSelectedApiProduct] = useState<ApiProduct | null>(null)
   const [watchlist, setWatchlist] = useState<string[]>(() => {
@@ -48,12 +52,36 @@ function App() {
   return saved ? JSON.parse(saved) : []
 })
 
+async function unlockAdmin(e: React.FormEvent<HTMLFormElement>) {
+  e.preventDefault()
+  setAdminChecking(true)
+  setAdminAccessError('')
+
+  try {
+    const response = await fetch('https://worthly-api.onrender.com/api/admin/verify', {
+      headers: { Authorization: `Bearer ${adminTokenInput}` },
+    })
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => null)
+      throw new Error(data?.detail || 'Admin authentication failed.')
+    }
+
+    setAdminToken(adminTokenInput)
+    setAdminTokenInput('')
+  } catch (error) {
+    setAdminAccessError(error instanceof Error ? error.message : 'Unable to verify admin access.')
+  } finally {
+    setAdminChecking(false)
+  }
+}
+
 async function refreshProducts() {
   try {
     setApiLoading(true)
     setApiError('')
 
-    const data = await getProducts()
+    const data = await getProducts(activeSearch)
     setApiProducts(data)
   } catch (error) {
     setApiError(
@@ -74,7 +102,7 @@ useEffect(() => {
       setApiLoading(true)
       setApiError('')
 
-      const data = await getProducts()
+      const data = await getProducts(activeSearch)
 
       if (!cancelled) {
         setApiProducts(data)
@@ -99,7 +127,7 @@ useEffect(() => {
   return () => {
     cancelled = true
   }
-}, [])
+}, [activeSearch])
 
 
 function toggleWatchlist(productName: string) {
@@ -406,7 +434,34 @@ if (selectedProduct || selectedApiProduct) {
       Connected to PostgreSQL
     </p>
     <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+  {!adminToken ? (
+    <form onSubmit={unlockAdmin} className="rounded-2xl border border-(--border) bg-(--surface) p-6">
+      <h3 className="text-xl font-bold">Administrator access</h3>
+      <p className="mt-1 text-sm text-(--muted)">Catalogue management is restricted. Enter your private admin token to unlock these tools for this browser session.</p>
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+        <input
+          type="password"
+          autoComplete="current-password"
+          value={adminTokenInput}
+          onChange={(event) => setAdminTokenInput(event.target.value)}
+          placeholder="Admin token"
+          className="min-w-0 flex-1 rounded-xl border border-(--border) bg-(--background) p-3"
+          required
+        />
+        <button type="submit" disabled={adminChecking} className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50">
+          {adminChecking ? 'Verifying...' : 'Unlock admin tools'}
+        </button>
+      </div>
+      {adminAccessError && <p role="alert" className="mt-3 text-sm text-red-500">{adminAccessError}</p>}
+    </form>
+  ) : (
+    <>
+      <div className="mb-4 flex items-center justify-between">
+        <p className="text-sm font-semibold text-[#16a36a]">Admin tools unlocked for this session</p>
+        <button onClick={() => setAdminToken('')} className="text-sm font-semibold text-(--muted) hover:text-red-500">Lock admin tools</button>
+      </div>
   <AddProduct
+    adminToken={adminToken}
     onProductAdded={(newProduct) => {
       setApiProducts((currentProducts) => [
         newProduct,
@@ -414,14 +469,16 @@ if (selectedProduct || selectedApiProduct) {
       ])
     }}
      />
+
+    <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+      <RetailerManager adminToken={adminToken} />
     </section>
 
     <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
-      <RetailerManager />
+      <AddProductPrice adminToken={adminToken} />
     </section>
-
-    <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
-      <AddProductPrice />
+    </>
+  )}
     </section>
 
    <div className="flex flex-wrap items-center justify-between gap-3">

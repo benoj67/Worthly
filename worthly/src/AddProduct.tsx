@@ -8,9 +8,10 @@ import {
 
 type Props = {
   onProductAdded: (product: ApiProduct) => void
+  adminToken: string
 }
 
-export default function AddProduct({ onProductAdded }: Props) {
+export default function AddProduct({ onProductAdded, adminToken }: Props) {
   const [name, setName] = useState('')
   const [brand, setBrand] = useState('')
   const [category, setCategory] = useState('Computers')
@@ -36,7 +37,7 @@ export default function AddProduct({ onProductAdded }: Props) {
         model_number: modelNumber.trim() || null,
       }
 
-      const createdProduct = await createProduct(product)
+      const createdProduct = await createProduct(product, adminToken)
 
       onProductAdded(createdProduct)
 

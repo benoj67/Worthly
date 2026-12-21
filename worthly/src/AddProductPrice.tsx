@@ -10,7 +10,9 @@ import {
 } from './api/retailers'
 import { createProductPrice } from './api/prices'
 
-export default function AddProductPrice() {
+type Props = { adminToken: string }
+
+export default function AddProductPrice({ adminToken }: Props) {
   const [products, setProducts] = useState<ApiProduct[]>([])
   const [retailers, setRetailers] = useState<ApiRetailer[]>([])
 
@@ -60,7 +62,7 @@ export default function AddProductPrice() {
         currency: 'CAD',
         product_url: productUrl.trim() || null,
         in_stock: inStock,
-      })
+      }, adminToken)
 
       setPrice('')
       setProductUrl('')
