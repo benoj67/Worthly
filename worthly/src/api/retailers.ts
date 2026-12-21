@@ -23,12 +23,14 @@ export async function getRetailers(): Promise<ApiRetailer[]> {
 }
 
 export async function createRetailer(
-  retailer: RetailerCreate
+  retailer: RetailerCreate,
+  adminToken: string
 ): Promise<ApiRetailer> {
   const response = await fetch(`${API_URL}/api/retailers`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminToken}`,
     },
     body: JSON.stringify(retailer),
   })
