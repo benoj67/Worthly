@@ -276,6 +276,7 @@ def compare_prices(
 
     return [
         {
+            "id": price.id,
             "product_id": price.product_id,
             "retailer_id": price.retailer_id,
             "retailer_name": retailer_name,

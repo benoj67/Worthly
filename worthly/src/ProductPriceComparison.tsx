@@ -82,9 +82,9 @@ export default function ProductPriceComparison({ productId }: Props) {
                 {item.retailer_name}
               </p>
 
-              {index === 0 && (
+              {(index === 0 || prices[index - 1].currency !== item.currency) && (
                 <span className="text-xs font-medium text-[#16a36a]">
-                  Lowest listed price
+                  Lowest {item.currency} price
                 </span>
               )}
             </div>

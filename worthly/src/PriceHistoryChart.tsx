@@ -57,23 +57,25 @@ export default function PriceHistoryChart({ productId }: Props) {
     return <p className="mt-4 text-sm text-red-500">{error}</p>
   }
 
-  if (history.length === 0) {
+  const cadHistory = history.filter((record) => record.currency === 'CAD')
+
+  if (cadHistory.length === 0) {
     return (
       <p className="mt-4 text-sm text-(--muted)">
-        No price history available yet.
+        No CAD price history available yet.
       </p>
     )
   }
 
-  const prices = history.map((record) => Number(record.price))
+  const prices = cadHistory.map((record) => Number(record.price))
   const minPrice = Math.min(...prices)
   const maxPrice = Math.max(...prices)
   const range = maxPrice - minPrice || 1
 
   const points = prices.map((price, index) => {
-    const x = history.length === 1
+    const x = cadHistory.length === 1
       ? 50
-      : (index / (history.length - 1)) * 300
+      : (index / (cadHistory.length - 1)) * 300
 
     const y = 130 - ((price - minPrice) / range) * 110
 
@@ -83,7 +85,7 @@ export default function PriceHistoryChart({ productId }: Props) {
   const formatPrice = (price: number) =>
     new Intl.NumberFormat('en-CA', {
       style: 'currency',
-      currency: history[0].currency,
+      currency: 'CAD',
     }).format(price)
 
   return (
@@ -120,15 +122,15 @@ export default function PriceHistoryChart({ productId }: Props) {
           />
 
           {prices.map((price, index) => {
-            const x = history.length === 1
+            const x = cadHistory.length === 1
               ? 50
-              : (index / (history.length - 1)) * 300
+              : (index / (cadHistory.length - 1)) * 300
 
             const y = 130 - ((price - minPrice) / range) * 110
 
             return (
               <circle
-                key={history[index].id}
+                key={cadHistory[index].id}
                 cx={x}
                 cy={y}
                 r="4"
@@ -145,11 +147,11 @@ export default function PriceHistoryChart({ productId }: Props) {
       </div>
 
       <p className="mt-3 text-xs text-(--muted)">
-        {history.length} recorded price observations
+        {cadHistory.length} CAD price observations
       </p>
 
       <div className="mt-3 max-h-40 space-y-2 overflow-y-auto border-t border-(--border) pt-3">
-        {[...history].reverse().map((record) => (
+        {[...cadHistory].reverse().map((record) => (
           <div
             key={record.id}
             className="flex justify-between text-xs"

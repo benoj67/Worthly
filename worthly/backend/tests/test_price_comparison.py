@@ -28,13 +28,13 @@ def db():
         engine.dispose()
 
 
-def add_price(db, product, retailer, amount, recorded_at, *, offer=None, in_stock=True):
+def add_price(db, product, retailer, amount, recorded_at, *, offer=None, in_stock=True, currency="CAD"):
     value = models.ProductPrice(
         product_id=product.id,
         retailer_id=retailer.id,
         offer_id=offer.id if offer else None,
         price=Decimal(amount),
-        currency="CAD",
+        currency=currency,
         product_url="https://merchant.example/product",
         in_stock=in_stock,
         recorded_at=recorded_at,
@@ -122,3 +122,35 @@ def test_comparison_uses_id_to_break_equal_timestamp_ties(db):
 
     assert len(results) == 1
     assert results[0][0].price == Decimal("119.99")
+
+
+def test_comparison_groups_currencies_before_comparing_amounts(db):
+    product = models.Product(name="Camera", category="Electronics")
+    cad_store = models.Retailer(name="Canadian Store")
+    usd_store = models.Retailer(name="US Store")
+    db.add_all([product, cad_store, usd_store])
+    db.flush()
+    now = datetime.now(timezone.utc)
+    add_price(db, product, cad_store, "899.99", now, currency="CAD")
+    add_price(db, product, usd_store, "599.99", now, currency="USD")
+    db.commit()
+    results = crud.compare_product_prices(db, product.id)
+    assert [(row[0].currency, row[0].price) for row in results] == [("CAD", Decimal("899.99")), ("USD", Decimal("599.99"))]
+
+
+def test_price_analytics_uses_only_cad_records(db):
+    product = models.Product(name="GPU", category="Electronics")
+    retailer = models.Retailer(name="Currency Store")
+    db.add_all([product, retailer])
+    db.flush()
+    now = datetime.now(timezone.utc)
+    add_price(db, product, retailer, "800.00", now - timedelta(days=2), currency="CAD")
+    add_price(db, product, retailer, "900.00", now, currency="CAD")
+    add_price(db, product, retailer, "500.00", now + timedelta(seconds=1), currency="USD")
+    db.commit()
+    analytics = crud.get_product_price_analytics(db, product.id)
+    assert analytics["price_count"] == 2
+    assert analytics["current_price"] == Decimal("900.00")
+    assert analytics["average_price"] == Decimal("850.00")
+    assert analytics["lowest_price"] == Decimal("800.00")
+    assert analytics["highest_price"] == Decimal("900.00")
