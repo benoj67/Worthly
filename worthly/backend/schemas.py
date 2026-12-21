@@ -1,11 +1,12 @@
 
-import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from datetime import datetime
 from decimal import Decimal
+
+from identifier_utils import normalize_identifier
 
 
 class ProductCreate(BaseModel):
@@ -80,7 +81,7 @@ class ProductIdentifierCreate(BaseModel):
     def validate_identifier_value(cls, value: str, info):
         value = value.strip()
         identifier_type = info.data.get("identifier_type")
-        compact = re.sub(r"[\\s-]", "", value).upper()
+        compact = normalize_identifier(value)
 
         expected_lengths = {
             "GTIN": {8, 12, 13, 14},

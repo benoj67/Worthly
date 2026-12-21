@@ -1,12 +1,11 @@
 
-import re
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 
 import models
 import schemas
+from identifier_utils import normalize_identifier
 
 
 def create_product(db: Session, product: schemas.ProductCreate):
@@ -237,9 +236,7 @@ def create_product_identifier(
     if product is None:
         return None
 
-    normalized_value = re.sub(
-        r"[\\s-]", "", identifier.identifier_value
-    ).upper()
+    normalized_value = normalize_identifier(identifier.identifier_value)
 
     existing_for_product = db.query(models.ProductIdentifier).filter(
         models.ProductIdentifier.product_id == product_id,
