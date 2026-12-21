@@ -77,7 +77,7 @@ async function refreshProducts() {
     setApiLoading(true)
     setApiError('')
 
-    const data = await getProducts(activeSearch)
+    const data = await getProducts()
     setApiProducts(data)
   } catch (error) {
     setApiError(
@@ -98,7 +98,7 @@ useEffect(() => {
       setApiLoading(true)
       setApiError('')
 
-      const data = await getProducts(activeSearch)
+      const data = await getProducts()
 
       if (!cancelled) {
         setApiProducts(data)
@@ -123,7 +123,7 @@ useEffect(() => {
   return () => {
     cancelled = true
   }
-}, [activeSearch])
+}, [])
 
 
 function toggleWatchlist(productName: string) {
