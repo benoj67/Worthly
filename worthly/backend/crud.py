@@ -174,24 +174,27 @@ def compare_product_prices(db: Session, product_id: int):
             ),
             ~newer_record_exists,
         )
-        .order_by(price.price.asc(), price.id.asc())
+        .order_by(price.currency.asc(), price.price.asc(), price.id.asc())
         .all()
     )
     
 def get_product_price_analytics(db: Session, product_id: int):
+    # Keep averages and deal-score inputs in one currency.
     prices = db.query(
         func.count(models.ProductPrice.id).label("price_count"),
         func.avg(models.ProductPrice.price).label("average_price"),
         func.min(models.ProductPrice.price).label("lowest_price"),
         func.max(models.ProductPrice.price).label("highest_price"),
     ).filter(
-        models.ProductPrice.product_id == product_id
+        models.ProductPrice.product_id == product_id,
+        models.ProductPrice.currency == "CAD",
     ).first()
 
     latest_price = db.query(
         models.ProductPrice
     ).filter(
-        models.ProductPrice.product_id == product_id
+        models.ProductPrice.product_id == product_id,
+        models.ProductPrice.currency == "CAD",
     ).order_by(
         models.ProductPrice.recorded_at.desc(),
         models.ProductPrice.id.desc(),
