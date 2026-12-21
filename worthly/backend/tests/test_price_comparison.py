@@ -1,8 +1,11 @@
 import os
+import sys
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 from sqlalchemy import create_engine
