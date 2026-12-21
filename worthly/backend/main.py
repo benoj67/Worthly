@@ -1,5 +1,10 @@
 
 import logging
+import gzip
+import io
+from fastapi import Request
+from rakuten_feed import parse_product_catalog
+from rakuten_import import import_rakuten_catalog
 import os
 import secrets
 
@@ -281,3 +286,37 @@ def compare_prices(
         }
         for price, retailer_name in results
     ]
+
+
+MAX_RAKUTEN_FEED_BYTES = 25 * 1024 * 1024
+
+
+@app.post("/api/admin/imports/rakuten")
+async def import_rakuten_feed_endpoint(
+    retailer_id: int,
+    request: Request,
+    is_delta: bool = False,
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    """Import a validated Rakuten TXT feed; send raw TXT or gzip bytes as the body."""
+    raw = await request.body()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Feed file is empty.")
+    if len(raw) > MAX_RAKUTEN_FEED_BYTES:
+        raise HTTPException(status_code=413, detail="Feed exceeds the 25 MB upload limit.")
+
+    try:
+        payload = gzip.GzipFile(fileobj=io.BytesIO(raw)).read(MAX_RAKUTEN_FEED_BYTES + 1) if raw.startswith(bytes((31, 139))) else raw
+        if len(payload) > MAX_RAKUTEN_FEED_BYTES:
+            raise ValueError("Decompressed feed exceeds the 25 MB limit")
+        source = payload.decode("utf-8-sig")
+        catalog = parse_product_catalog(source, is_delta=is_delta)
+        return import_rakuten_catalog(db, catalog, retailer_id)
+    except (UnicodeDecodeError, gzip.BadGzipFile, EOFError, ValueError) as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception:
+        db.rollback()
+        logger.exception("Rakuten feed import failed")
+        raise HTTPException(status_code=500, detail="Rakuten feed import failed.")
