@@ -1,16 +1,20 @@
 
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
-from database import engine
 from database import Base, engine
 from fastapi import Depends, HTTPException
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 import crud
 import schemas
 from database import SessionLocal
 import models
+
+logger = logging.getLogger(__name__)
 
 Base.metadata.create_all(bind=engine)
 
@@ -25,6 +29,8 @@ app.add_middleware(
     allow_origins=[
     "http://localhost:5173",
     "https://benoj67.github.io",
+    "https://worthly.world",
+    "https://www.worthly.world",
 ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -88,11 +94,12 @@ def database_health():
 
         return {"database": "connected"}
 
-    except Exception as error:
-        return {
-            "database": "disconnected",
-            "error": str(error),
-        }
+    except Exception:
+        logger.exception("Database health check failed")
+        return JSONResponse(
+            status_code=503,
+            content={"database": "disconnected"},
+        )
 
 @app.post("/api/retailers", response_model=schemas.RetailerResponse)
 def create_retailer(
