@@ -1,7 +1,7 @@
 
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
-from sqlalchemy import or_, func
+from sqlalchemy.orm import Session, aliased
+from sqlalchemy import and_, or_, func
 
 import models
 import schemas
@@ -124,20 +124,57 @@ def get_product_prices(db: Session, product_id: int):
 
 
 def compare_product_prices(db: Session, product_id: int):
+    """Return only the newest in-stock price for each active offer/listing."""
+    price = models.ProductPrice
+    newer_price = aliased(models.ProductPrice)
+
+    same_listing = or_(
+        and_(
+            price.offer_id.isnot(None),
+            newer_price.offer_id == price.offer_id,
+        ),
+        and_(
+            price.offer_id.is_(None),
+            newer_price.offer_id.is_(None),
+            newer_price.product_id == price.product_id,
+            newer_price.retailer_id == price.retailer_id,
+        ),
+    )
+    newer_record_exists = db.query(newer_price.id).filter(
+        same_listing,
+        or_(
+            newer_price.recorded_at > price.recorded_at,
+            and_(
+                newer_price.recorded_at == price.recorded_at,
+                newer_price.id > price.id,
+            ),
+        ),
+    ).exists()
+
     return (
         db.query(
-            models.ProductPrice,
+            price,
             models.Retailer.name.label("retailer_name"),
+            models.RetailerOffer.buy_url.label("buy_url"),
         )
         .join(
             models.Retailer,
-            models.ProductPrice.retailer_id == models.Retailer.id,
+            price.retailer_id == models.Retailer.id,
+        )
+        .outerjoin(
+            models.RetailerOffer,
+            price.offer_id == models.RetailerOffer.id,
         )
         .filter(
-            models.ProductPrice.product_id == product_id,
-            models.ProductPrice.in_stock.is_(True),
+            price.product_id == product_id,
+            price.in_stock.is_(True),
+            or_(
+                price.offer_id.is_(None),
+                models.RetailerOffer.is_active.is_(True),
+            ),
+            ~newer_record_exists,
         )
-        .order_by(models.ProductPrice.price.asc())
+        .order_by(price.price.asc(), price.id.asc())
         .all()
     )
     
