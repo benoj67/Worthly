@@ -22,8 +22,18 @@ function ProductDetails({ product, onBack }: ProductDetailsProps) {
         Back to products
       </button>
 
-      <section className="rounded-2xl border border-(--border) bg-(--surface) p-8">
-        <p className="text-sm text-(--muted)">{product.category}</p>
+      <section className="overflow-hidden rounded-2xl border border-(--border) bg-(--surface)">
+        {product.image_url && (
+          <div className="flex max-h-96 items-center justify-center bg-(--background) p-8">
+            <img
+              src={product.image_url}
+              alt={product.name}
+              className="max-h-80 w-full object-contain"
+            />
+          </div>
+        )}
+        <div className="p-8">
+        <p className="text-sm font-semibold uppercase tracking-wide text-[#16a36a]">{product.category}</p>
         <h1 className="mt-2 text-3xl font-bold">{product.name}</h1>
         <p className="mt-3 text-sm text-(--muted)">
           Brand: {product.brand || 'Not specified'}
@@ -41,6 +51,7 @@ function ProductDetails({ product, onBack }: ProductDetailsProps) {
         <p className="mt-4 text-xs text-(--muted)">
           Worthly database product ID: {product.id}
         </p>
+        </div>
       </section>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
