@@ -281,10 +281,10 @@ def compare_prices(
             "retailer_name": retailer_name,
             "price": price.price,
             "currency": price.currency,
-            "product_url": price.product_url,
+            "product_url": buy_url or price.product_url,
             "recorded_at": price.recorded_at,
         }
-        for price, retailer_name in results
+        for price, retailer_name, buy_url in results
     ]
 
 
