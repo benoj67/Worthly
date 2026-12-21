@@ -165,3 +165,91 @@ def test_conflicting_offer_identity_rolls_back_entire_import(db, retailer):
     offer = db.query(models.RetailerOffer).one()
     assert offer.product_id == original.id
     assert db.query(models.ProductPrice).count() == 0
+
+
+
+def _add_mpn_product(db, *, name, brand, mpn="SHARED-MPN"):
+    product = models.Product(name=name, brand=brand, category="Computers")
+    db.add(product)
+    db.flush()
+    db.add(models.ProductIdentifier(
+        product_id=product.id,
+        identifier_type="MPN",
+        identifier_value=mpn,
+        normalized_value=mpn,
+        source="test",
+    ))
+    db.commit()
+    return product
+
+
+def test_mpn_match_requires_brand_on_incoming_record(db, retailer):
+    existing = _add_mpn_product(
+        db, name="Brand A Laptop", brand="Brand A"
+    )
+
+    result = import_rakuten_catalog(
+        db,
+        catalog(product_record(
+            product_id="merchant-product-2",
+            sku="SKU-2",
+            name="Unbranded Laptop",
+            brand=None,
+            upc=None,
+            manufacturer_part_number="SHARED-MPN",
+        )),
+        retailer.id,
+    )
+
+    assert result["created_products"] == 1
+    assert result["matched_products"] == 0
+    assert db.query(models.Product).count() == 2
+    assert db.query(models.RetailerOffer).one().product_id != existing.id
+
+
+def test_mpn_match_rejects_different_brand(db, retailer):
+    existing = _add_mpn_product(
+        db, name="Brand A Laptop", brand="Brand A"
+    )
+
+    result = import_rakuten_catalog(
+        db,
+        catalog(product_record(
+            product_id="merchant-product-2",
+            sku="SKU-2",
+            name="Brand B Laptop",
+            brand="Brand B",
+            upc=None,
+            manufacturer_part_number="SHARED-MPN",
+        )),
+        retailer.id,
+    )
+
+    assert result["created_products"] == 1
+    assert result["matched_products"] == 0
+    assert db.query(models.Product).count() == 2
+    assert db.query(models.RetailerOffer).one().product_id != existing.id
+
+
+def test_mpn_match_accepts_same_brand_case_insensitively(db, retailer):
+    existing = _add_mpn_product(
+        db, name="Brand A Laptop", brand="Brand A"
+    )
+
+    result = import_rakuten_catalog(
+        db,
+        catalog(product_record(
+            product_id="merchant-product-2",
+            sku="SKU-2",
+            name="Brand A Laptop listing",
+            brand="  BRAND A  ",
+            upc=None,
+            manufacturer_part_number="SHARED-MPN",
+        )),
+        retailer.id,
+    )
+
+    assert result["created_products"] == 0
+    assert result["matched_products"] == 1
+    assert db.query(models.Product).count() == 1
+    assert db.query(models.RetailerOffer).one().product_id == existing.id
