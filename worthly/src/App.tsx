@@ -7,6 +7,7 @@ import PriceAlerts from './PriceAlerts'
 import AddProduct from './AddProduct'
 import RetailerManager from './RetailerManager'
 import AddProductPrice from './AddProductPrice'
+import RakutenFeedImport from './RakutenFeedImport'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -412,6 +413,13 @@ if (selectedProduct) {
 
     <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
       <AddProductPrice adminToken={adminToken} />
+    </section>
+
+    <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+      <RakutenFeedImport
+        adminToken={adminToken}
+        onImported={refreshProducts}
+      />
     </section>
     </>
   )}
