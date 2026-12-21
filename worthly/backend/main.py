@@ -295,8 +295,8 @@ MAX_RAKUTEN_FEED_BYTES = 25 * 1024 * 1024
 async def import_rakuten_feed_endpoint(
     retailer_id: int,
     request: Request,
-    is_delta: bool = False,
     expected_merchant_id: str,
+    is_delta: bool = False,
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
 ):
