@@ -5,3 +5,4 @@ sqlalchemy
 psycopg[binary]
 python-dotenv
 pydantic
+alembic>=1.13,<2
