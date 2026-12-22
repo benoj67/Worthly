@@ -103,6 +103,14 @@ def read_products(
     )
 
 
+@app.get("/api/admin/catalogue-health")
+def read_catalogue_health(
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    return crud.get_catalogue_health(db)
+
+
 @app.get("/api/categories", response_model=list[str])
 def read_product_categories(db: Session = Depends(get_db)):
     return crud.get_product_categories(db)
