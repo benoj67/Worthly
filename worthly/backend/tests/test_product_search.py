@@ -58,3 +58,35 @@ def test_product_search_matches_name_brand_category_and_model_number():
     finally:
         session.close()
         engine.dispose()
+
+
+
+def test_product_search_paginates_with_stable_order():
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+
+    try:
+        session.add_all([
+            models.Product(
+                name=f"Product {index}",
+                category="Test",
+            )
+            for index in range(1, 8)
+        ])
+        session.commit()
+
+        first_page = crud.get_products(session, limit=3, offset=0)
+        second_page = crud.get_products(session, limit=3, offset=3)
+        final_page = crud.get_products(session, limit=3, offset=6)
+
+        assert [item.name for item in first_page] == [
+            "Product 1", "Product 2", "Product 3"
+        ]
+        assert [item.name for item in second_page] == [
+            "Product 4", "Product 5", "Product 6"
+        ]
+        assert [item.name for item in final_page] == ["Product 7"]
+    finally:
+        session.close()
+        engine.dispose()

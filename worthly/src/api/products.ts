@@ -11,11 +11,14 @@ export type ApiProduct = {
   image_url: string | null
 }
 
-export async function getProducts(search?: string): Promise<ApiProduct[]> {
-  const query = search?.trim()
-  const endpoint = query
-    ? `${API_URL}/api/products?search=${encodeURIComponent(query)}`
-    : `${API_URL}/api/products`
+export async function getProducts(
+  search?: string,
+  limit = 50,
+  offset = 0
+): Promise<ApiProduct[]> {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+  if (search?.trim()) params.set('search', search.trim())
+  const endpoint = `${API_URL}/api/products?${params.toString()}`
   const response = await fetch(endpoint)
 
   if (!response.ok) {

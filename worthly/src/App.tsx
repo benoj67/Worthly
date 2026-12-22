@@ -39,6 +39,7 @@ function App() {
   const [activeSearch, setActiveSearch] = useState('')
   const [apiProducts, setApiProducts] = useState<ApiProduct[]>([])
   const [apiLoading, setApiLoading] = useState(true)
+  const [hasMoreProducts, setHasMoreProducts] = useState(false)
   const [apiError, setApiError] = useState('')
   const [adminTokenInput, setAdminTokenInput] = useState('')
   const [adminToken, setAdminToken] = useState('')
@@ -81,6 +82,7 @@ async function refreshProducts() {
 
     const data = await getProducts(activeSearch)
     setApiProducts(data)
+    setHasMoreProducts(data.length === 50)
   } catch (error) {
     setApiError(
       error instanceof Error
@@ -104,6 +106,7 @@ useEffect(() => {
 
       if (!cancelled) {
         setApiProducts(data)
+        setHasMoreProducts(data.length === 50)
       }
     } catch (error) {
       if (!cancelled) {
@@ -155,6 +158,7 @@ async function runSearch(query: string) {
   try {
     const data = await getProducts(normalizedQuery)
     setApiProducts(data)
+    setHasMoreProducts(data.length === 50)
     setActiveSearch(normalizedQuery)
     setSearchMessage(
       normalizedQuery
@@ -171,6 +175,22 @@ async function runSearch(query: string) {
 function handleSearch(event: React.FormEvent<HTMLFormElement>) {
   event.preventDefault()
   void runSearch(search)
+}
+
+async function loadMoreProducts() {
+  if (apiLoading || !hasMoreProducts) return
+
+  setApiLoading(true)
+  setApiError('')
+  try {
+    const nextPage = await getProducts(activeSearch, 50, apiProducts.length)
+    setApiProducts((current) => [...current, ...nextPage])
+    setHasMoreProducts(nextPage.length === 50)
+  } catch (error) {
+    setApiError(error instanceof Error ? error.message : 'Unable to load more products')
+  } finally {
+    setApiLoading(false)
+  }
 }
 
 const filteredApiProducts = apiProducts.filter((product) => {
@@ -456,7 +476,7 @@ if (selectedProduct) {
     </button>
 
     <span className="rounded-full bg-[#16a36a]/10 px-4 py-2 text-sm font-semibold text-[#16a36a]">
-      {apiProducts.length} products
+      {apiProducts.length} loaded
     </span>
   </div>
 </div>
@@ -539,6 +559,18 @@ if (selectedProduct) {
     />
   ))}
 </div>
+
+{hasMoreProducts && (
+  <div className="mt-8 flex justify-center">
+    <button
+      onClick={() => void loadMoreProducts()}
+      disabled={apiLoading}
+      className="rounded-xl border border-(--border) px-6 py-3 text-sm font-semibold transition hover:border-[#16a36a] disabled:opacity-50"
+    >
+      {apiLoading ? 'Loading...' : 'Load more products'}
+    </button>
+  </div>
+)}
 </section>
         <section id="compare" className="bg-[#101c32] px-5 py-20 text-white">
           <div className="mx-auto max-w-7xl lg:px-8">
