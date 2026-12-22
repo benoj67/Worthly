@@ -1,0 +1,46 @@
+name: Worthly production health checks
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worthly-production-health-check
+  cancel-in-progress: true
+
+jobs:
+  health-check:
+    name: Check live services
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check GitHub Pages frontend
+        run: |
+          curl --fail --silent --show-error \
+            --retry 3 --retry-delay 5 --retry-all-errors \
+            https://benoj67.github.io/Worthly/ -o /dev/null
+
+      - name: Check FastAPI service
+        run: |
+          curl --fail --silent --show-error \
+            --retry 3 --retry-delay 5 --retry-all-errors \
+            https://worthly-api.onrender.com/api/health
+
+      - name: Check PostgreSQL connectivity
+        run: |
+          curl --fail --silent --show-error \
+            --retry 3 --retry-delay 5 --retry-all-errors \
+            https://worthly-api.onrender.com/api/db-health
+
+      - name: Check public catalogue endpoints
+        run: |
+          curl --fail --silent --show-error \
+            --retry 3 --retry-delay 5 --retry-all-errors \
+            'https://worthly-api.onrender.com/api/products?limit=1' -o /dev/null
+          curl --fail --silent --show-error \
+            --retry 3 --retry-delay 5 --retry-all-errors \
+            https://worthly-api.onrender.com/api/categories -o /dev/null
