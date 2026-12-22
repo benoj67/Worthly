@@ -1,0 +1,34 @@
+# Worthly production operations
+
+## Automated health checks
+
+The `Worthly production health checks` workflow runs hourly and can also be started manually from **GitHub → Actions → Worthly production health checks → Run workflow**.
+
+It checks:
+
+1. The GitHub Pages website responds successfully.
+2. The FastAPI health endpoint responds.
+3. The API can connect to Neon PostgreSQL.
+4. The public product and category endpoints respond.
+
+A failed check makes the workflow fail. GitHub Actions can notify repository watchers according to their notification settings; it is not a substitute for a dedicated paging service.
+
+## Deployment verification
+
+After a merge to `main`:
+
+- Check the GitHub Actions deployment workflow for a successful Pages deployment.
+- Check the Render service's latest deployment and confirm it is **Live**.
+- Review Render application logs if the API fails to start.
+- Confirm the Alembic migration step completes before Uvicorn starts.
+
+## Catalogue freshness
+
+The admin-only catalogue health panel reports:
+
+- Product, retailer, offer, and price-history counts.
+- Products without images or product identifiers.
+- Products whose latest recorded price is older than seven days.
+- The latest price observation and retailer-offer update timestamps.
+
+A stale price metric is a signal to investigate the source feed and import schedule; it does not itself mean that the retailer's current price is incorrect.

@@ -4,6 +4,7 @@
 
 [![Live Website](https://img.shields.io/badge/Live%20Website-Visit%20Worthly-16a34a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://benoj67.github.io/Worthly/)
 [![GitHub](https://img.shields.io/badge/GitHub-Source%20Code-181717?style=for-the-badge&logo=github)](https://github.com/benoj67/Worthly)
+[![Production Health](https://img.shields.io/github/actions/workflow/status/benoj67/Worthly/health-check.yml?label=Production%20Health&logo=githubactions)](https://github.com/benoj67/Worthly/actions/workflows/health-check.yml)
 
 </div>
 
@@ -130,6 +131,10 @@ Worthly is designed around reliable product identity and trustworthy comparisons
 - Historical price records are retained when offers change.
 - Catalogue imports validate feed structure and advertiser identity before writing data.
 - Administrative write and import operations are protected by a server-side admin token.
+
+## 🛠️ Production operations
+
+Worthly runs an hourly production health check against the website, API, database connection, and public catalogue endpoints. See the [operations guide](./docs/operations.md) for monitoring and deployment-verification procedures.
 
 ## 🗺️ Roadmap
 
