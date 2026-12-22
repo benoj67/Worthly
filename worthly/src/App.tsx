@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react'
 import ProductDetails from './ProductDetails'
 import ProductCard from './ProductCard'
+import { Button } from './components/ui/button'
+import { Input } from './components/ui/input'
 import { getProducts, getProductCategories } from './api/products'
 import type { ApiProduct } from './api/products'
 import PriceAlerts from './PriceAlerts'
@@ -261,18 +263,18 @@ if (selectedProduct) {
 
   return (
     <div className="min-h-screen bg-(--background) text-(--foreground) transition-colors duration-200">
-      <header className="sticky top-0 z-50 border-b border-(--border) bg-(--surface)/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 lg:px-8">
+      <header className="sticky top-0 z-50 border-b border-border/80 bg-background/85 shadow-sm shadow-slate-950/[0.02] backdrop-blur-xl">
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 lg:px-8">
           <a href="#" className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#16a36a] text-lg font-bold text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10213d] text-lg font-bold text-white shadow-sm">
               W
             </div>
-            <span className="text-xl font-bold tracking-tight">worthly<span className="text-[#16a36a]">.</span></span>
+            <span className="text-[22px] font-bold tracking-tight">Worthly<span className="text-[#16a36a]">.</span></span>
           </a>
 
           <nav className="hidden items-center gap-8 md:flex">
             {navigation.map((item) => (
-              <a key={item.label} href={item.href} className="text-sm font-medium text-(--muted) transition hover:text-(--foreground)">
+              <a key={item.label} href={item.href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
                 {item.label}
               </a>
             ))}
@@ -286,9 +288,7 @@ if (selectedProduct) {
             >
               {darkMode ? <Sun size={18} /> : <Moon size={18} />}
             </button>
-            <button className="rounded-xl bg-[#16a36a] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#128456]">
-              Get started
-            </button>
+            <Button onClick={() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth" })}>Get started</Button>
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
@@ -330,13 +330,13 @@ if (selectedProduct) {
           <div className="pointer-events-none absolute -right-40 -top-40 h-96 w-96 rounded-full bg-[#16a36a]/10 blur-3xl" />
           <div className="pointer-events-none absolute -left-40 top-40 h-80 w-80 rounded-full bg-blue-500/5 blur-3xl" />
 
-          <div className="relative mx-auto max-w-7xl px-5 pb-20 pt-20 text-center sm:pt-28 lg:px-8 lg:pb-28">
-            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#16a36a]/20 bg-[#16a36a]/5 px-4 py-2 text-xs font-semibold text-[#16a36a]">
+          <div className="relative mx-auto max-w-7xl px-5 pb-16 pt-16 text-center sm:pt-20 lg:px-8 lg:pb-20">
+            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-2 text-xs font-semibold text-primary">
               <ShieldCheck size={15} />
               Smarter shopping starts here
             </div>
 
-            <h1 className="mx-auto max-w-4xl text-4xl font-bold leading-tight tracking-tight sm:text-6xl lg:text-7xl">
+            <h1 className="mx-auto max-w-4xl text-4xl font-bold leading-[1.08] tracking-[-0.045em] sm:text-6xl lg:text-[68px]">
               Know the price.
               <br />
               Know the <span className="text-[#16a36a]">value.</span>
@@ -344,23 +344,21 @@ if (selectedProduct) {
               Buy smarter.
             </h1>
 
-            <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-(--muted) sm:text-lg">
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
               Compare Canadian prices, uncover genuine deals, and find out whether a product is really worth buying.
             </p>
 
-            <form onSubmit={handleSearch} className="mx-auto mt-10 flex max-w-2xl flex-col gap-2 rounded-2xl border border-(--border) bg-(--surface) p-2 shadow-xl shadow-black/5 sm:flex-row">
+            <form onSubmit={handleSearch} className="mx-auto mt-10 flex max-w-3xl flex-col gap-2 rounded-2xl border border-border bg-card p-2 shadow-lg shadow-slate-950/[0.06] ring-4 ring-slate-950/[0.02] sm:flex-row">
               <div className="flex flex-1 items-center gap-3 px-3">
                 <Search size={21} className="shrink-0 text-(--muted)" />
-                <input
+                <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search products, brands, or model numbers..."
-                  className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-(--muted)"
+                  className="h-12 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
                 />
               </div>
-              <button type="submit" className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#16a36a] px-7 text-sm font-semibold text-white transition hover:bg-[#128456]">
-                Search <ArrowRight size={17} />
-              </button>
+              <Button type="submit" size="lg" className="h-12 rounded-xl px-7">Search <ArrowRight size={17} /></Button>
             </form>
 
             {searchMessage && (
@@ -387,7 +385,7 @@ if (selectedProduct) {
           </div>
         </section>
 
-        <section className="border-y border-(--border) bg-(--surface)">
+        <section className="border-y border-border bg-card">
           <div className="mx-auto grid max-w-7xl grid-cols-1 divide-y divide-(--border) px-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:px-8">
             <div className="flex items-center gap-4 py-6 sm:px-6">
               <div className="rounded-xl bg-[#16a36a]/10 p-3 text-[#16a36a]"><TrendingDown size={22} /></div>
@@ -414,7 +412,7 @@ if (selectedProduct) {
         </section>
 
         
-<section id="products" className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
+<section id="products" className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
   <div className="mb-7">
     <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#16a36a]">
       Connected to PostgreSQL
@@ -480,7 +478,7 @@ if (selectedProduct) {
 
    <div className="flex flex-wrap items-center justify-between gap-3">
   <h2 className="text-2xl font-bold">
-    Products in our database
+    Explore the catalogue
   </h2>
 
   <div className="flex items-center gap-3">
@@ -499,7 +497,7 @@ if (selectedProduct) {
 </div>
 
     <p className="mt-2 text-sm text-(--muted)">
-      Products retrieved directly from Worthly's backend.
+      Compare products from Worthly's growing retailer catalogue.
     </p>
   </div>
 
@@ -565,7 +563,7 @@ if (selectedProduct) {
   </select>
 </div>
 
-<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
   {sortedApiProducts.map((product) => (
     <ProductCard
       key={product.id}
