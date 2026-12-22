@@ -10,7 +10,7 @@ import secrets
 
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from database import engine
@@ -91,9 +91,11 @@ def create_product(
 @app.get("/api/products", response_model=list[schemas.ProductResponse])
 def read_products(
     search: str | None = None,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
-    return crud.get_products(db, search)
+    return crud.get_products(db, search, limit=limit, offset=offset)
 
 
 @app.get("/api/products/{product_id}", response_model=schemas.ProductResponse)
