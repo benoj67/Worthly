@@ -90,3 +90,29 @@ def test_product_search_paginates_with_stable_order():
     finally:
         session.close()
         engine.dispose()
+
+
+
+def test_product_filters_categories_and_server_sorting():
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+
+    try:
+        session.add_all([
+            models.Product(name="Zen Phone", brand="Zen", category="Phones"),
+            models.Product(name="Alpha Laptop", brand="Alpha", category="Computers"),
+            models.Product(name="Beta Phone", brand="Beta", category="Phones"),
+        ])
+        session.commit()
+
+        assert [item.name for item in crud.get_products(
+            session, category="Phones"
+        )] == ["Beta Phone", "Zen Phone"]
+        assert [item.name for item in crud.get_products(
+            session, sort_by="newest"
+        )] == ["Beta Phone", "Alpha Laptop", "Zen Phone"]
+        assert crud.get_product_categories(session) == ["Computers", "Phones"]
+    finally:
+        session.close()
+        engine.dispose()

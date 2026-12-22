@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import ProductDetails from './ProductDetails'
 import ProductCard from './ProductCard'
-import { getProducts } from './api/products'
+import { getProducts, getProductCategories } from './api/products'
 import type { ApiProduct } from './api/products'
 import PriceAlerts from './PriceAlerts'
 import AddProduct from './AddProduct'
@@ -40,6 +40,8 @@ function App() {
   const [apiProducts, setApiProducts] = useState<ApiProduct[]>([])
   const [apiLoading, setApiLoading] = useState(true)
   const [hasMoreProducts, setHasMoreProducts] = useState(false)
+  const [availableCategories, setAvailableCategories] = useState<string[]>([])
+  const [watchlistProducts, setWatchlistProducts] = useState<ApiProduct[]>([])
   const [apiError, setApiError] = useState('')
   const [adminTokenInput, setAdminTokenInput] = useState('')
   const [adminToken, setAdminToken] = useState('')
@@ -80,9 +82,13 @@ async function refreshProducts() {
     setApiLoading(true)
     setApiError('')
 
-    const data = await getProducts(activeSearch)
+    const [data, categories] = await Promise.all([
+      getProducts(activeSearch, 50, 0, selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory, apiSort),
+      getProductCategories(),
+    ])
     setApiProducts(data)
     setHasMoreProducts(data.length === 50)
+    setAvailableCategories(categories)
   } catch (error) {
     setApiError(
       error instanceof Error
@@ -102,11 +108,12 @@ useEffect(() => {
       setApiLoading(true)
       setApiError('')
 
-      const data = await getProducts()
+      const [data, categories] = await Promise.all([getProducts(), getProductCategories()])
 
       if (!cancelled) {
         setApiProducts(data)
         setHasMoreProducts(data.length === 50)
+        setAvailableCategories(categories)
       }
     } catch (error) {
       if (!cancelled) {
@@ -144,22 +151,57 @@ useEffect(() => {
   localStorage.setItem('worthly-watchlist', JSON.stringify(watchlist))
 }, [watchlist])
 
+useEffect(() => {
+  let cancelled = false
+  async function loadSavedProducts() {
+    if (watchlist.length === 0) {
+      setWatchlistProducts([])
+      return
+    }
+    const results = await Promise.all(
+      watchlist.map(async (name) => {
+        try {
+          const matches = await getProducts(name, 10, 0)
+          return matches.find((product) => product.name === name) ?? null
+        } catch {
+          return null
+        }
+      })
+    )
+    if (!cancelled) {
+      const unique = new Map<number, ApiProduct>()
+      results.forEach((product) => {
+        if (product) unique.set(product.id, product)
+      })
+      setWatchlistProducts(Array.from(unique.values()))
+    }
+  }
+  void loadSavedProducts()
+  return () => { cancelled = true }
+}, [watchlist])
+
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
     localStorage.setItem('worthly-theme', darkMode ? 'dark' : 'light')
   }, [darkMode])
 
   
-async function runSearch(query: string) {
+async function runSearch(
+  query: string,
+  category = selectedDatabaseCategory,
+  sortBy = apiSort
+) {
   const normalizedQuery = query.trim()
   setApiLoading(true)
   setApiError('')
 
   try {
-    const data = await getProducts(normalizedQuery)
+    const data = await getProducts(normalizedQuery, 50, 0, category === 'All' ? undefined : category, sortBy)
     setApiProducts(data)
     setHasMoreProducts(data.length === 50)
     setActiveSearch(normalizedQuery)
+    setSelectedDatabaseCategory(category)
+    setApiSort(sortBy)
     setSearchMessage(
       normalizedQuery
         ? `Showing catalogue matches for "${normalizedQuery}"`
@@ -183,7 +225,7 @@ async function loadMoreProducts() {
   setApiLoading(true)
   setApiError('')
   try {
-    const nextPage = await getProducts(activeSearch, 50, apiProducts.length)
+    const nextPage = await getProducts(activeSearch, 50, apiProducts.length, selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory, apiSort)
     setApiProducts((current) => [...current, ...nextPage])
     setHasMoreProducts(nextPage.length === 50)
   } catch (error) {
@@ -193,39 +235,8 @@ async function loadMoreProducts() {
   }
 }
 
-const filteredApiProducts = apiProducts.filter((product) => {
-const matchesCategory =
-  selectedDatabaseCategory === 'All' ||
-  product.category.toLowerCase() === selectedDatabaseCategory.toLowerCase()
-          
-  const matchesSearch =
-    !activeSearch ||
-    `${product.name} ${product.brand ?? ''} ${product.category} ${product.model_number ?? ''}`
-      .toLowerCase()
-      .includes(activeSearch.toLowerCase())
-
-  return matchesCategory && matchesSearch
-})
-
-const databaseCategories = [
-  'All',
-  ...Array.from(
-    new Set(apiProducts.map((product) => product.category))
-  ).sort(),
-]
-
-
-const sortedApiProducts = [...filteredApiProducts].sort((a, b) => {
-  if (apiSort === 'newest') {
-    return b.id - a.id
-  }
-
-  if (apiSort === 'category') {
-    return a.category.localeCompare(b.category)
-  }
-
-  return a.name.localeCompare(b.name)
-})
+const sortedApiProducts = apiProducts
+const databaseCategories = ['All', ...availableCategories]
 
   const navigation = [
     { label: 'Explore', href: '#explore' },
@@ -498,7 +509,7 @@ if (selectedProduct) {
     </p>
   )}
 
-  {!apiLoading && !apiError && filteredApiProducts.length === 0 && (
+  {!apiLoading && !apiError && sortedApiProducts.length === 0 && (
     <p className="rounded-xl border border-(--border) p-6 text-sm text-(--muted)">
       No database products found. Add products through the API documentation.
     </p>
@@ -539,7 +550,7 @@ if (selectedProduct) {
 
   <select
     value={apiSort}
-    onChange={(event) => setApiSort(event.target.value)}
+    onChange={(event) => void runSearch(activeSearch, selectedDatabaseCategory, event.target.value)}
     className="rounded-xl border border-(--border) bg-(--surface) px-4 py-2 text-sm outline-none"
   >
     <option value="name">Alphabetical</option>
@@ -632,7 +643,7 @@ if (selectedProduct) {
       </main>
 
 
-      <PriceAlerts products={apiProducts} />
+      <PriceAlerts products={[...apiProducts, ...watchlistProducts.filter((saved) => !apiProducts.some((item) => item.id === saved.id))]} />
 
 <section
   id="watchlist"
@@ -658,9 +669,7 @@ if (selectedProduct) {
     </div>
   ) : (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {apiProducts
-        .filter((product) => watchlist.includes(product.name))
-        .map((product) => (
+      {watchlistProducts.map((product) => (
           <div
             key={product.name}
             className="rounded-2xl border border-(--border) bg-(--surface) p-5"

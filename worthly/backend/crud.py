@@ -36,6 +36,8 @@ def get_products(
     search: str | None = None,
     limit: int = 50,
     offset: int = 0,
+    category: str | None = None,
+    sort_by: str = "name",
 ):
     query = db.query(models.Product)
 
@@ -49,12 +51,28 @@ def get_products(
             )
         )
 
-    return (
-        query.order_by(models.Product.name, models.Product.id)
-        .offset(offset)
-        .limit(limit)
+    if category:
+        query = query.filter(models.Product.category.ilike(category))
+
+    if sort_by == "newest":
+        query = query.order_by(models.Product.id.desc())
+    elif sort_by == "category":
+        query = query.order_by(models.Product.category, models.Product.name, models.Product.id)
+    else:
+        query = query.order_by(models.Product.name, models.Product.id)
+
+    return query.offset(offset).limit(limit).all()
+
+
+def get_product_categories(db: Session):
+    return [
+        row[0]
+        for row in db.query(models.Product.category)
+        .filter(models.Product.category.isnot(None))
+        .distinct()
+        .order_by(models.Product.category)
         .all()
-    )
+    ]
 
 
 def get_product(db: Session, product_id: int):

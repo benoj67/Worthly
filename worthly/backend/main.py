@@ -91,11 +91,21 @@ def create_product(
 @app.get("/api/products", response_model=list[schemas.ProductResponse])
 def read_products(
     search: str | None = None,
+    category: str | None = None,
+    sort_by: str = Query(default="name", pattern="^(name|newest|category)$"),
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
-    return crud.get_products(db, search, limit=limit, offset=offset)
+    return crud.get_products(
+        db, search, limit=limit, offset=offset,
+        category=category, sort_by=sort_by,
+    )
+
+
+@app.get("/api/categories", response_model=list[str])
+def read_product_categories(db: Session = Depends(get_db)):
+    return crud.get_product_categories(db)
 
 
 @app.get("/api/products/{product_id}", response_model=schemas.ProductResponse)
