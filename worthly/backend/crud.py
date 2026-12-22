@@ -40,6 +40,7 @@ def get_products(db: Session, search: str | None = None):
                 models.Product.name.ilike(f"%{search}%"),
                 models.Product.brand.ilike(f"%{search}%"),
                 models.Product.category.ilike(f"%{search}%"),
+                models.Product.model_number.ilike(f"%{search}%"),
             )
         )
 

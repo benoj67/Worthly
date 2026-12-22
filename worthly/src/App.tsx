@@ -79,7 +79,7 @@ async function refreshProducts() {
     setApiLoading(true)
     setApiError('')
 
-    const data = await getProducts()
+    const data = await getProducts(activeSearch)
     setApiProducts(data)
   } catch (error) {
     setApiError(
@@ -147,14 +147,30 @@ useEffect(() => {
   }, [darkMode])
 
   
+async function runSearch(query: string) {
+  const normalizedQuery = query.trim()
+  setApiLoading(true)
+  setApiError('')
+
+  try {
+    const data = await getProducts(normalizedQuery)
+    setApiProducts(data)
+    setActiveSearch(normalizedQuery)
+    setSearchMessage(
+      normalizedQuery
+        ? `Showing catalogue matches for "${normalizedQuery}"`
+        : 'Showing all products.'
+    )
+  } catch (error) {
+    setApiError(error instanceof Error ? error.message : 'Unable to search products')
+  } finally {
+    setApiLoading(false)
+  }
+}
+
 function handleSearch(event: React.FormEvent<HTMLFormElement>) {
   event.preventDefault()
-  setActiveSearch(search.trim())
-    setSearchMessage(
-    search.trim()
-      ? `Showing catalogue matches for "${search.trim()}"`
-      : 'Showing all products.'
-  )
+  void runSearch(search)
 }
 
 const filteredApiProducts = apiProducts.filter((product) => {
@@ -326,10 +342,9 @@ if (selectedProduct) {
           <button
             key={term}
             onClick={() => {
-            setSearch(term)
-            setActiveSearch(term)
-                        setSearchMessage(`Showing catalogue matches for "${term}"`)
-          }}
+              setSearch(term)
+              void runSearch(term)
+            }}
           className="font-medium transition hover:text-[#16a36a]"
             >
           {term}
@@ -493,8 +508,7 @@ if (selectedProduct) {
     <button
       onClick={() => {
         setSearch('')
-        setActiveSearch('')
-        setSearchMessage('')
+        void runSearch('')
       }}
       className="text-sm font-semibold text-[#16a36a] hover:underline"
     >
