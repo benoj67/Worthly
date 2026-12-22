@@ -31,7 +31,12 @@ def create_product(db: Session, product: schemas.ProductCreate):
     return db_product
 
 
-def get_products(db: Session, search: str | None = None):
+def get_products(
+    db: Session,
+    search: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+):
     query = db.query(models.Product)
 
     if search:
@@ -44,7 +49,12 @@ def get_products(db: Session, search: str | None = None):
             )
         )
 
-    return query.order_by(models.Product.name).all()
+    return (
+        query.order_by(models.Product.name, models.Product.id)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
 
 
 def get_product(db: Session, product_id: int):
