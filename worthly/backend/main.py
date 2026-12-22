@@ -5,6 +5,7 @@ import io
 from fastapi import Request
 from rakuten_feed import parse_product_catalog
 from rakuten_import import import_rakuten_catalog
+import ebay_api
 import os
 import secrets
 
@@ -307,6 +308,26 @@ def compare_prices(
         }
         for price, retailer_name, buy_url in results
     ]
+
+
+@app.get("/api/admin/ebay/status")
+def read_ebay_status(_: bool = Depends(require_admin)):
+    """Report eBay integration configuration without exposing credentials."""
+    return ebay_api.configuration_status()
+
+
+@app.get("/api/admin/ebay/search")
+def search_ebay_items(
+    q: str = Query(min_length=2, max_length=100),
+    limit: int = Query(default=20, ge=1, le=50),
+    offset: int = Query(default=0, ge=0, le=200),
+    _: bool = Depends(require_admin),
+):
+    """Search live eBay Canada listings for the Worthly admin catalogue workflow."""
+    try:
+        return ebay_api.search_items(q.strip(), limit=limit, offset=offset)
+    except ebay_api.EbayApiError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
 MAX_RAKUTEN_FEED_BYTES = 25 * 1024 * 1024
