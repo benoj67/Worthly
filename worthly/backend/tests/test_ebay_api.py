@@ -1,0 +1,104 @@
+import os
+import sys
+from pathlib import Path
+
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pytest
+
+import ebay_api
+
+
+@pytest.fixture(autouse=True)
+def reset_token_cache(monkeypatch):
+    ebay_api.clear_token_cache()
+    monkeypatch.delenv("EBAY_CLIENT_ID", raising=False)
+    monkeypatch.delenv("EBAY_CLIENT_SECRET", raising=False)
+    monkeypatch.delenv("EBAY_EPN_CAMPAIGN_ID", raising=False)
+    yield
+    ebay_api.clear_token_cache()
+
+
+def test_configuration_status_does_not_expose_secrets(monkeypatch):
+    monkeypatch.setenv("EBAY_CLIENT_ID", "public-client-id")
+    monkeypatch.setenv("EBAY_CLIENT_SECRET", "private-secret")
+    result = ebay_api.configuration_status()
+    assert result["configured"] is True
+    assert result["marketplace_id"] == "EBAY_CA"
+    assert result["affiliate_tracking_configured"] is False
+    assert "private-secret" not in str(result)
+
+
+def test_missing_credentials_fail_closed():
+    with pytest.raises(ebay_api.EbayApiError) as error:
+        ebay_api.get_application_token()
+    assert error.value.status_code == 503
+
+
+def test_search_mints_application_token_and_uses_canadian_marketplace(monkeypatch):
+    monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
+    monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
+    calls = []
+
+    def fake_request(url, headers, body=None):
+        calls.append((url, headers, body))
+        if url == ebay_api.EBAY_TOKEN_URL:
+            return {"access_token": "temporary-token", "expires_in": 7200}
+        return {
+            "total": 1,
+            "itemSummaries": [{
+                "itemId": "v1|123|0",
+                "title": "Example GPU",
+                "price": {"value": "499.99", "currency": "CAD"},
+                "image": {"imageUrl": "https://example.com/gpu.jpg"},
+                "itemWebUrl": "https://www.ebay.ca/itm/123",
+                "condition": "New",
+                "seller": {"username": "seller"},
+                "buyingOptions": ["FIXED_PRICE"],
+            }],
+        }
+
+    monkeypatch.setattr(ebay_api, "_request_json", fake_request)
+    result = ebay_api.search_items("RTX 5070", limit=10)
+
+    assert result["total"] == 1
+    assert result["marketplace_id"] == "EBAY_CA"
+    assert result["items"][0]["price"] == "499.99"
+    assert result["items"][0]["currency"] == "CAD"
+    assert result["items"][0]["item_url"] == "https://www.ebay.ca/itm/123"
+    assert calls[1][1]["Authorization"] == "Bearer temporary-token"
+    assert calls[1][1]["X-EBAY-C-MARKETPLACE-ID"] == "EBAY_CA"
+    assert "q=RTX+5070" in calls[1][0]
+
+
+def test_affiliate_campaign_id_is_passed_only_when_configured(monkeypatch):
+    monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
+    monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
+    monkeypatch.setenv("EBAY_EPN_CAMPAIGN_ID", "1234567890")
+    monkeypatch.setenv("EBAY_EPN_REFERENCE_ID", "worthly-search")
+
+    def fake_request(url, headers, body=None):
+        if url == ebay_api.EBAY_TOKEN_URL:
+            return {"access_token": "temporary-token", "expires_in": 7200}
+        assert headers["X-EBAY-C-ENDUSERCTX"] == (
+            "affiliateCampaignId=1234567890,affiliateReferenceId=worthly-search"
+        )
+        return {"total": 0, "itemSummaries": []}
+
+    monkeypatch.setattr(ebay_api, "_request_json", fake_request)
+    result = ebay_api.search_items("laptop")
+    assert result["affiliate_tracking_enabled"] is True
+
+
+def test_invalid_affiliate_campaign_id_is_rejected(monkeypatch):
+    monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
+    monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
+    monkeypatch.setenv("EBAY_EPN_CAMPAIGN_ID", "not-a-campaign")
+
+    monkeypatch.setattr(
+        ebay_api, "_request_json",
+        lambda url, headers, body=None: {"access_token": "token", "expires_in": 7200},
+    )
+    with pytest.raises(ebay_api.EbayApiError):
+        ebay_api.search_items("laptop")

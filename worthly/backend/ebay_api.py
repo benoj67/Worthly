@@ -1,0 +1,183 @@
+"""Small, server-side eBay Browse API client for Worthly.
+
+Only application credentials are used. Secrets and short-lived OAuth tokens never
+leave the backend, and the token is reused until shortly before expiry.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import threading
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+
+EBAY_API_BASE = "https://api.ebay.com"
+EBAY_TOKEN_URL = f"{EBAY_API_BASE}/identity/v1/oauth2/token"
+EBAY_BROWSE_URL = f"{EBAY_API_BASE}/buy/browse/v1/item_summary/search"
+EBAY_SCOPE = "https://api.ebay.com/oauth/api_scope"
+TOKEN_REFRESH_MARGIN_SECONDS = 60
+REQUEST_TIMEOUT_SECONDS = 15
+
+
+class EbayApiError(Exception):
+    """Safe-to-display eBay integration error."""
+
+    def __init__(self, message: str, status_code: int = 502):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+_token_lock = threading.Lock()
+_cached_token: str | None = None
+_token_expires_at = 0.0
+
+
+def configuration_status() -> dict:
+    """Report configuration presence without exposing credential values."""
+    return {
+        "configured": bool(
+            os.getenv("EBAY_CLIENT_ID", "").strip()
+            and os.getenv("EBAY_CLIENT_SECRET", "").strip()
+        ),
+        "marketplace_id": os.getenv("EBAY_MARKETPLACE_ID", "EBAY_CA").strip() or "EBAY_CA",
+        "affiliate_tracking_configured": bool(
+            os.getenv("EBAY_EPN_CAMPAIGN_ID", "").strip()
+        ),
+    }
+
+
+def _request_json(url: str, headers: dict[str, str], body: bytes | None = None) -> dict:
+    request = Request(url, data=body, headers=headers, method="POST" if body is not None else "GET")
+    try:
+        with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
+            payload = response.read()
+        return json.loads(payload.decode("utf-8"))
+    except HTTPError as exc:
+        # Never return or log provider response bodies; they can contain sensitive data.
+        if exc.code in (401, 403):
+            raise EbayApiError(
+                "eBay rejected the credentials or this application's production API access.",
+                status_code=502,
+            ) from None
+        if exc.code == 429:
+            raise EbayApiError("eBay rate limit reached. Please try again later.", status_code=503) from None
+        if exc.code >= 500:
+            raise EbayApiError("eBay is temporarily unavailable. Please try again later.", status_code=503) from None
+        raise EbayApiError("eBay rejected the request. Check the search and API configuration.", status_code=502) from None
+    except (URLError, TimeoutError):
+        raise EbayApiError("Unable to reach eBay right now. Please try again later.", status_code=503) from None
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise EbayApiError("eBay returned an unexpected response.", status_code=502) from None
+
+
+def get_application_token() -> str:
+    """Mint and cache a client-credentials application token."""
+    global _cached_token, _token_expires_at
+
+    client_id = os.getenv("EBAY_CLIENT_ID", "").strip()
+    client_secret = os.getenv("EBAY_CLIENT_SECRET", "").strip()
+    if not client_id or not client_secret:
+        raise EbayApiError(
+            "eBay API credentials are not configured on the Worthly server.",
+            status_code=503,
+        )
+
+    now = time.monotonic()
+    if _cached_token and now < _token_expires_at - TOKEN_REFRESH_MARGIN_SECONDS:
+        return _cached_token
+
+    with _token_lock:
+        now = time.monotonic()
+        if _cached_token and now < _token_expires_at - TOKEN_REFRESH_MARGIN_SECONDS:
+            return _cached_token
+
+        encoded = base64.b64encode(f"{client_id}:{client_secret}".encode("utf-8")).decode("ascii")
+        form = urlencode({"grant_type": "client_credentials", "scope": EBAY_SCOPE}).encode("ascii")
+        token_data = _request_json(
+            EBAY_TOKEN_URL,
+            {
+                "Authorization": f"Basic {encoded}",
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Accept": "application/json",
+            },
+            form,
+        )
+        token = token_data.get("access_token")
+        expires_in = token_data.get("expires_in")
+        if not isinstance(token, str) or not token or not isinstance(expires_in, (int, float)):
+            raise EbayApiError("eBay returned an invalid application token response.")
+
+        _cached_token = token
+        _token_expires_at = time.monotonic() + max(0, float(expires_in))
+        return token
+
+
+def _normalise_item(item: dict) -> dict:
+    price = item.get("price") or {}
+    image = item.get("image") or {}
+    seller = item.get("seller") or {}
+    shipping_options = item.get("shippingOptions") or []
+    shipping_cost = None
+    if shipping_options:
+        shipping_cost = (shipping_options[0].get("shippingCost") or {}).get("value")
+
+    return {
+        "item_id": item.get("itemId"),
+        "title": item.get("title"),
+        "price": price.get("value"),
+        "currency": price.get("currency"),
+        "image_url": image.get("imageUrl"),
+        "item_url": item.get("itemAffiliateWebUrl") or item.get("itemWebUrl"),
+        "affiliate_url": item.get("itemAffiliateWebUrl"),
+        "condition": item.get("condition"),
+        "seller": seller.get("username"),
+        "shipping_cost": shipping_cost,
+        "buying_options": item.get("buyingOptions") or [],
+        "item_location": (item.get("itemLocation") or {}).get("country"),
+    }
+
+
+def search_items(query: str, limit: int = 20, offset: int = 0) -> dict:
+    """Search fixed-price listings on the configured eBay marketplace."""
+    token = get_application_token()
+    marketplace = os.getenv("EBAY_MARKETPLACE_ID", "EBAY_CA").strip() or "EBAY_CA"
+    params = urlencode({"q": query, "limit": limit, "offset": offset})
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "X-EBAY-C-MARKETPLACE-ID": marketplace,
+        "Accept-Language": "en-CA",
+        "Accept": "application/json",
+    }
+
+    campaign_id = os.getenv("EBAY_EPN_CAMPAIGN_ID", "").strip()
+    if campaign_id:
+        if not campaign_id.isdigit() or len(campaign_id) != 10:
+            raise EbayApiError("The eBay Partner Network campaign ID must be 10 digits.", status_code=503)
+        reference_id = os.getenv("EBAY_EPN_REFERENCE_ID", "worthly").strip()[:256]
+        affiliate_context = f"affiliateCampaignId={campaign_id}"
+        if reference_id:
+            affiliate_context += f",affiliateReferenceId={reference_id}"
+        headers["X-EBAY-C-ENDUSERCTX"] = affiliate_context
+
+    payload = _request_json(f"{EBAY_BROWSE_URL}?{params}", headers)
+    raw_items = payload.get("itemSummaries") or []
+    return {
+        "marketplace_id": marketplace,
+        "total": payload.get("total", 0),
+        "limit": limit,
+        "offset": offset,
+        "affiliate_tracking_enabled": bool(campaign_id),
+        "items": [_normalise_item(item) for item in raw_items],
+    }
+
+
+def clear_token_cache() -> None:
+    """Clear cached credentials for tests and controlled credential rotation."""
+    global _cached_token, _token_expires_at
+    with _token_lock:
+        _cached_token = None
+        _token_expires_at = 0.0
