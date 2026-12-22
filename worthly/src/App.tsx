@@ -82,9 +82,13 @@ async function refreshProducts() {
     setApiLoading(true)
     setApiError('')
 
-    const data = await getProducts(activeSearch, 50, 0, selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory, apiSort)
+    const [data, categories] = await Promise.all([
+      getProducts(activeSearch, 50, 0, selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory, apiSort),
+      getProductCategories(),
+    ])
     setApiProducts(data)
     setHasMoreProducts(data.length === 50)
+    setAvailableCategories(categories)
   } catch (error) {
     setApiError(
       error instanceof Error
