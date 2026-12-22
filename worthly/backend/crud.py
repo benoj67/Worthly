@@ -2,6 +2,7 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 from sqlalchemy import and_, or_, func
+from datetime import datetime, timedelta, timezone
 
 import models
 import schemas
@@ -341,3 +342,68 @@ def create_product_identifier(
 
     db.refresh(db_identifier)
     return db_identifier
+
+
+
+def get_catalogue_health(db: Session, stale_days: int = 7):
+    """Return aggregate catalogue quality and freshness metrics."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=stale_days)
+
+    products_missing_identifiers = (
+        db.query(func.count(models.Product.id))
+        .filter(
+            ~db.query(models.ProductIdentifier.id)
+            .filter(models.ProductIdentifier.product_id == models.Product.id)
+            .exists()
+        )
+        .scalar()
+        or 0
+    )
+
+    latest_prices = (
+        db.query(
+            models.ProductPrice.product_id.label("product_id"),
+            func.max(models.ProductPrice.recorded_at).label("latest_recorded_at"),
+        )
+        .group_by(models.ProductPrice.product_id)
+        .subquery()
+    )
+
+    stale_products = (
+        db.query(func.count(latest_prices.c.product_id))
+        .filter(latest_prices.c.latest_recorded_at < cutoff)
+        .scalar()
+        or 0
+    )
+
+    return {
+        "products": db.query(func.count(models.Product.id)).scalar() or 0,
+        "retailers": db.query(func.count(models.Retailer.id)).scalar() or 0,
+        "active_offers": (
+            db.query(func.count(models.RetailerOffer.id))
+            .filter(models.RetailerOffer.is_active.is_(True))
+            .scalar() or 0
+        ),
+        "inactive_offers": (
+            db.query(func.count(models.RetailerOffer.id))
+            .filter(models.RetailerOffer.is_active.is_(False))
+            .scalar() or 0
+        ),
+        "price_records": db.query(func.count(models.ProductPrice.id)).scalar() or 0,
+        "products_missing_images": (
+            db.query(func.count(models.Product.id))
+            .filter(
+                (models.Product.image_url.is_(None))
+                | (func.trim(models.Product.image_url) == "")
+            )
+            .scalar() or 0
+        ),
+        "products_missing_identifiers": products_missing_identifiers,
+        "products_with_stale_prices_7d": stale_products,
+        "latest_price_at": db.query(
+            func.max(models.ProductPrice.recorded_at)
+        ).scalar(),
+        "latest_offer_update_at": db.query(
+            func.max(models.RetailerOffer.updated_at)
+        ).scalar(),
+    }
