@@ -9,6 +9,7 @@ import AddProduct from './AddProduct'
 import RetailerManager from './RetailerManager'
 import AddProductPrice from './AddProductPrice'
 import RakutenFeedImport from './RakutenFeedImport'
+import CatalogueHealth from './CatalogueHealth'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -47,6 +48,7 @@ function App() {
   const [adminToken, setAdminToken] = useState('')
   const [adminAccessError, setAdminAccessError] = useState('')
   const [adminChecking, setAdminChecking] = useState(false)
+  const [healthRefreshKey, setHealthRefreshKey] = useState(0)
   const [selectedProduct, setSelectedProduct] = useState<ApiProduct | null>(null)
   const [watchlist, setWatchlist] = useState<string[]>(() => {
   const saved = localStorage.getItem('worthly-watchlist')
@@ -444,6 +446,7 @@ if (selectedProduct) {
         <p className="text-sm font-semibold text-[#16a36a]">Admin tools unlocked for this session</p>
         <button onClick={() => setAdminToken('')} className="text-sm font-semibold text-(--muted) hover:text-red-500">Lock admin tools</button>
       </div>
+  <CatalogueHealth adminToken={adminToken} refreshKey={healthRefreshKey} />
   <AddProduct
     adminToken={adminToken}
     onProductAdded={(newProduct) => {
@@ -465,7 +468,10 @@ if (selectedProduct) {
     <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
       <RakutenFeedImport
         adminToken={adminToken}
-        onImported={refreshProducts}
+        onImported={() => {
+          void refreshProducts()
+          setHealthRefreshKey((current) => current + 1)
+        }}
       />
     </section>
     </>
@@ -518,7 +524,7 @@ if (selectedProduct) {
 <div className="mb-5">
  <select
   value={selectedDatabaseCategory}
-  onChange={(event) => setSelectedDatabaseCategory(event.target.value)}
+  onChange={(event) => void runSearch(activeSearch, event.target.value, apiSort)}
     className="rounded-xl border border-(--border) bg-(--surface) px-4 py-2 text-sm outline-none"
   >
     {databaseCategories.map((category) => (
