@@ -132,6 +132,10 @@ Worthly is designed around reliable product identity and trustworthy comparisons
 - Catalogue imports validate feed structure and advertiser identity before writing data.
 - Administrative write and import operations are protected by a server-side admin token.
 
+## 🛠️ Production operations
+
+Worthly runs an hourly production health check against the website, API, database connection, and public catalogue endpoints. See the [operations guide](./docs/operations.md) for monitoring and deployment-verification procedures.
+
 ## 🗺️ Roadmap
 
 Current development priorities include:
