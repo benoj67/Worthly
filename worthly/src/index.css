@@ -54,7 +54,7 @@
   --border: #2a3a50;
 }
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; border-color: var(--border); }
 
 html {
   min-width: 320px;
