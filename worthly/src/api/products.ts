@@ -14,10 +14,17 @@ export type ApiProduct = {
 export async function getProducts(
   search?: string,
   limit = 50,
-  offset = 0
+  offset = 0,
+  category?: string,
+  sortBy = 'name'
 ): Promise<ApiProduct[]> {
-  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+    sort_by: sortBy,
+  })
   if (search?.trim()) params.set('search', search.trim())
+  if (category) params.set('category', category)
   const endpoint = `${API_URL}/api/products?${params.toString()}`
   const response = await fetch(endpoint)
 
@@ -25,6 +32,12 @@ export async function getProducts(
     throw new Error('Unable to retrieve products')
   }
 
+  return response.json()
+}
+
+export async function getProductCategories(): Promise<string[]> {
+  const response = await fetch(`${API_URL}/api/categories`)
+  if (!response.ok) throw new Error('Unable to retrieve product categories')
   return response.json()
 }
 
