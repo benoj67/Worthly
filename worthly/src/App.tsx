@@ -56,6 +56,30 @@ function App() {
   const [adminChecking, setAdminChecking] = useState(false)
   const [healthRefreshKey, setHealthRefreshKey] = useState(0)
   const [selectedProduct, setSelectedProduct] = useState<ApiProduct | null>(null)
+
+  useEffect(() => {
+    let active = true
+    const loadLinkedProduct = async () => {
+      const rawId = new URLSearchParams(window.location.search).get('product')
+      const id = rawId ? Number(rawId) : NaN
+      if (!Number.isInteger(id) || id < 1) {
+        if (active) setSelectedProduct(null)
+        return
+      }
+      try {
+        const product = await getProductById(id)
+        if (active) setSelectedProduct(product)
+      } catch {
+        if (active) setSelectedProduct(null)
+      }
+    }
+    void loadLinkedProduct()
+    window.addEventListener('popstate', loadLinkedProduct)
+    return () => {
+      active = false
+      window.removeEventListener('popstate', loadLinkedProduct)
+    }
+  }, [])
   const [watchlist, setWatchlist] = useState<number[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('worthly-watchlist') || '[]') as unknown
@@ -163,6 +187,20 @@ useEffect(() => {
   }
 }, [])
 
+
+function openProduct(product: ApiProduct) {
+  const url = new URL(window.location.href)
+  url.searchParams.set('product', String(product.id))
+  window.history.pushState({}, '', url)
+  setSelectedProduct(product)
+}
+
+function closeProduct() {
+  const url = new URL(window.location.href)
+  url.searchParams.delete('product')
+  window.history.replaceState({}, '', url)
+  setSelectedProduct(null)
+}
 
 function toggleWatchlist(productId: number) {
   setWatchlist((current) =>
@@ -316,7 +354,7 @@ if (selectedProduct) {
     <div className="min-h-screen bg-(--background) text-(--foreground)">
       <ProductDetails
         product={selectedProduct}
-        onBack={() => setSelectedProduct(null)}
+        onBack={closeProduct}
       />
     </div>
   )
@@ -424,7 +462,7 @@ if (selectedProduct) {
                   <Badge className="rounded-full">CAD · Canada</Badge>
                 </div>
                 {apiProducts.slice(0, 3).map((product, index) => (
-                  <button key={product.id} type="button" onClick={() => setSelectedProduct(product)} className={`group relative flex min-h-40 flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/70 bg-white/85 p-4 text-center shadow-xl shadow-slate-900/[0.07] transition hover:-translate-y-1 dark:border-white/10 dark:bg-slate-900/80 ${index === 0 ? 'row-span-2 min-h-72' : ''}`}>
+                  <button key={product.id} type="button" onClick={() => openProduct(product)} className={`group relative flex min-h-40 flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/70 bg-white/85 p-4 text-center shadow-xl shadow-slate-900/[0.07] transition hover:-translate-y-1 dark:border-white/10 dark:bg-slate-900/80 ${index === 0 ? 'row-span-2 min-h-72' : ''}`}>
                     {product.image_url ? <img src={product.image_url} alt={product.name} className="h-32 w-full object-contain transition-transform group-hover:scale-105" /> : <Package size={42} className="text-primary/60" />}
                     <span className="mt-3 line-clamp-2 text-xs font-semibold">{product.name}</span>
                     <span className="mt-1 text-[11px] text-muted-foreground">Explore product <ArrowUpRight size={12} className="inline" /></span>
@@ -461,7 +499,7 @@ if (selectedProduct) {
         </section>
         <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
           <div className="mb-5 flex items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Worthly catalogue</p><h2 className="mt-1 text-2xl font-bold tracking-tight">From the catalogue</h2><p className="mt-1 text-sm text-muted-foreground">Explore products and compare available retailer offers.</p></div><a href="#products" className="shrink-0 text-sm font-semibold text-primary hover:underline">Browse catalogue <ArrowRight size={14} className="inline"/></a></div>
-          {apiProducts.length > 0 ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{apiProducts.slice(0,5).map((product) => <button key={product.id} type="button" onClick={() => setSelectedProduct(product)} className="group flex min-w-0 flex-col rounded-2xl border border-border bg-card p-3 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"><div className="flex h-36 items-center justify-center rounded-xl bg-muted/30 p-3">{product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-contain transition-transform group-hover:scale-105"/> : <Package size={36} className="text-muted-foreground"/>}</div><p className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold">{product.name}</p><p className="mt-1 text-xs text-muted-foreground">{product.brand || product.category}</p><span className="mt-3 text-xs font-semibold text-primary">Compare offers <ArrowUpRight size={13} className="inline"/></span></button>)}</div> : <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Products will appear here as Worthly’s catalogue grows. Try a live search above to find current eBay Canada listings.</div>}
+          {apiProducts.length > 0 ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{apiProducts.slice(0,5).map((product) => <button key={product.id} type="button" onClick={() => openProduct(product)} className="group flex min-w-0 flex-col rounded-2xl border border-border bg-card p-3 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"><div className="flex h-36 items-center justify-center rounded-xl bg-muted/30 p-3">{product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-contain transition-transform group-hover:scale-105"/> : <Package size={36} className="text-muted-foreground"/>}</div><p className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold">{product.name}</p><p className="mt-1 text-xs text-muted-foreground">{product.brand || product.category}</p><span className="mt-3 text-xs font-semibold text-primary">Compare offers <ArrowUpRight size={13} className="inline"/></span></button>)}</div> : <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Products will appear here as Worthly’s catalogue grows. Try a live search above to find current eBay Canada listings.</div>}
         </section>
         <LiveEbaySearch key={searchRequestId} query={activeSearch} />
 
@@ -565,7 +603,7 @@ if (selectedProduct) {
       product={product}
       saved={watchlist.includes(product.id)}
       onToggleSaved={() => toggleWatchlist(product.id)}
-      onView={() => setSelectedProduct(product)}
+      onView={() => openProduct(product)}
     />
   ))}
 </div>
@@ -718,7 +756,7 @@ if (selectedProduct) {
             product={product}
             saved={watchlist.includes(product.id)}
             onToggleSaved={() => toggleWatchlist(product.id)}
-            onView={() => setSelectedProduct(product)}
+            onView={() => openProduct(product)}
           />
         ))}
       </div>

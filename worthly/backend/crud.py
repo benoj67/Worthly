@@ -8,6 +8,17 @@ import schemas
 from identifier_utils import normalize_identifier
 
 
+def record_affiliate_click(db: Session, click: schemas.AffiliateClickCreate):
+    if click.product_id is not None and get_product(db, click.product_id) is None:
+        return None
+
+    event = models.AffiliateClick(**click.model_dump())
+    db.add(event)
+    db.commit()
+    db.refresh(event)
+    return event
+
+
 def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
     """Create or refresh one eBay offer and its price history atomically."""
     retailer = db.query(models.Retailer).filter(
