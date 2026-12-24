@@ -12,6 +12,7 @@ import {
 } from './components/ui/card'
 import { Badge } from './components/ui/badge'
 import { trackAffiliateClick } from './api/products'
+import { ArrowUpRight, Clock3, Truck } from 'lucide-react'
 
 type Props = {
   productId: number
@@ -22,6 +23,12 @@ function formatPrice(amount: number, currency: string) {
     style: 'currency',
     currency,
   }).format(Number(amount))
+}
+
+function getAgeInDays(recordedAt: string) {
+  const timestamp = new Date(recordedAt).getTime()
+  if (Number.isNaN(timestamp)) return null
+  return Math.max(0, Math.floor((Date.now() - timestamp) / 86_400_000))
 }
 
 function ProductPriceComparison({ productId }: Props) {
@@ -53,81 +60,131 @@ function ProductPriceComparison({ productId }: Props) {
     }
   }, [productId])
 
-  const lowestByCurrency = new Map<string, number>()
+  const offersByCurrency = new Map<string, ProductPrice[]>()
   for (const item of prices) {
-    const current = lowestByCurrency.get(item.currency)
-    if (current === undefined || item.price < current) {
-      lowestByCurrency.set(item.currency, item.price)
-    }
+    const offers = offersByCurrency.get(item.currency) || []
+    offers.push(item)
+    offersByCurrency.set(item.currency, offers)
   }
+
+  const currencyGroups = Array.from(offersByCurrency.entries())
+    .sort(([currencyA], [currencyB]) => currencyA.localeCompare(currencyB))
+    .map(([currency, offers]) => ({
+      currency,
+      offers: [...offers].sort((a, b) => a.price - b.price || a.retailer_name.localeCompare(b.retailer_name)),
+    }))
 
   return (
     <Card className="h-full border-0 shadow-none ring-0">
       <CardHeader className="px-0 pt-0">
-        <CardTitle>Compare retailers</CardTitle>
-        <CardDescription>
-          Current in-stock offers for this product, grouped by currency.
-        </CardDescription>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <CardTitle>Compare retailers</CardTitle>
+            <CardDescription className="mt-1">
+              Available offers, ranked by item price within each currency.
+            </CardDescription>
+          </div>
+          {!loading && !error && prices.length > 0 && (
+            <Badge variant="secondary">{prices.length} {prices.length === 1 ? 'offer' : 'offers'}</Badge>
+          )}
+        </div>
       </CardHeader>
-      <CardContent className="space-y-2.5 px-0 pb-0">
-        {loading && <p className="text-sm text-muted-foreground">Loading retailer prices…</p>}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <CardContent className="space-y-4 px-0 pb-0">
+        {loading && (
+          <div className="space-y-3" aria-label="Loading retailer offers" aria-busy="true">
+            <div className="h-20 animate-pulse rounded-xl bg-muted" />
+            <div className="h-20 animate-pulse rounded-xl bg-muted" />
+          </div>
+        )}
+        {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
         {!loading && !error && prices.length === 0 && (
           <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
             No retailer prices are available yet. Offers will appear here as Worthly adds verified listings from more stores.
           </p>
         )}
-        {!loading && !error && prices.map((item) => {
-          const isLowest = item.price === lowestByCurrency.get(item.currency)
-          const recordedAt = new Date(item.recorded_at)
-          const ageInDays = Number.isNaN(recordedAt.getTime())
-            ? null
-            : Math.floor((Date.now() - recordedAt.getTime()) / 86_400_000)
-          const isOlderRecord = ageInDays !== null && ageInDays > 30
-          return (
-            <div key={item.id} className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-primary/30 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-semibold">{item.retailer_name}</p>
-                  {isLowest && <Badge variant="secondary">Lowest item price</Badge>}
-                  {item.availability && <Badge variant="outline">{item.availability}</Badge>}
-                  {isOlderRecord && <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-300">Older price record</Badge>}
-                </div>
-                <p className="text-sm text-muted-foreground">{item.shipping_information || 'Shipping estimate unavailable — check the retailer checkout for delivery costs.'}</p>
-                {item.retail_price !== null && item.retail_price > item.price && (
-                  <p className="text-xs text-muted-foreground">
-                    Regular price: <span className="line-through">{formatPrice(item.retail_price, item.currency)}</span>
-                  </p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  Price recorded {Number.isNaN(recordedAt.getTime()) ? 'date unavailable' : recordedAt.toLocaleDateString('en-CA')}
-                </p>
+
+        {!loading && !error && currencyGroups.map(({ currency, offers }) => (
+          <section key={currency} aria-label={`${currency} retailer offers`} className="space-y-2.5">
+            {currencyGroups.length > 1 && (
+              <div className="flex items-center justify-between border-b border-border/70 pb-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{currency} offers</h3>
+                <span className="text-xs text-muted-foreground">{offers.length} {offers.length === 1 ? 'retailer' : 'retailers'}</span>
               </div>
-              <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-2">
-                <div className="text-right"><p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Item price</p><p className="mt-0.5 text-lg font-bold tabular-nums">{formatPrice(item.price, item.currency)}</p></div>
-                {item.product_url ? (
-                  <>
-                    <a
-                      href={item.product_url}
-                      onClick={() => trackAffiliateClick({ product_id: productId, retailer: item.retailer_name, placement: 'product_comparison' })}
-                      target="_blank"
-                      rel="noopener noreferrer sponsored"
-                      className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-                    >
-                      View offer ↗
-                    </a>
-                    <p className="mt-1 text-[11px] text-muted-foreground">Affiliate link: Worthly may earn a commission.</p>
-                  </>
-                ) : (
-                  <span className="text-xs text-muted-foreground">No retailer link</span>
-                )}
-              </div>
-            </div>
-          )
-        })}
+            )}
+            {offers.map((item, index) => {
+              const ageInDays = getAgeInDays(item.recorded_at)
+              const isOlderRecord = ageInDays !== null && ageInDays > 30
+              const recordedAt = new Date(item.recorded_at)
+              const recordedLabel = Number.isNaN(recordedAt.getTime())
+                ? 'Date unavailable'
+                : recordedAt.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' })
+
+              return (
+                <article
+                  key={item.id}
+                  className={`rounded-xl border p-3.5 transition-colors sm:p-4 ${index === 0 ? 'border-primary/35 bg-primary/[0.035]' : 'border-border/80 bg-card hover:border-primary/25'}`}
+                >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="font-semibold">{item.retailer_name}</h4>
+                        {index === 0 && <Badge>Lowest item price</Badge>}
+                        {item.availability && <Badge variant="outline">{item.availability}</Badge>}
+                        {isOlderRecord && (
+                          <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-300">
+                            Older price record
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="flex items-start gap-1.5 text-sm leading-5 text-muted-foreground">
+                        <Truck size={15} className="mt-0.5 shrink-0" />
+                        <span>{item.shipping_information || 'Shipping estimate unavailable — check the retailer checkout for delivery costs.'}</span>
+                      </p>
+                      {item.retail_price !== null && item.retail_price > item.price && (
+                        <p className="text-xs text-muted-foreground">
+                          Regular price: <span className="line-through">{formatPrice(item.retail_price, item.currency)}</span>
+                        </p>
+                      )}
+                      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Clock3 size={13} />
+                        Price recorded {recordedLabel}
+                        {ageInDays !== null && ageInDays > 0 ? ` · ${ageInDays} ${ageInDays === 1 ? 'day' : 'days'} ago` : ''}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 items-center justify-between gap-4 border-t border-border/70 pt-3 sm:min-w-32 sm:flex-col sm:items-end sm:justify-center sm:border-0 sm:pt-0">
+                      <div className="sm:text-right">
+                        <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Item price</p>
+                        <p className="mt-0.5 text-xl font-bold tabular-nums tracking-tight">{formatPrice(item.price, item.currency)}</p>
+                      </div>
+                      {item.product_url ? (
+                        <a
+                          href={item.product_url}
+                          onClick={() => trackAffiliateClick({ product_id: productId, retailer: item.retailer_name, placement: 'product_comparison' })}
+                          target="_blank"
+                          rel="noopener noreferrer sponsored"
+                          aria-label={`View ${item.retailer_name} offer`}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        >
+                          View offer <ArrowUpRight size={15} />
+                        </a>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">No retailer link</span>
+                      )}
+                    </div>
+                  </div>
+                  {item.product_url && (
+                    <p className="mt-2 text-[11px] text-muted-foreground">Worthly may earn a commission from eligible purchases.</p>
+                  )}
+                </article>
+              )
+            })}
+          </section>
+        ))}
+
         {!loading && !error && prices.length > 0 && (
-          <p className="pt-1 text-xs text-muted-foreground">
-            Lowest-price labels compare item prices only, within the same currency. Records older than 30 days are flagged for review. Shipping and other checkout fees are not included in the ranking; check the retailer's checkout total before buying. The recorded date reflects when Worthly stored this price, not necessarily a live retailer verification. Price and availability may change.
+          <p className="border-t border-border/70 pt-3 text-xs leading-5 text-muted-foreground">
+            Lowest-price labels compare item prices only within the same currency. Shipping and other checkout fees are not included in the ranking; check the retailer's checkout total before buying. Records older than 30 days are flagged for review. The recorded date is when Worthly stored the price, not necessarily a live retailer verification. Price and availability may change.
           </p>
         )}
       </CardContent>
