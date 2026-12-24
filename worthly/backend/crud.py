@@ -490,7 +490,7 @@ def get_catalogue_health(db: Session, stale_days: int = 7):
         ),
         "inactive_offers": (
             db.query(func.count(models.RetailerOffer.id))
-            .filter(models.RetailerOffer.is_(False))
+            .filter(models.RetailerOffer.is_active.is_(False))
             .scalar() or 0
         ),
         "price_records": db.query(func.count(models.ProductPrice.id)).scalar() or 0,
