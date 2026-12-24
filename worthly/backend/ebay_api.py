@@ -6,6 +6,7 @@ leave the backend, and the token is reused until shortly before expiry.
 from __future__ import annotations
 
 import base64
+from collections import deque
 import json
 import os
 import threading
@@ -34,6 +35,53 @@ class EbayApiError(Exception):
 _token_lock = threading.Lock()
 _cached_token: str | None = None
 _token_expires_at = 0.0
+
+# Public shopper searches are cached briefly and capped per client to protect
+# eBay's upstream quota. This process-local guard is suitable for the current
+# single-instance Render deployment; move it to shared storage if scaled out.
+_PUBLIC_SEARCH_CACHE_TTL_SECONDS = 60
+_PUBLIC_SEARCH_WINDOW_SECONDS = 60
+_PUBLIC_SEARCH_MAX_REQUESTS = 20
+_public_search_lock = threading.Lock()
+_public_search_cache: dict[str, tuple[float, dict]] = {}
+_public_search_requests: dict[str, deque[float]] = {}
+
+
+def search_public_items(query: str, client_key: str) -> dict:
+    """Search eBay with a short cache and a conservative per-client rate limit."""
+    normalized_query = " ".join(query.casefold().split())
+    if len(normalized_query) < 2 or len(normalized_query) > 80:
+        raise EbayApiError("Search must be between 2 and 80 characters.", status_code=400)
+
+    now = time.monotonic()
+    with _public_search_lock:
+        requests = _public_search_requests.setdefault(client_key, deque())
+        while requests and now - requests[0] >= _PUBLIC_SEARCH_WINDOW_SECONDS:
+            requests.popleft()
+        if len(requests) >= _PUBLIC_SEARCH_MAX_REQUESTS:
+            raise EbayApiError("Too many searches. Please wait a minute and try again.", status_code=429)
+        requests.append(now)
+
+        cached = _public_search_cache.get(normalized_query)
+        if cached and now - cached[0] < _PUBLIC_SEARCH_CACHE_TTL_SECONDS:
+            return cached[1]
+        if cached:
+            _public_search_cache.pop(normalized_query, None)
+
+    result = search_items(normalized_query, limit=20, offset=0)
+    with _public_search_lock:
+        _public_search_cache[normalized_query] = (time.monotonic(), result)
+        if len(_public_search_cache) > 200:
+            oldest_key = min(_public_search_cache, key=lambda key: _public_search_cache[key][0])
+            _public_search_cache.pop(oldest_key, None)
+    return result
+
+
+def clear_public_search_cache() -> None:
+    """Reset public search cache and rate-limit state for tests."""
+    with _public_search_lock:
+        _public_search_cache.clear()
+        _public_search_requests.clear()
 
 
 def configuration_status() -> dict:
