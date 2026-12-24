@@ -88,7 +88,7 @@ export default function LiveEbaySearch({ query }: Props) {
   const firstResult = results ? results.offset + 1 : 0
   const lastResult = results ? Math.min(results.offset + results.items.length, results.total) : 0
   const hasPrevious = Boolean(results && results.offset > 0)
-  const hasNext = Boolean(results && results.offset + results.items.length < results.total)
+  const hasNext = Boolean(results && results.offset < 200 && results.offset + results.items.length < results.total)
 
   return (
     <section className="mx-auto max-w-7xl px-5 pb-8 lg:px-8" aria-live="polite">
@@ -131,9 +131,6 @@ export default function LiveEbaySearch({ query }: Props) {
                     <p className="mt-1 text-xs text-muted-foreground">
                       {[item.condition, item.seller ? `Seller: ${item.seller}` : null, item.item_location].filter(Boolean).join(' · ')}
                     </p>
-                    {item.shipping_cost && (
-                      <p className="mt-1 text-xs text-muted-foreground">Shipping from {item.shipping_cost} (check listing for destination cost)</p>
-                    )}
                     {item.item_url && (
                       <a href={item.item_url} target="_blank" rel="noopener noreferrer sponsored" className="mt-2 inline-block text-xs font-semibold text-[#16a36a] hover:underline">
                         View on eBay <span aria-hidden="true">↗</span>
