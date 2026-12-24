@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
+import { Checkbox } from './components/ui/checkbox'
 import {
   getProducts,
   type ApiProduct,
@@ -165,8 +166,7 @@ export default function AddProductPrice({ adminToken }: Props) {
         </div>
 
         <label className="flex items-center gap-3 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={inStock}
             onChange={(e) => setInStock(e.target.checked)}
           />
