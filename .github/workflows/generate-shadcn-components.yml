@@ -9,6 +9,8 @@ on:
       - worthly/tsconfig.json
       - worthly/src/AddProductPrice.tsx
       - worthly/src/RakutenFeedImport.tsx
+      - worthly/src/AddProduct.tsx
+      - worthly/src/index.css
 
 permissions:
   contents: write
