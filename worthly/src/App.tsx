@@ -211,7 +211,7 @@ async function runSearch(
     setApiSort(sortBy)
     setSearchMessage(
       normalizedQuery
-        ? `Showing catalogue matches for "${normalizedQuery}"`
+        ? `Searching live eBay Canada and Worthly’s catalogue for "${normalizedQuery}"`
         : 'Showing all products.'
     )
   } catch (error) {
@@ -357,7 +357,7 @@ if (selectedProduct) {
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search products, brands, or model numbers..."
+                  placeholder="Search products, brands, model numbers, or UPC / EAN..."
                   className="h-12 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
                 />
               </div>
