@@ -68,7 +68,7 @@ function ProductPriceComparison({ productId }: Props) {
           Current in-stock offers for this product, grouped by currency.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3 px-0 pb-0">
+      <CardContent className="space-y-2.5 px-0 pb-0">
         {loading && <p className="text-sm text-muted-foreground">Loading retailer prices…</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {!loading && !error && prices.length === 0 && (
@@ -79,7 +79,7 @@ function ProductPriceComparison({ productId }: Props) {
         {!loading && !error && prices.map((item) => {
           const isLowest = item.price === lowestByCurrency.get(item.currency)
           return (
-            <div key={item.id} className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 transition-colors hover:border-primary/30 sm:flex-row sm:items-center sm:justify-between">
+            <div key={item.id} className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-primary/30 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-semibold">{item.retailer_name}</p>
