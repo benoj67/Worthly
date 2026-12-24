@@ -95,12 +95,12 @@ export default function LiveEbaySearch({ query }: Props) {
 
   return (
     <section className="mx-auto max-w-7xl px-5 pb-6 lg:px-8" aria-live="polite">
-      <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+      <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#16a36a]">Live marketplace results</p>
-            <h2 className="mt-1 text-xl font-bold">eBay Canada listings for “{query.trim()}”</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Search current Canadian eBay listings alongside Worthly’s growing product catalogue.</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Live marketplace results</p>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight">eBay Canada listings for “{query.trim()}”</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Search current Canadian eBay listings alongside Worthly’s growing product catalogue.</p>
           </div>
           {results && <span className="text-xs text-muted-foreground">{results.total.toLocaleString()} results · {results.marketplace_id}</span>}
         </div>
@@ -138,17 +138,17 @@ export default function LiveEbaySearch({ query }: Props) {
             <p className="mt-4 text-xs text-muted-foreground">
               Showing {firstResult.toLocaleString()}–{lastResult.toLocaleString()} of {results.total.toLocaleString()} listings
             </p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {results.items.map((item, index) => (
-                <article key={item.item_id || `${item.title}-${index}`} className="flex min-w-0 gap-3 rounded-xl border border-border p-3">
+                <article key={item.item_id || `${item.title}-${index}`} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
                   {item.image_url ? (
-                    <img src={item.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-24 w-24 shrink-0 rounded-lg bg-muted object-contain" />
+                    <img src={item.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-44 w-full shrink-0 bg-muted/40 object-contain p-5 transition-transform duration-300 group-hover:scale-[1.03]" />
                   ) : (
-                    <div className="h-24 w-24 shrink-0 rounded-lg bg-muted" aria-hidden="true" />
+                    <div className="flex h-44 w-full items-center justify-center bg-muted/40 text-muted-foreground" aria-hidden="true"><span className="text-xs">Image unavailable</span></div>
                   )}
                   <div className="min-w-0">
                     <h3 className="line-clamp-2 text-sm font-semibold">{item.title || 'Untitled listing'}</h3>
-                    <p className="mt-1 text-base font-bold">
+                    <p className="mt-2 text-lg font-bold tracking-tight text-foreground">
                       {item.price && item.currency
                         ? new Intl.NumberFormat('en-CA', { style: 'currency', currency: item.currency }).format(Number(item.price))
                         : 'Price unavailable'}
