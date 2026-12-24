@@ -412,10 +412,122 @@ if (selectedProduct) {
 
         
 <section id="products" className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
-  <div className="mb-7">
-    <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#16a36a]">
-      Connected to PostgreSQL
+  <div className="mb-6">
+    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+      Worthly catalogue
     </p>
+   <div className="flex flex-wrap items-center justify-between gap-3">
+  <h2 className="text-2xl font-bold tracking-tight">
+    Explore the catalogue
+  </h2>
+
+  <div className="flex items-center gap-3">
+    <button
+      onClick={refreshProducts}
+      disabled={apiLoading}
+      className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium transition hover:border-primary disabled:opacity-50"
+    >
+      {apiLoading ? 'Refreshing...' : 'Refresh products'}
+    </button>
+
+    <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
+      {apiProducts.length} loaded
+    </span>
+  </div>
+</div>
+
+    <p className="mt-2 text-sm text-(--muted)">
+      Compare products from Worthly's growing retailer catalogue.
+    </p>
+  </div>
+
+  {apiLoading && (
+    <p className="text-sm text-(--muted)">
+      Loading products...
+    </p>
+  )}
+
+  {apiError && (
+    <p className="text-sm text-red-500">
+      {apiError}
+    </p>
+  )}
+
+  {!apiLoading && !apiError && sortedApiProducts.length === 0 && (
+    <p className="rounded-xl border border-(--border) p-6 text-sm text-(--muted)">
+      No Worthly catalogue matches yet. Live eBay Canada listings for your search appear above.
+    </p>
+  )}
+
+<div className="mb-5">
+ <select
+  value={selectedDatabaseCategory}
+  onChange={(event) => void runSearch(activeSearch, event.target.value, apiSort)}
+    className="h-10 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  >
+    {databaseCategories.map((category) => (
+      <option key={category} value={category}>
+        {category === 'All' ? 'All categories' : category}
+      </option>
+    ))}
+  </select>
+</div>
+
+  <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <div className="flex items-center gap-3">
+  <p className="text-sm text-(--muted)">
+    Showing {sortedApiProducts.length} products
+  </p>
+
+  {activeSearch && (
+    <button
+      onClick={() => {
+        setSearch('')
+        void runSearch('')
+      }}
+      className="text-sm font-semibold text-[#16a36a] hover:underline"
+    >
+      Clear search
+    </button>
+  )}
+</div>
+
+  <select
+    value={apiSort}
+    onChange={(event) => void runSearch(activeSearch, selectedDatabaseCategory, event.target.value)}
+    className="rounded-xl border border-(--border) bg-(--surface) px-4 py-2 text-sm outline-none"
+  >
+    <option value="name">Alphabetical</option>
+    <option value="category">Category</option>
+    <option value="newest">Newest first</option>
+  </select>
+</div>
+
+<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+  {sortedApiProducts.map((product) => (
+    <ProductCard
+      key={product.id}
+      product={product}
+      saved={watchlist.includes(product.name)}
+      onToggleSaved={() => toggleWatchlist(product.name)}
+      onView={() => setSelectedProduct(product)}
+    />
+  ))}
+</div>
+
+{hasMoreProducts && (
+  <div className="mt-8 flex justify-center">
+    <button
+      onClick={() => void loadMoreProducts()}
+      disabled={apiLoading}
+      className="h-10 rounded-lg border border-border bg-card px-5 text-sm font-semibold transition hover:border-primary disabled:opacity-50"
+    >
+      {apiLoading ? 'Loading...' : 'Load more products'}
+    </button>
+  </div>
+)}
+</section>
+
     <section id="admin" className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
   <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Management</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">Worthly admin workspace</h2><p className="mt-1 text-sm text-muted-foreground">Manage the product catalogue, retailer offers, and incoming feeds.</p></div><Badge variant="outline">Private access</Badge></div>
   {!adminToken ? (
@@ -483,117 +595,6 @@ if (selectedProduct) {
   )}
     </section>
 
-   <div className="flex flex-wrap items-center justify-between gap-3">
-  <h2 className="text-2xl font-bold">
-    Explore the catalogue
-  </h2>
-
-  <div className="flex items-center gap-3">
-    <button
-      onClick={refreshProducts}
-      disabled={apiLoading}
-      className="rounded-xl border border-(--border) px-4 py-2 text-sm font-semibold transition hover:border-[#16a36a] disabled:opacity-50"
-    >
-      {apiLoading ? 'Refreshing...' : 'Refresh products'}
-    </button>
-
-    <span className="rounded-full bg-[#16a36a]/10 px-4 py-2 text-sm font-semibold text-[#16a36a]">
-      {apiProducts.length} loaded
-    </span>
-  </div>
-</div>
-
-    <p className="mt-2 text-sm text-(--muted)">
-      Compare products from Worthly's growing retailer catalogue.
-    </p>
-  </div>
-
-  {apiLoading && (
-    <p className="text-sm text-(--muted)">
-      Loading products...
-    </p>
-  )}
-
-  {apiError && (
-    <p className="text-sm text-red-500">
-      {apiError}
-    </p>
-  )}
-
-  {!apiLoading && !apiError && sortedApiProducts.length === 0 && (
-    <p className="rounded-xl border border-(--border) p-6 text-sm text-(--muted)">
-      No Worthly catalogue matches yet. Live eBay Canada listings for your search appear above.
-    </p>
-  )}
-
-<div className="mb-5">
- <select
-  value={selectedDatabaseCategory}
-  onChange={(event) => void runSearch(activeSearch, event.target.value, apiSort)}
-    className="rounded-xl border border-(--border) bg-(--surface) px-4 py-2 text-sm outline-none"
-  >
-    {databaseCategories.map((category) => (
-      <option key={category} value={category}>
-        {category === 'All' ? 'All categories' : category}
-      </option>
-    ))}
-  </select>
-</div>
-
-  <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-  <div className="flex items-center gap-3">
-  <p className="text-sm text-(--muted)">
-    Showing {sortedApiProducts.length} products
-  </p>
-
-  {activeSearch && (
-    <button
-      onClick={() => {
-        setSearch('')
-        void runSearch('')
-      }}
-      className="text-sm font-semibold text-[#16a36a] hover:underline"
-    >
-      Clear search
-    </button>
-  )}
-</div>
-
-  <select
-    value={apiSort}
-    onChange={(event) => void runSearch(activeSearch, selectedDatabaseCategory, event.target.value)}
-    className="rounded-xl border border-(--border) bg-(--surface) px-4 py-2 text-sm outline-none"
-  >
-    <option value="name">Alphabetical</option>
-    <option value="category">Category</option>
-    <option value="newest">Newest first</option>
-  </select>
-</div>
-
-<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-  {sortedApiProducts.map((product) => (
-    <ProductCard
-      key={product.id}
-      product={product}
-      saved={watchlist.includes(product.name)}
-      onToggleSaved={() => toggleWatchlist(product.name)}
-      onView={() => setSelectedProduct(product)}
-    />
-  ))}
-</div>
-
-{hasMoreProducts && (
-  <div className="mt-8 flex justify-center">
-    <button
-      onClick={() => void loadMoreProducts()}
-      disabled={apiLoading}
-      className="rounded-xl border border-(--border) px-6 py-3 text-sm font-semibold transition hover:border-[#16a36a] disabled:opacity-50"
-    >
-      {apiLoading ? 'Loading...' : 'Load more products'}
-    </button>
-  </div>
-)}
-</section>
         <section id="compare" className="border-y border-border bg-[#f1f8f4] px-5 py-12 dark:bg-[#0d211b]">
           <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2 lg:px-8">
             <div className="overflow-hidden rounded-2xl bg-[#0b1c2e] p-6 text-white shadow-xl sm:p-8">
