@@ -1,6 +1,16 @@
 
 const API_URL = 'https://worthly-api.onrender.com'
 
+export function trackAffiliateClick(event: { product_id?: number; retailer: string; placement: 'product_comparison' | 'ebay_search' }) {
+  // Fire-and-forget: analytics must never delay or block the retailer navigation.
+  void fetch(`${API_URL}/api/affiliate-clicks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(event),
+    keepalive: true,
+  }).catch(() => undefined)
+}
+
 export type ApiProduct = {
   id: number
   name: string
