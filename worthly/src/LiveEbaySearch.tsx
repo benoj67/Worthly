@@ -116,14 +116,14 @@ export default function LiveEbaySearch({ query }: Props) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="bestMatch">Best match</SelectItem>
-              <SelectItem value="price">Lowest total cost</SelectItem>
+              <SelectItem value="price">Lowest item price</SelectItem>
               <SelectItem value="newlyListed">Newest listings</SelectItem>
             </SelectContent>
           </Select>
         </div>
         {sort === 'price' && (
           <p className="mt-2 text-xs text-muted-foreground">
-            eBay ranks this order by item price plus shipping where available. Delivery costs can vary by address.
+            eBay sorts this order by item price. Shipping estimates are displayed separately when available and may vary by delivery address.
           </p>
         )}
 
@@ -148,11 +148,14 @@ export default function LiveEbaySearch({ query }: Props) {
                   )}
                   <div className="min-w-0">
                     <h3 className="line-clamp-2 text-sm font-semibold">{item.title || 'Untitled listing'}</h3>
-                    <p className="mt-2 text-lg font-bold tracking-tight text-foreground">
+                    <div className="mt-2">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Item price</p>
+                    <p className="mt-0.5 text-lg font-bold tracking-tight text-foreground">
                       {item.price && item.currency
                         ? new Intl.NumberFormat('en-CA', { style: 'currency', currency: item.currency }).format(Number(item.price))
                         : 'Price unavailable'}
                     </p>
+                    </div>
                     {item.shipping_cost !== null && item.shipping_cost !== undefined && item.currency && (
                       <p className="mt-1 text-xs text-muted-foreground">
                         eBay shipping estimate: {new Intl.NumberFormat('en-CA', { style: 'currency', currency: item.currency }).format(Number(item.shipping_cost))}
