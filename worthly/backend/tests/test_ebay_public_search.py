@@ -50,3 +50,31 @@ def test_public_search_limits_requests_per_client(monkeypatch):
         ebay_api.search_public_items("another product", client_key="test-client")
 
     assert error.value.status_code == 429
+
+
+
+def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypatch):
+    calls = []
+
+    def fake_search(query, limit=20, offset=0, gtin=None):
+        calls.append((query, limit, offset, gtin))
+        return {"items": [], "total": 0}
+
+    monkeypatch.setattr(ebay_api, "search_items", fake_search)
+    ebay_api.search_public_items("012-345-678-905", client_key="test-client")
+    ebay_api.search_public_items("012345678905", client_key="test-client")
+
+    assert calls == [("", 20, 0, "012345678905")]
+
+
+def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypatch):
+    calls = []
+
+    def fake_search(query, limit=20, offset=0):
+        calls.append((query, limit, offset))
+        return {"items": [], "total": 0}
+
+    monkeypatch.setattr(ebay_api, "search_items", fake_search)
+    ebay_api.search_public_items("012345678906", client_key="test-client")
+
+    assert calls == [("012345678906", 20, 0)]
