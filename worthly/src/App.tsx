@@ -394,18 +394,20 @@ if (selectedProduct) {
 
         <section className="border-b border-border bg-card">
           <div className="mx-auto max-w-7xl px-5 py-6 lg:px-8">
-            <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold tracking-tight">Shop by category</h2><a href="#products" className="text-xs font-semibold text-primary hover:underline">Browse catalogue <ArrowRight size={13} className="inline"/></a></div>
+            <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold tracking-tight">Explore categories</h2><a href="#products" className="text-xs font-semibold text-primary hover:underline">Browse catalogue <ArrowRight size={13} className="inline"/></a></div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-              {(availableCategories.length ? availableCategories.slice(0, 8) : ['Gaming','Computers & Laptops','Phones & Accessories','Audio','TV & Home Entertainment','Home & Living','Tools & DIY','More categories']).map((category, index) => {
-                const icons = [Package, Search, Bookmark, Bell, ShieldCheck, Check, TrendingDown, ArrowUpRight]
-                const CategoryIcon = icons[index % icons.length]
-                return <button key={category} type="button" onClick={() => { void runSearch('', category === 'More categories' ? 'All' : category) }} className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-background px-2 py-4 text-center transition hover:border-primary/40 hover:bg-primary/[0.04]"><CategoryIcon size={22} className="text-primary"/><span className="text-xs font-medium leading-4">{category}</span></button>
-              })}
+              {availableCategories.slice(0, 8).map((category) => (
+                <button key={category} type="button" onClick={() => { void runSearch('', category) }} className="group flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-border/80 bg-background px-3 py-4 text-center transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/[0.04] hover:shadow-sm">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground"><Package size={19}/></span>
+                  <span className="text-xs font-semibold leading-4">{category}</span>
+                </button>
+              ))}
+              {availableCategories.length === 0 && <p className="col-span-full rounded-xl border border-dashed border-border bg-background p-5 text-sm text-muted-foreground">Categories will appear here as products are added to Worthly’s catalogue.</p>}
             </div>
           </div>
         </section>
         <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
-          <div className="mb-5 flex items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Worthly catalogue</p><h2 className="mt-1 text-2xl font-bold tracking-tight">Popular products</h2><p className="mt-1 text-sm text-muted-foreground">Explore products and compare available retailer offers.</p></div><a href="#products" className="shrink-0 text-sm font-semibold text-primary hover:underline">View all <ArrowRight size={14} className="inline"/></a></div>
+          <div className="mb-5 flex items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Worthly catalogue</p><h2 className="mt-1 text-2xl font-bold tracking-tight">From the catalogue</h2><p className="mt-1 text-sm text-muted-foreground">Explore products and compare available retailer offers.</p></div><a href="#products" className="shrink-0 text-sm font-semibold text-primary hover:underline">Browse catalogue <ArrowRight size={14} className="inline"/></a></div>
           {apiProducts.length > 0 ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{apiProducts.slice(0,5).map((product) => <button key={product.id} type="button" onClick={() => setSelectedProduct(product)} className="group flex min-w-0 flex-col rounded-2xl border border-border bg-card p-3 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"><div className="flex h-36 items-center justify-center rounded-xl bg-muted/30 p-3">{product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-contain transition-transform group-hover:scale-105"/> : <Package size={36} className="text-muted-foreground"/>}</div><p className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold">{product.name}</p><p className="mt-1 text-xs text-muted-foreground">{product.brand || product.category}</p><span className="mt-3 text-xs font-semibold text-primary">Compare offers <ArrowUpRight size={13} className="inline"/></span></button>)}</div> : <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Products will appear here as Worthly’s catalogue grows. Try a live search above to find current eBay Canada listings.</div>}
         </section>
         <LiveEbaySearch key={searchRequestId} query={activeSearch} />
@@ -436,7 +438,7 @@ if (selectedProduct) {
   </div>
 </div>
 
-    <p className="mt-2 text-sm text-(--muted)">
+    <p className="mt-2 text-sm text-muted-foreground">
       Compare products from Worthly's growing retailer catalogue.
     </p>
   </div>
