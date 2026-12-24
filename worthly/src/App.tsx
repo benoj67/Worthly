@@ -192,7 +192,7 @@ function openProduct(product: ApiProduct) {
   const url = new URL(window.location.href)
   url.searchParams.set('product', String(product.id))
   window.history.pushState({}, '', url)
-  openProduct(product)
+  setSelectedProduct(product)
 }
 
 function closeProduct() {
