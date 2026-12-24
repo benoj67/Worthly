@@ -20,6 +20,7 @@ type EbayItem = {
   shipping_cost: string | null
   item_location: string | null
   affiliate_url: string | null
+  buying_options: string[]
 }
 
 type SearchResult = {
@@ -66,7 +67,7 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
   }, [adminToken])
 
   async function saveListing(item: EbayItem) {
-    if (!item.item_id || !item.title || !item.price || !item.currency || !item.item_url) {
+    if (!item.item_id || !item.title || !item.price || !item.currency || !item.item_url || !item.buying_options?.includes('FIXED_PRICE')) {
       setError('This listing is missing information required for catalogue import.')
       return
     }
@@ -86,6 +87,7 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
           title: item.title,
           price: item.price,
           currency: item.currency,
+          buying_options: item.buying_options,
           item_url: item.item_url,
           affiliate_url: item.affiliate_url,
           image_url: item.image_url,
