@@ -642,7 +642,7 @@ if (selectedProduct) {
                       This advertised price is above the example historical average. Waiting may be worthwhile.
                     </p>
                   </div>
-                  <p className="text-xs text-slate-400">Illustrative figures only. No live product data is connected yet.</p>
+                  <p className="text-xs text-slate-400">Illustrative figures only. Live eBay listings are available in search; historical price analysis will grow as Worthly collects more catalogue data.</p>
                 </div>
               </div>
             </div>
