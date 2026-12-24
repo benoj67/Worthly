@@ -302,12 +302,17 @@ def compare_prices(
             "product_id": price.product_id,
             "retailer_id": price.retailer_id,
             "retailer_name": retailer_name,
+            "offer_id": price.offer_id,
             "price": price.price,
+            "retail_price": price.retail_price,
             "currency": price.currency,
             "product_url": buy_url or price.product_url,
+            "shipping_information": shipping_information,
+            "availability": availability,
+            "in_stock": price.in_stock,
             "recorded_at": price.recorded_at,
         }
-        for price, retailer_name, buy_url in results
+        for price, retailer_name, buy_url, shipping_information, availability in results
     ]
 
 
