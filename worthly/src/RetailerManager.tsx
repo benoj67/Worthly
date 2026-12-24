@@ -1,7 +1,6 @@
  
 import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card'
 import { Input } from './components/ui/input'
 import {
   createRetailer,
@@ -73,7 +72,7 @@ export default function RetailerManager({ adminToken }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-(--border) bg-(--surface) p-6">
+    <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
       <h3 className="text-xl font-bold">Retailer management</h3>
 
       <p className="mt-1 text-sm text-(--muted)">
