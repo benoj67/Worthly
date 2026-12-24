@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
+import { Textarea } from './components/ui/textarea'
 import {
   createProduct,
   type ApiProduct,
@@ -105,12 +106,12 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
           className="rounded-xl border border-(--border) bg-(--background) p-3"
         />
 
-        <textarea
+        <Textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Product description (optional)"
           rows={3}
-          className="sm:col-span-2 rounded-xl border border-(--border) bg-(--background) p-3"
+          className="sm:col-span-2"
         />
       </div>
 
