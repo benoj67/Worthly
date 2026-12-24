@@ -134,3 +134,23 @@ def test_get_item_gtin_returns_none_when_not_supplied(monkeypatch):
         ),
     )
     assert ebay_api.get_item_gtin("v1|12345|0") is None
+
+
+
+def test_search_uses_gtin_parameter_without_keyword_query(monkeypatch):
+    monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
+    monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
+    calls = []
+
+    def fake_request(url, headers, body=None):
+        calls.append((url, headers, body))
+        if url == ebay_api.EBAY_TOKEN_URL:
+            return {"access_token": "temporary-token", "expires_in": 7200}
+        return {"total": 0, "itemSummaries": []}
+
+    monkeypatch.setattr(ebay_api, "_request_json", fake_request)
+    result = ebay_api.search_items("", gtin="012345678905")
+
+    assert result["total"] == 0
+    assert "gtin=012345678905" in calls[1][0]
+    assert "q=" not in calls[1][0]
