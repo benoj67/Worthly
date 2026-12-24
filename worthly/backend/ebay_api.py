@@ -12,7 +12,7 @@ import os
 import threading
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, quote
 from urllib.request import Request, urlopen
 
 
@@ -187,6 +187,26 @@ def _normalise_item(item: dict) -> dict:
         "buying_options": item.get("buyingOptions") or [],
         "item_location": (item.get("itemLocation") or {}).get("country"),
     }
+
+
+def get_item_gtin(item_id: str) -> str | None:
+    """Fetch the verified GTIN attached to one eBay listing, when available."""
+    token = get_application_token()
+    marketplace = os.getenv("EBAY_MARKETPLACE_ID", "EBAY_CA").strip() or "EBAY_CA"
+    url = f"{EBAY_API_BASE}/buy/browse/v1/item/{quote(item_id, safe='')}?fieldgroups=COMPACT"
+    result = _request_json(
+        url,
+        {
+            "Authorization": f"Bearer {token}",
+            "X-EBAY-C-MARKETPLACE-ID": marketplace,
+            "Accept-Language": "en-CA",
+            "Accept": "application/json",
+        },
+    )
+    gtin = result.get("gtin")
+    if isinstance(gtin, list):
+        gtin = next((value for value in gtin if isinstance(value, str)), None)
+    return gtin.strip() if isinstance(gtin, str) and gtin.strip() else None
 
 
 def search_items(query: str, limit: int = 20, offset: int = 0) -> dict:
