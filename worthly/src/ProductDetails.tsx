@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { ApiProduct } from './api/products'
 import { ArrowLeft, Barcode, Package, Tag } from 'lucide-react'
 import ProductPriceComparison from './ProductPriceComparison'
@@ -14,6 +15,60 @@ type ProductDetailsProps = {
 }
 
 function ProductDetails({ product, onBack }: ProductDetailsProps) {
+  useEffect(() => {
+    const previousTitle = document.title
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    const previousCanonical = canonical?.href
+    const pageUrl = new URL(window.location.href)
+    pageUrl.searchParams.set('product', String(product.id))
+    const canonicalLink = canonical || document.createElement('link')
+    canonicalLink.rel = 'canonical'
+    canonicalLink.href = pageUrl.toString()
+    if (!canonical) document.head.appendChild(canonicalLink)
+
+    const setMeta = (selector: string, attribute: 'name' | 'property', key: string, content: string) => {
+      let element = document.querySelector<HTMLMetaElement>(selector)
+      if (!element) {
+        element = document.createElement('meta')
+        element.setAttribute(attribute, key)
+        document.head.appendChild(element)
+      }
+      element.content = content
+    }
+    const description = product.description || `Compare retailer offers for ${product.name} on Worthly. Know the price. Know the value. Buy smarter.`
+    document.title = `${product.name} prices & retailer comparison | Worthly`
+    setMeta('meta[name="description"]', 'name', 'description', description.slice(0, 300))
+    setMeta('meta[property="og:type"]', 'property', 'og:type', 'product')
+    setMeta('meta[property="og:title"]', 'property', 'og:title', document.title)
+    setMeta('meta[property="og:description"]', 'property', 'og:description', description.slice(0, 300))
+    setMeta('meta[property="og:url"]', 'property', 'og:url', pageUrl.toString())
+    if (product.image_url) setMeta('meta[property="og:image"]', 'property', 'og:image', product.image_url)
+
+    const structuredData = document.createElement('script')
+    structuredData.type = 'application/ld+json'
+    structuredData.dataset.worthlyProductSchema = 'true'
+    structuredData.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description,
+      sku: product.model_number || undefined,
+      category: product.category,
+      image: product.image_url || undefined,
+      brand: product.brand ? { '@type': 'Brand', name: product.brand } : undefined,
+    })
+    document.head.appendChild(structuredData)
+
+    return () => {
+      document.title = previousTitle
+      document.querySelector('meta[name="description"]')?.remove()
+      document.querySelector('meta[property^="og:"]')?.remove()
+      document.querySelector('script[data-worthly-product-schema]')?.remove()
+      if (previousCanonical) canonicalLink.href = previousCanonical
+      else canonicalLink.remove()
+    }
+  }, [product])
+
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-7xl px-5 py-6 lg:px-8 lg:py-9">
