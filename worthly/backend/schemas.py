@@ -56,12 +56,20 @@ class EbayListingImport(BaseModel):
     title: str = Field(min_length=2, max_length=255)
     price: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     currency: str = Field(min_length=3, max_length=3)
-    item_url: str = Field(min_length=10, max_length=1000)
+    buying_options: list[str] = Field(min_length=1, max_length=4)
+    item_url: = Field(min_length=10, max_length=1000)
     affiliate_url: str | None = Field(default=None, max_length=1500)
     image_url: str | None = Field(default=None, max_length=1000)
     condition: str | None = Field(default=None, max_length=100)
     seller: str | None = Field(default=None, max_length=150)
     shipping_cost: str | None = Field(default=None, max_length=50)
+
+    @field_validator("buying_options")
+    @classmethod
+    def require_fixed_price(cls, value: list[str]) -> list[str]:
+        if "FIXED_PRICE" not in value:
+            raise ValueError("Only fixed-price eBay listings can be imported into price comparisons.")
+        return value
 
     @field_validator("currency")
     @classmethod
