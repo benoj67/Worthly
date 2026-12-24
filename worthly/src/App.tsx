@@ -42,6 +42,7 @@ function App() {
   const [selectedDatabaseCategory, setSelectedDatabaseCategory] = useState('All')
   const [apiSort, setApiSort] = useState('name')
   const [activeSearch, setActiveSearch] = useState('')
+  const [searchRequestId, setSearchRequestId] = useState(0)
   const [apiProducts, setApiProducts] = useState<ApiProduct[]>([])
   const [apiLoading, setApiLoading] = useState(true)
   const [hasMoreProducts, setHasMoreProducts] = useState(false)
@@ -199,6 +200,7 @@ async function runSearch(
 ) {
   const normalizedQuery = query.trim()
   setActiveSearch(normalizedQuery)
+  setSearchRequestId((current) => current + 1)
   setApiLoading(true)
   setApiError('')
 
@@ -414,7 +416,7 @@ if (selectedProduct) {
           </div>
         </section>
 
-        <LiveEbaySearch query={activeSearch} />
+        <LiveEbaySearch key={searchRequestId} query={activeSearch} />
 
         
 <section id="products" className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
