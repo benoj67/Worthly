@@ -30,9 +30,11 @@ jobs:
         working-directory: worthly
         run: npm install
 
-      - name: Initialize official shadcn/ui with Base UI
+      - name: Initialize shadcn/ui using the Base UI foundation
         working-directory: worthly
-        run: npx --yes shadcn@latest init --base base --template vite --yes
+        run: |
+          rm -f components.json
+          npx --yes shadcn@latest init --base base --template vite --yes
 
       - name: Generate official components from shadcn registry
         working-directory: worthly
