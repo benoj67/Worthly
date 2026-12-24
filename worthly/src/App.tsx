@@ -348,7 +348,7 @@ if (selectedProduct) {
             </h1>
 
             <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-              Compare Canadian prices, uncover genuine deals, and find out whether a product is really worth buying.
+              Search live eBay Canada listings alongside Worthly’s catalogue, compare current prices, and find products worth buying.
             </p>
 
             <form onSubmit={handleSearch} className="mx-auto mt-10 flex max-w-3xl flex-col gap-2 rounded-2xl border border-border bg-card p-2 shadow-lg shadow-slate-950/[0.06] ring-4 ring-slate-950/[0.02] sm:flex-row">
@@ -527,7 +527,7 @@ if (selectedProduct) {
 
   {!apiLoading && !apiError && sortedApiProducts.length === 0 && (
     <p className="rounded-xl border border-(--border) p-6 text-sm text-(--muted)">
-      No database products found. Add products through the API documentation.
+      No Worthly catalogue matches yet. Live eBay Canada listings for your search appear above.
     </p>
   )}
 
@@ -642,7 +642,7 @@ if (selectedProduct) {
                       This advertised price is above the example historical average. Waiting may be worthwhile.
                     </p>
                   </div>
-                  <p className="text-xs text-slate-400">Illustrative figures only. No live product data is connected yet.</p>
+                  <p className="text-xs text-slate-400">Illustrative figures only. Live eBay Canada listings are available through search; historical price intelligence will improve as the catalogue grows.</p>
                 </div>
               </div>
             </div>
