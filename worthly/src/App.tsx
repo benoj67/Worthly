@@ -271,10 +271,10 @@ if (selectedProduct) {
 
   return (
     <div className="min-h-screen bg-(--background) text-(--foreground) transition-colors duration-200">
-      <header className="sticky top-0 z-50 border-b border-border/80 bg-background/90 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#101c2c]/95 text-white backdrop-blur-xl">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-5 lg:px-8">
           <a href="#" className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10213d] text-lg font-bold text-white shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-lg font-bold text-[#06251b] shadow-sm">
               W
             </div>
             <span className="text-[22px] font-semibold tracking-tight">Worthly<span className="text-primary">.</span></span>
@@ -282,7 +282,7 @@ if (selectedProduct) {
 
           <nav className="hidden items-center gap-7 md:flex">
             {navigation.map((item) => (
-              <a key={item.label} href={item.href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">
+              <a key={item.label} href={item.href} className="text-sm font-medium text-slate-300 transition-colors hover:text-white">
                 {item.label}
               </a>
             ))}
@@ -318,13 +318,13 @@ if (selectedProduct) {
         </div>
 
         {mobileMenuOpen && (
-          <nav className="border-t border-(--border) px-5 py-4 md:hidden">
+          <nav className="border-t border-white/10 bg-[#101c2c] px-5 py-4 text-white md:hidden">
             {navigation.map((item) => (
               <a
                 key={item.label}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block py-3 text-sm font-medium text-(--muted)"
+                className="block py-3 text-sm font-medium text-slate-300 hover:text-white"
               >
                 {item.label}
               </a>
@@ -334,23 +334,23 @@ if (selectedProduct) {
       </header>
 
       <main>
-        <section className="relative isolate overflow-hidden border-b border-border bg-[linear-gradient(115deg,#f8fbff_0%,#ffffff_48%,#e5f7ed_100%)] dark:bg-[linear-gradient(115deg,#0b1220_0%,#101d2e_55%,#123a2c_100%)]">
+        <section className="relative isolate overflow-hidden border-b border-border bg-[linear-gradient(115deg,#101c2c_0%,#142b3d_58%,#0d3b31_100%)] text-white">
           <div className="pointer-events-none absolute -right-24 -top-36 h-[34rem] w-[34rem] rounded-full bg-emerald-300/25 blur-3xl" />
           <div className="pointer-events-none absolute right-[28%] top-20 h-64 w-64 rounded-full bg-sky-200/30 blur-3xl dark:bg-emerald-500/10" />
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:py-16 lg:grid-cols-[1fr_1fr] lg:px-8 lg:py-20">
             <div className="relative z-10">
-              <Badge variant="outline" className="mb-6 gap-2 rounded-full border-primary/20 bg-white/80 px-3 py-1.5 text-primary dark:bg-card/80">
+              <Badge variant="outline" className="mb-6 gap-2 rounded-full border-primary/20 border-white/20 bg-white/10 px-3 py-1.5 text-emerald-300">
                 <ShieldCheck size={14} /> Built for Canada · Compare Canadian retailers
               </Badge>
               <h1 className="max-w-2xl text-4xl font-bold leading-[1.04] tracking-[-0.055em] sm:text-6xl lg:text-[4.45rem]">
                 Know the price.<br />Know the value.<br /><span className="text-primary">Buy smarter.</span>
               </h1>
-              <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
+              <p className="mt-5 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">
                 Compare prices across Canadian retailers, track deals, and find the best value — all in one place.
               </p>
-              <form onSubmit={handleSearch} className="mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-border bg-card p-2 shadow-xl shadow-slate-950/[0.08] sm:flex-row">
+              <form onSubmit={handleSearch} className="mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-white/15 bg-white p-2 text-slate-900 shadow-xl shadow-slate-950/20 sm:flex-row">
                 <div className="flex min-w-0 flex-1 items-center gap-3 px-3">
-                  <Search size={21} className="shrink-0 text-muted-foreground" />
+                  <Search size={21} className="shrink-0 text-slate-500" />
                   <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products (e.g. RTX 5070, iPhone 16...)" className="h-12 min-w-0 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0" aria-label="Search Worthly products" />
                 </div>
                 <Button type="submit" size="lg" className="h-12 rounded-xl px-8">Search <ArrowRight size={17} /></Button>
@@ -359,7 +359,7 @@ if (selectedProduct) {
               <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span className="mr-1 font-semibold">Popular:</span>
                 {['RTX 5070', 'iPhone 16', 'PS5', 'Wireless headphones'].map((term) => (
-                  <button key={term} onClick={() => { setSearch(term); void runSearch(term) }} className="rounded-full border border-border bg-background/80 px-3 py-1.5 font-medium transition hover:border-primary/40 hover:text-primary">{term}</button>
+                  <button key={term} onClick={() => { setSearch(term); void runSearch(term) }} className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 font-medium text-slate-100 transition hover:border-emerald-300/60 hover:bg-white/15 hover:text-white">{term}</button>
                 ))}
               </div>
             </div>
@@ -382,7 +382,7 @@ if (selectedProduct) {
                     <div><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Search size={30}/></div><p className="mt-4 text-lg font-semibold">Find your next great deal</p><p className="mt-2 max-w-xs text-sm text-muted-foreground">Search current eBay Canada listings and Worthly’s growing catalogue.</p></div>
                   </div>
                 )}
-                <div className="col-span-2 flex items-center gap-3 rounded-2xl bg-[#10213d] p-4 text-white shadow-xl">
+                <div className="col-span-2 flex items-center gap-3 rounded-2xl bg-[#0b1c2e] p-4 text-white shadow-xl">
                   <div className="rounded-xl bg-emerald-400/15 p-2.5 text-emerald-300"><ShieldCheck size={22}/></div>
                   <div><p className="text-sm font-semibold">Shop with confidence</p><p className="mt-0.5 text-xs text-slate-300">Know the price. Know the value. Buy smarter.</p></div>
                   <span className="ml-auto text-2xl">🇨🇦</span>
@@ -485,7 +485,7 @@ if (selectedProduct) {
         setSearch('')
         void runSearch('')
       }}
-      className="text-sm font-semibold text-[#16a36a] hover:underline"
+      className="text-sm font-semibold text-primary hover:underline"
     >
       Clear search
     </button>
@@ -553,7 +553,7 @@ if (selectedProduct) {
   ) : (
     <>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm font-semibold text-[#16a36a]">Admin tools unlocked for this session</p>
+        <p className="text-sm font-semibold text-primary">Admin tools unlocked for this session</p>
         <button onClick={() => setAdminToken('')} className="text-sm font-semibold text-(--muted) hover:text-red-500">Lock admin tools</button>
       </div>
   <CatalogueHealth adminToken={adminToken} refreshKey={healthRefreshKey} />
@@ -595,9 +595,9 @@ if (selectedProduct) {
   )}
     </section>
 
-        <section id="compare" className="border-y border-border bg-[#f1f8f4] px-5 py-12 dark:bg-[#0d211b]">
+        <section id="compare" className="border-y border-border bg-muted/40 px-5 py-12">
           <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2 lg:px-8">
-            <div className="overflow-hidden rounded-2xl bg-[#0b1c2e] p-6 text-white shadow-xl sm:p-8">
+            <div className="overflow-hidden rounded-2xl bg-[#101c2c] p-6 text-white shadow-xl sm:p-8">
               <div className="flex items-center gap-3"><div className="rounded-xl bg-emerald-400/15 p-2.5 text-emerald-300"><TrendingDown size={24}/></div><div><p className="text-lg font-bold">Price intelligence</p><p className="text-sm text-slate-300">Understand the price before you buy.</p></div></div>
               <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.04] p-4">
                 <div className="flex items-end justify-between"><div><p className="text-xs text-slate-400">Worthly insight</p><p className="mt-1 text-xl font-semibold">Track the trend</p></div><Badge className="bg-emerald-400/15 text-emerald-300">Price history</Badge></div>
@@ -620,7 +620,7 @@ if (selectedProduct) {
         </section>
 
         <section id="explore" className="mx-auto max-w-7xl px-5 py-16 text-center lg:px-8">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-[#16a36a]">The smarter way to shop</p>
+          <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-primary">The smarter way to shop</p>
           <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Buy with confidence.</h2>
           <p className="mx-auto mt-4 max-w-xl leading-7 text-(--muted)">
             We're building a better way for Canadians to research purchases, compare retailers, and recognize genuine value.
@@ -636,7 +636,7 @@ if (selectedProduct) {
   className="mx-auto max-w-7xl px-5 py-12 lg:px-8"
 >
   <div className="mb-8">
-    <p className="text-sm font-semibold uppercase tracking-widest text-[#16a36a]">
+    <p className="text-sm font-semibold uppercase tracking-widest text-primary">
       Your saved products
     </p>
     <h2 className="mt-2 text-3xl font-semibold tracking-tight">Your watchlist</h2>
@@ -665,7 +665,7 @@ if (selectedProduct) {
 
             <button
               onClick={() => setSelectedProduct(product)}
-              className="mt-4 text-sm font-semibold text-[#16a36a]"
+              className="mt-4 text-sm font-semibold text-primary"
             >
               View details →
             </button>
@@ -685,7 +685,7 @@ if (selectedProduct) {
       <footer className="border-t border-(--border) bg-(--surface)">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between lg:px-8">
           <div>
-            <a href="#" className="text-xl font-bold tracking-tight">worthly<span className="text-[#16a36a]">.</span></a>
+            <a href="#" className="text-xl font-bold tracking-tight">worthly<span className="text-primary">.</span></a>
             <p className="mt-1 text-xs text-(--muted)">Know the price. Know the value. Buy smarter.</p>
           </div>
           <p className="text-xs text-(--muted)">© {new Date().getFullYear()} Worthly. Built for smarter shopping in Canada.</p>
