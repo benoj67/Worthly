@@ -22,6 +22,7 @@ import {
   Check,
   Menu,
   Moon,
+  Package,
   Search,
   ShieldCheck,
   Sun,
@@ -333,74 +334,80 @@ if (selectedProduct) {
       </header>
 
       <main>
-        <section className="relative isolate overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_top_right,var(--accent),transparent_55%)]">
-          <div className="pointer-events-none absolute -left-48 top-10 h-[28rem] w-[28rem] rounded-full bg-primary/10 blur-3xl" />
-          <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:py-16 lg:grid-cols-[1.05fr_.95fr] lg:px-8 lg:py-20">
-            <div className="relative">
-              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-background/80 px-3 py-1.5 text-xs font-semibold text-primary shadow-sm">
-                <ShieldCheck size={14} /> Built for smarter shopping in Canada
-              </div>
-              <h1 className="max-w-2xl text-4xl font-semibold leading-[1.08] tracking-[-0.055em] sm:text-6xl lg:text-[4.35rem]">
-                The right price is only <span className="text-primary">half the story.</span>
+        <section className="relative isolate overflow-hidden border-b border-border bg-[linear-gradient(115deg,#f8fbff_0%,#ffffff_48%,#e5f7ed_100%)] dark:bg-[linear-gradient(115deg,#0b1220_0%,#101d2e_55%,#123a2c_100%)]">
+          <div className="pointer-events-none absolute -right-24 -top-36 h-[34rem] w-[34rem] rounded-full bg-emerald-300/25 blur-3xl" />
+          <div className="pointer-events-none absolute right-[28%] top-20 h-64 w-64 rounded-full bg-sky-200/30 blur-3xl dark:bg-emerald-500/10" />
+          <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:py-16 lg:grid-cols-[1fr_1fr] lg:px-8 lg:py-20">
+            <div className="relative z-10">
+              <Badge variant="outline" className="mb-6 gap-2 rounded-full border-primary/20 bg-white/80 px-3 py-1.5 text-primary dark:bg-card/80">
+                <ShieldCheck size={14} /> Built for Canada · Compare Canadian retailers
+              </Badge>
+              <h1 className="max-w-2xl text-4xl font-bold leading-[1.04] tracking-[-0.055em] sm:text-6xl lg:text-[4.45rem]">
+                Know the price.<br />Know the value.<br /><span className="text-primary">Buy smarter.</span>
               </h1>
-              <p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
-                Search live Canadian listings, compare retailers, and understand what a product is really worth before you buy.
+              <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
+                Compare prices across Canadian retailers, track deals, and find the best value — all in one place.
               </p>
-              <form onSubmit={handleSearch} className="mt-8 flex max-w-2xl flex-col gap-2 rounded-2xl border border-border bg-card p-2 shadow-xl shadow-slate-950/[0.07] sm:flex-row">
+              <form onSubmit={handleSearch} className="mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-border bg-card p-2 shadow-xl shadow-slate-950/[0.08] sm:flex-row">
                 <div className="flex min-w-0 flex-1 items-center gap-3 px-3">
-                  <Search size={20} className="shrink-0 text-muted-foreground" />
-                  <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products, brands, model numbers or barcode" className="h-12 min-w-0 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0" aria-label="Search Worthly products" />
+                  <Search size={21} className="shrink-0 text-muted-foreground" />
+                  <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products (e.g. RTX 5070, iPhone 16...)" className="h-12 min-w-0 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0" aria-label="Search Worthly products" />
                 </div>
-                <Button type="submit" size="lg" className="h-12 rounded-xl px-7">Search prices <ArrowRight size={17} /></Button>
+                <Button type="submit" size="lg" className="h-12 rounded-xl px-8">Search <ArrowRight size={17} /></Button>
               </form>
               {searchMessage && <p className="mt-3 text-sm text-muted-foreground" role="status">{searchMessage}</p>}
-              <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span className="mr-1">Trending searches</span>
-                {['Graphics cards', 'Laptops', 'Smartphones', 'Monitors'].map((term) => (
-                  <button key={term} onClick={() => { setSearch(term); void runSearch(term) }} className="rounded-full border border-border bg-background/70 px-3 py-1.5 font-medium transition hover:border-primary/40 hover:text-primary">{term}</button>
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span className="mr-1 font-semibold">Popular:</span>
+                {['RTX 5070', 'iPhone 16', 'PS5', 'Wireless headphones'].map((term) => (
+                  <button key={term} onClick={() => { setSearch(term); void runSearch(term) }} className="rounded-full border border-border bg-background/80 px-3 py-1.5 font-medium transition hover:border-primary/40 hover:text-primary">{term}</button>
                 ))}
-              </div>
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-2"><ShieldCheck size={15} className="text-primary" /> Canadian marketplace</span>
-                <span className="inline-flex items-center gap-2"><TrendingDown size={15} className="text-primary" /> Price intelligence</span>
-                <span className="inline-flex items-center gap-2"><Bell size={15} className="text-primary" /> Watchlists & alerts</span>
               </div>
             </div>
             <div className="relative mx-auto w-full max-w-xl">
-              <div className="absolute -inset-5 rounded-[2rem] bg-primary/10 blur-2xl" />
-              <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-2xl shadow-slate-950/10 sm:p-7">
-                <div className="flex items-center justify-between border-b border-border pb-4">
-                  <div><p className="text-xs font-semibold uppercase tracking-wider text-primary">Worthly price intelligence</p><p className="mt-1 text-lg font-semibold tracking-tight">A clearer view of value</p></div>
-                  <Badge variant="secondary" className="rounded-full px-3">Canada · CAD</Badge>
+              <div className="absolute inset-4 rounded-[3rem] bg-emerald-300/30 blur-3xl" />
+              <div className="relative grid grid-cols-2 gap-3 sm:gap-4">
+                <div className="col-span-2 flex items-center justify-between rounded-2xl border border-white/70 bg-white/75 px-4 py-3 shadow-lg backdrop-blur dark:border-white/10 dark:bg-slate-900/70">
+                  <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Worthly marketplace</p><p className="mt-1 text-sm font-semibold">One place to compare value</p></div>
+                  <Badge className="rounded-full">CAD · Canada</Badge>
                 </div>
-                <div className="mt-5 rounded-2xl bg-muted/60 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary"><Search size={21}/></div><div><p className="text-sm font-semibold">One search. More context.</p><p className="text-xs text-muted-foreground">Live listings + product catalogue</p></div></div>
-                    <ArrowUpRight size={18} className="text-muted-foreground"/>
+                {apiProducts.slice(0, 3).map((product, index) => (
+                  <button key={product.id} type="button" onClick={() => setSelectedProduct(product)} className={`group relative flex min-h-40 flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/70 bg-white/85 p-4 text-center shadow-xl shadow-slate-900/[0.07] transition hover:-translate-y-1 dark:border-white/10 dark:bg-slate-900/80 ${index === 0 ? 'row-span-2 min-h-72' : ''}`}>
+                    {product.image_url ? <img src={product.image_url} alt={product.name} className="h-32 w-full object-contain transition-transform group-hover:scale-105" /> : <Package size={42} className="text-primary/60" />}
+                    <span className="mt-3 line-clamp-2 text-xs font-semibold">{product.name}</span>
+                    <span className="mt-1 text-[11px] text-muted-foreground">Explore product <ArrowUpRight size={12} className="inline" /></span>
+                  </button>
+                ))}
+                {apiProducts.length === 0 && (
+                  <div className="col-span-2 flex min-h-64 items-center justify-center rounded-3xl border border-white/70 bg-white/70 p-8 text-center shadow-xl dark:border-white/10 dark:bg-slate-900/70">
+                    <div><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Search size={30}/></div><p className="mt-4 text-lg font-semibold">Find your next great deal</p><p className="mt-2 max-w-xs text-sm text-muted-foreground">Search current eBay Canada listings and Worthly’s growing catalogue.</p></div>
                   </div>
+                )}
+                <div className="col-span-2 flex items-center gap-3 rounded-2xl bg-[#10213d] p-4 text-white shadow-xl">
+                  <div className="rounded-xl bg-emerald-400/15 p-2.5 text-emerald-300"><ShieldCheck size={22}/></div>
+                  <div><p className="text-sm font-semibold">Shop with confidence</p><p className="mt-0.5 text-xs text-slate-300">Know the price. Know the value. Buy smarter.</p></div>
+                  <span className="ml-auto text-2xl">🇨🇦</span>
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl border border-border p-4"><p className="text-xs text-muted-foreground">Retailer comparison</p><p className="mt-2 text-xl font-semibold">Side by side</p><p className="mt-1 text-xs text-muted-foreground">Current offers, availability & shipping</p></div>
-                  <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4"><p className="text-xs text-primary">Price intelligence</p><p className="mt-2 text-xl font-semibold">Know the trend</p><p className="mt-1 text-xs text-muted-foreground">History, averages & deal context</p></div>
-                </div>
-                <div className="mt-4 flex items-center gap-3 rounded-2xl bg-[#10213d] p-4 text-white">
-                  <div className="rounded-xl bg-white/10 p-2.5 text-emerald-300"><Check size={20}/></div>
-                  <div><p className="text-sm font-semibold">Buy with better information</p><p className="mt-0.5 text-xs text-slate-300">Know the price. Know the value. Buy smarter.</p></div>
-                </div>
-                <p className="mt-4 text-center text-[11px] text-muted-foreground">Illustrative product experience · live prices appear in search results</p>
               </div>
             </div>
           </div>
         </section>
 
         <section className="border-b border-border bg-card">
-          <div className="mx-auto grid max-w-7xl gap-3 px-5 py-4 sm:grid-cols-3 lg:px-8">
-            <div className="flex items-center gap-3 rounded-xl px-3 py-2"><div className="rounded-xl bg-primary/10 p-2.5 text-primary"><TrendingDown size={19}/></div><div><p className="text-sm font-semibold">Compare real offers</p><p className="text-xs text-muted-foreground">See retailers side by side</p></div></div>
-            <div className="flex items-center gap-3 rounded-xl px-3 py-2"><div className="rounded-xl bg-primary/10 p-2.5 text-primary"><ShieldCheck size={19}/></div><div><p className="text-sm font-semibold">Understand the price</p><p className="text-xs text-muted-foreground">Use history and deal context</p></div></div>
-            <div className="flex items-center gap-3 rounded-xl px-3 py-2"><div className="rounded-xl bg-primary/10 p-2.5 text-primary"><Bookmark size={19}/></div><div><p className="text-sm font-semibold">Keep products close</p><p className="text-xs text-muted-foreground">Save items and set target prices</p></div></div>
+          <div className="mx-auto max-w-7xl px-5 py-6 lg:px-8">
+            <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold tracking-tight">Shop by category</h2><a href="#products" className="text-xs font-semibold text-primary hover:underline">Browse catalogue <ArrowRight size={13} className="inline"/></a></div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+              {(availableCategories.length ? availableCategories.slice(0, 8) : ['Gaming','Computers & Laptops','Phones & Accessories','Audio','TV & Home Entertainment','Home & Living','Tools & DIY','More categories']).map((category, index) => {
+                const icons = [Package, Search, Bookmark, Bell, ShieldCheck, Check, TrendingDown, ArrowUpRight]
+                const CategoryIcon = icons[index % icons.length]
+                return <button key={category} type="button" onClick={() => { void runSearch('', category === 'More categories' ? 'All' : category) }} className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-background px-2 py-4 text-center transition hover:border-primary/40 hover:bg-primary/[0.04]"><CategoryIcon size={22} className="text-primary"/><span className="text-xs font-medium leading-4">{category}</span></button>
+              })}
+            </div>
           </div>
         </section>
-
+        <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+          <div className="mb-5 flex items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Worthly catalogue</p><h2 className="mt-1 text-2xl font-bold tracking-tight">Popular products</h2><p className="mt-1 text-sm text-muted-foreground">Explore products and compare available retailer offers.</p></div><a href="#products" className="shrink-0 text-sm font-semibold text-primary hover:underline">View all <ArrowRight size={14} className="inline"/></a></div>
+          {apiProducts.length > 0 ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{apiProducts.slice(0,5).map((product) => <button key={product.id} type="button" onClick={() => setSelectedProduct(product)} className="group flex min-w-0 flex-col rounded-2xl border border-border bg-card p-3 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"><div className="flex h-36 items-center justify-center rounded-xl bg-muted/30 p-3">{product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-contain transition-transform group-hover:scale-105"/> : <Package size={36} className="text-muted-foreground"/>}</div><p className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold">{product.name}</p><p className="mt-1 text-xs text-muted-foreground">{product.brand || product.category}</p><span className="mt-3 text-xs font-semibold text-primary">Compare offers <ArrowUpRight size={13} className="inline"/></span></button>)}</div> : <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Products will appear here as Worthly’s catalogue grows. Try a live search above to find current eBay Canada listings.</div>}
+        </section>
         <LiveEbaySearch key={searchRequestId} query={activeSearch} />
 
         
@@ -587,52 +594,26 @@ if (selectedProduct) {
   </div>
 )}
 </section>
-        <section id="compare" className="border-y border-border bg-[#10213d] px-5 py-16 text-white">
-          <div className="mx-auto max-w-7xl lg:px-8">
-            <div className="grid items-center gap-10 md:grid-cols-2">
-              <div>
-                <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-[#34d399]">More than price tracking</p>
-                <h2 className="text-3xl font-bold leading-tight sm:text-4xl">A lower price doesn't always mean a better deal.</h2>
-                <p className="mt-5 max-w-lg leading-7 text-slate-300">
-                  Worthly is being built to look beyond the advertised discount. Compare prices, understand historical trends, and make more confident buying decisions.
-                </p>
-                <a href="#explore" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#16a36a] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#128456]">
-                  Discover Worthly <ArrowRight size={17} />
-                </a>
+        <section id="compare" className="border-y border-border bg-[#f1f8f4] px-5 py-12 dark:bg-[#0d211b]">
+          <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2 lg:px-8">
+            <div className="overflow-hidden rounded-2xl bg-[#0b1c2e] p-6 text-white shadow-xl sm:p-8">
+              <div className="flex items-center gap-3"><div className="rounded-xl bg-emerald-400/15 p-2.5 text-emerald-300"><TrendingDown size={24}/></div><div><p className="text-lg font-bold">Price intelligence</p><p className="text-sm text-slate-300">Understand the price before you buy.</p></div></div>
+              <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                <div className="flex items-end justify-between"><div><p className="text-xs text-slate-400">Worthly insight</p><p className="mt-1 text-xl font-semibold">Track the trend</p></div><Badge className="bg-emerald-400/15 text-emerald-300">Price history</Badge></div>
+                <div className="mt-5 flex h-28 items-end gap-2" aria-label="Illustrative price trend graphic">{[38,55,47,72,58,82,68,94].map((height,index)=><div key={index} className="flex-1 rounded-t-md bg-emerald-400/80" style={{height:`${height}%`}}/>)}</div>
+                <p className="mt-3 text-xs text-slate-400">Historical insights are shown on individual product pages when sufficient price records are available.</p>
               </div>
-
-              <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-6 shadow-2xl shadow-black/10 sm:p-8">
-                <div className="flex items-center justify-between border-b border-white/10 pb-5">
-                  <div>
-                    <p className="text-sm text-slate-300">Worthly deal intelligence</p>
-                    <p className="mt-1 text-xl font-semibold">Example analysis</p>
-                  </div>
-                  <div className="rounded-xl bg-[#34d399]/10 p-3 text-[#34d399]"><Check size={23} /></div>
-                </div>
-                <div className="space-y-5 pt-6">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-300">Advertised price</span>
-                    <span className="font-semibold">$899.99</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-300">Historical average</span>
-                    <span className="font-semibold">$849.99</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-300">Historical low</span>
-                    <span className="font-semibold">$799.99</span>
-                  </div>
-                  <div className="rounded-xl bg-[#34d399]/10 p-4">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-[#34d399]">
-                      <ArrowUpRight size={17} /> Example insight
-                    </div>
-                    <p className="mt-2 text-sm leading-6 text-slate-300">
-                      This advertised price is above the example historical average. Waiting may be worthwhile.
-                    </p>
-                  </div>
-                  <p className="text-xs text-slate-400">Illustrative figures only. Live eBay Canada listings are available through search; historical price intelligence will improve as the catalogue grows.</p>
-                </div>
+              <ul className="mt-5 grid gap-2 text-sm text-slate-200 sm:grid-cols-2"><li><Check size={15} className="mr-2 inline text-emerald-300"/> Price history charts</li><li><Check size={15} className="mr-2 inline text-emerald-300"/> Deal intelligence</li><li><Check size={15} className="mr-2 inline text-emerald-300"/> Price notifications</li><li><Check size={15} className="mr-2 inline text-emerald-300"/> Smart watchlists</li></ul>
+              <a href="#products" className="mt-6 inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10">Explore price history <ArrowRight size={15}/></a>
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+              <div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-2.5 text-primary"><ShieldCheck size={25}/></div><div><p className="text-lg font-bold">Compare retailers</p><p className="text-sm text-muted-foreground">Find the best total price, including shipping.</p></div></div>
+              <div className="mt-7 overflow-hidden rounded-xl border border-border">
+                <div className="grid grid-cols-[1.1fr_.9fr] border-b border-border bg-muted/60 px-4 py-3 text-xs font-semibold"><span>What matters</span><span>What Worthly shows</span></div>
+                {['Retailer price','Shipping estimate','Total cost','Availability','Product details'].map((label,index)=><div key={label} className="grid grid-cols-[1.1fr_.9fr] items-center border-b border-border px-4 py-3 text-sm last:border-0"><span className="text-muted-foreground">{label}</span><span className="font-medium">{['Current offer','Delivery cost','Price + shipping','In-stock status','Verified product'][index]}</span></div>)}
               </div>
+              <p className="mt-4 text-xs leading-5 text-muted-foreground">Retailer prices and delivery estimates appear when supported offer data is available. Final costs can vary by delivery location.</p>
+              <Button className="mt-5 w-full" onClick={() => document.getElementById('products')?.scrollIntoView({behavior:'smooth'})}>Compare products <ArrowRight size={16}/></Button>
             </div>
           </div>
         </section>
