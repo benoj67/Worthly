@@ -94,8 +94,8 @@ export default function LiveEbaySearch({ query }: Props) {
   const hasNext = Boolean(results && results.offset < 200 && results.offset + results.items.length < results.total)
 
   return (
-    <section className="mx-auto max-w-7xl px-5 pb-8 lg:px-8" aria-live="polite">
-      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <section className="mx-auto max-w-7xl px-5 pb-6 lg:px-8" aria-live="polite">
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-[#16a36a]">Live marketplace results</p>
@@ -105,7 +105,7 @@ export default function LiveEbaySearch({ query }: Props) {
           {results && <span className="text-xs text-muted-foreground">{results.total.toLocaleString()} results · {results.marketplace_id}</span>}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <label className="text-sm text-muted-foreground" htmlFor="ebay-sort">Sort listings</label>
           <Select value={sort} onValueChange={(value) => {
             setSort(value ?? 'bestMatch')
