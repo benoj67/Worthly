@@ -13,11 +13,11 @@ type ProductCardProps = {
 
 function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps) {
   return (
-    <Card className="group flex h-full flex-col overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-slate-950/5">
+    <Card className="group flex h-full flex-col overflow-hidden rounded-2xl border-border/80 bg-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-slate-950/[0.07]">
       <button
         type="button"
         onClick={onView}
-        className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-muted/40 text-left"
+        className="relative flex aspect-[5/4] w-full items-center justify-center overflow-hidden bg-muted/25 text-left"
         aria-label={`View ${product.name} details`}
       >
         {product.image_url ? (
@@ -25,7 +25,7 @@ function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps
             src={product.image_url}
             alt={product.name}
             loading="lazy"
-            className="h-full w-full object-contain p-6 transition-transform duration-300 group-hover:scale-[1.04]"
+            className="h-full w-full object-contain p-7 transition-transform duration-300 group-hover:scale-[1.04]"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
@@ -41,10 +41,10 @@ function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps
       <CardContent className="flex flex-1 flex-col p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
               {product.brand || 'Product'}
             </p>
-            <h3 className="mt-2 line-clamp-2 min-h-12 text-[15px] font-semibold leading-6">
+            <h3 className="mt-2 line-clamp-2 min-h-12 text-[15px] font-semibold leading-6 tracking-tight">
               {product.name}
             </h3>
           </div>

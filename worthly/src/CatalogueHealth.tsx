@@ -65,7 +65,7 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
   ] as const : []
 
   return (
-    <section className="mb-8 rounded-2xl border border-(--border) bg-(--surface) p-6">
+    <section className="mb-8 rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-xl font-bold">Catalogue health</h3>

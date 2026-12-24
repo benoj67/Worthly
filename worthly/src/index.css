@@ -49,34 +49,34 @@
 }
 
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   color-scheme: light;
-  --background: #f8fafc;
+  --background: #f7f9fc;
   --surface: #ffffff;
-  --foreground: #0f1d36;
+  --foreground: #10213d;
   --muted: #64748b;
   --muted-surface: #f1f5f9;
   --secondary: #eef2f7;
-  --accent: #e9f8f1;
-  --accent-soft: #e9f8f1;
+  --accent: #e6f5ee;
+  --accent-soft: #e6f5ee;
   --border: #e2e8f0;
-  --radius: 0.625rem;
+  --radius: 0.875rem;
   --card: #ffffff;
   --card-foreground: #0f1d36;
   --popover: #ffffff;
   --popover-foreground: #0f1d36;
-  --primary: #159765;
+  --primary: #16865f;
   --primary-foreground: #ffffff;
   --secondary-foreground: #0f1d36;
   --muted-foreground: #64748b;
   --accent-foreground: #0f1d36;
   --destructive: #dc2626;
   --input: #e2e8f0;
-  --ring: #159765;
+  --ring: #16865f;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -108,14 +108,14 @@
   --card-foreground: #f1f5f9;
   --popover: #121d2e;
   --popover-foreground: #f1f5f9;
-  --primary: #25b77b;
+  --primary: #35c58b;
   --primary-foreground: #07150f;
   --secondary-foreground: #f1f5f9;
   --muted-foreground: #94a3b8;
   --accent-foreground: #e2e8f0;
   --destructive: #ef4444;
   --input: #334155;
-  --ring: #25b77b;
+  --ring: #35c58b;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -150,7 +150,7 @@ button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 
-::selection { background: #15976533; }
+::selection { background: #16865f33; }
 
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -167,4 +167,22 @@ a { color: inherit; text-decoration: none; }
   html {
     @apply font-sans;
   }
+}
+
+/* Worthly visual system: restrained surfaces, clear hierarchy, and accessible focus. */
+body {
+  background-image: radial-gradient(ellipse at 50% -20%, color-mix(in srgb, var(--primary) 5%, transparent), transparent 55%);
+}
+h1, h2, h3, h4 {
+  letter-spacing: -0.035em;
+}
+button, a, input, select, textarea {
+  transition-duration: 160ms;
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.dark body {
+  background-image: radial-gradient(ellipse at 50% -20%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 55%);
 }

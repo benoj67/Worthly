@@ -130,7 +130,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-(--border) bg-(--surface) p-6">
+    <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
       <h3 className="text-xl font-bold">Rakuten product feed import</h3>
       <p className="mt-1 text-sm text-(--muted)">
         Upload an approved advertiser's TXT or gzip feed. Imports are validated and saved as one database transaction.

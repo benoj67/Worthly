@@ -136,7 +136,7 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
   }
 
   return (
-    <section className="mb-8 rounded-2xl border border-(--border) bg-(--surface) p-6">
+    <section className="mb-8 rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-xl font-bold">eBay Canada live search</h3>
