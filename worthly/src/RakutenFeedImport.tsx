@@ -188,7 +188,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
         <label className="flex items-start gap-3 text-sm">
           <Checkbox
             checked={isDelta}
-            onChange={(event) => { setIsDelta(event.target.checked); setPreview(null) }}
+            onCheckedChange={(checked) => { setIsDelta(checked === true); setPreview(null) }}
             className="mt-1"
           />
           <span>
