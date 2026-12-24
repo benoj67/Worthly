@@ -30,7 +30,11 @@ jobs:
         working-directory: worthly
         run: npm install
 
-      - name: Generate official Base UI components from shadcn registry
+      - name: Initialize official shadcn/ui with Base UI
+        working-directory: worthly
+        run: npx --yes shadcn@latest init --base base --template vite --yes
+
+      - name: Generate official components from shadcn registry
         working-directory: worthly
         run: npx --yes shadcn@latest add button input card badge checkbox textarea select --overwrite --yes
 
@@ -42,10 +46,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add worthly/package.json worthly/package-lock.json worthly/src
+          git add worthly/package.json worthly/package-lock.json worthly/components.json worthly/src
           if git diff --cached --quiet; then
             echo "No generated changes to commit."
           else
-            git commit -m "chore(ui): generate official shadcn Base UI components"
+            git commit -m "chore(ui): initialize official shadcn Base UI components"
             git push origin HEAD:feature/official-shadcn-registry
           fi
