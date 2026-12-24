@@ -22,6 +22,7 @@ import {
   Check,
   Menu,
   Moon,
+  Package,
   Search,
   ShieldCheck,
   Sun,
