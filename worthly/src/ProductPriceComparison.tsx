@@ -106,16 +106,18 @@ function ProductPriceComparison({ productId }: Props) {
               <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-2">
                 <div className="text-right"><p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Item price</p><p className="mt-0.5 text-lg font-bold tabular-nums">{formatPrice(item.price, item.currency)}</p></div>
                 {item.product_url ? (
-                  <a
-                    href={item.product_url}
-                    onClick={() => trackAffiliateClick({ product_id: productId, retailer: item.retailer_name, placement: 'product_comparison' })}
-                    target="_blank"
-                    rel="noopener noreferrer sponsored"
-                    className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-                  >
-                    View offer ↗
-                  </a>
-                  <p className="mt-1 text-[11px] text-muted-foreground">Affiliate link: Worthly may earn a commission.</p>
+                  <>
+                    <a
+                      href={item.product_url}
+                      onClick={() => trackAffiliateClick({ product_id: productId, retailer: item.retailer_name, placement: 'product_comparison' })}
+                      target="_blank"
+                      rel="noopener noreferrer sponsored"
+                      className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      View offer ↗
+                    </a>
+                    <p className="mt-1 text-[11px] text-muted-foreground">Affiliate link: Worthly may earn a commission.</p>
+                  </>
                 ) : (
                   <span className="text-xs text-muted-foreground">No retailer link</span>
                 )}
