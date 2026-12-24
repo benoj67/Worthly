@@ -213,7 +213,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
             className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
           >
             {loading ? 'Working...' : 'Import into Worthly'}
-          </button>
+          </Button>
         </div>
       </form>
 
