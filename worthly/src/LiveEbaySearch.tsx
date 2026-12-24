@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Button } from './components/ui/button'
 
 const API_URL = 'https://worthly-api.onrender.com'
+const PAGE_SIZE = 20
 
 type EbayItem = {
   item_id: string | null
@@ -17,6 +19,8 @@ type EbayItem = {
 
 type SearchResult = {
   total: number
+  limit: number
+  offset: number
   marketplace_id: string
   affiliate_tracking_enabled: boolean
   items: EbayItem[]
@@ -30,6 +34,13 @@ export default function LiveEbaySearch({ query }: Props) {
   const [results, setResults] = useState<SearchResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [offset, setOffset] = useState(0)
+
+  useEffect(() => {
+    setOffset(0)
+    setResults(null)
+    setError('')
+  }, [query])
 
   useEffect(() => {
     const normalizedQuery = query.trim()
@@ -45,7 +56,11 @@ export default function LiveEbaySearch({ query }: Props) {
       setLoading(true)
       setError('')
       try {
-        const params = new URLSearchParams({ q: normalizedQuery })
+        const params = new URLSearchParams({
+          q: normalizedQuery,
+          limit: String(PAGE_SIZE),
+          offset: String(offset),
+        })
         const response = await fetch(`${API_URL}/api/ebay/search?${params.toString()}`, {
           signal: controller.signal,
         })
@@ -66,9 +81,14 @@ export default function LiveEbaySearch({ query }: Props) {
       window.clearTimeout(timeout)
       controller.abort()
     }
-  }, [query])
+  }, [query, offset])
 
   if (query.trim().length < 2) return null
+
+  const firstResult = results ? results.offset + 1 : 0
+  const lastResult = results ? Math.min(results.offset + results.items.length, results.total) : 0
+  const hasPrevious = Boolean(results && results.offset > 0)
+  const hasNext = Boolean(results && results.offset + results.items.length < results.total)
 
   return (
     <section className="mx-auto max-w-7xl px-5 pb-8 lg:px-8" aria-live="polite">
@@ -77,7 +97,7 @@ export default function LiveEbaySearch({ query }: Props) {
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-[#16a36a]">Live marketplace results</p>
             <h2 className="mt-1 text-xl font-bold">eBay Canada listings for “{query.trim()}”</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Current listings from eBay Canada, alongside Worthly’s independent catalogue.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Search current Canadian eBay listings alongside Worthly’s growing product catalogue.</p>
           </div>
           {results && <span className="text-xs text-muted-foreground">{results.total.toLocaleString()} results · {results.marketplace_id}</span>}
         </div>
@@ -90,7 +110,10 @@ export default function LiveEbaySearch({ query }: Props) {
 
         {results && results.items.length > 0 && (
           <>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <p className="mt-4 text-xs text-muted-foreground">
+              Showing {firstResult.toLocaleString()}–{lastResult.toLocaleString()} of {results.total.toLocaleString()} listings
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {results.items.map((item, index) => (
                 <article key={item.item_id || `${item.title}-${index}`} className="flex min-w-0 gap-3 rounded-xl border border-border p-3">
                   {item.image_url ? (
@@ -108,6 +131,9 @@ export default function LiveEbaySearch({ query }: Props) {
                     <p className="mt-1 text-xs text-muted-foreground">
                       {[item.condition, item.seller ? `Seller: ${item.seller}` : null, item.item_location].filter(Boolean).join(' · ')}
                     </p>
+                    {item.shipping_cost && (
+                      <p className="mt-1 text-xs text-muted-foreground">Shipping from {item.shipping_cost} (check listing for destination cost)</p>
+                    )}
                     {item.item_url && (
                       <a href={item.item_url} target="_blank" rel="noopener noreferrer sponsored" className="mt-2 inline-block text-xs font-semibold text-[#16a36a] hover:underline">
                         View on eBay <span aria-hidden="true">↗</span>
@@ -117,8 +143,17 @@ export default function LiveEbaySearch({ query }: Props) {
                 </article>
               ))}
             </div>
+            <div className="mt-5 flex items-center justify-between gap-3">
+              <Button type="button" variant="outline" disabled={!hasPrevious || loading} onClick={() => setOffset((current) => Math.max(0, current - PAGE_SIZE))}>
+                Previous
+              </Button>
+              <span className="text-xs text-muted-foreground">Page {Math.floor((results.offset || 0) / PAGE_SIZE) + 1}</span>
+              <Button type="button" variant="outline" disabled={!hasNext || loading} onClick={() => setOffset((current) => current + PAGE_SIZE)}>
+                Next listings
+              </Button>
+            </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              Prices and availability may change. {results.affiliate_tracking_enabled ? 'Worthly may earn a commission from eligible purchases.' : 'Affiliate tracking is not currently enabled for these listings.'}
+              Prices and availability may change. {results.affiliate_tracking_enabled ? 'Worthly may earn a commission from eligible purchases.' : ''}
             </p>
           </>
         )}
