@@ -35,6 +35,14 @@ export async function getProducts(
   return response.json()
 }
 
+export async function getProductById(productId: number): Promise<ApiProduct> {
+  const response = await fetch(`${API_URL}/api/products/${productId}`)
+  if (!response.ok) {
+    throw new Error(response.status === 404 ? 'Saved product is no longer available' : 'Unable to retrieve saved product')
+  }
+  return response.json()
+}
+
 export async function getProductCategories(): Promise<string[]> {
   const response = await fetch(`${API_URL}/api/categories`)
   if (!response.ok) throw new Error('Unable to retrieve product categories')
