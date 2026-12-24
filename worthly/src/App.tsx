@@ -85,29 +85,6 @@ async function unlockAdmin(e: React.FormEvent<HTMLFormElement>) {
   }
 }
 
-async function refreshProducts() {
-  try {
-    setApiLoading(true)
-    setApiError('')
-
-    const [data, categories] = await Promise.all([
-      getProducts(activeSearch, 50, 0, selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory, apiSort),
-      getProductCategories(),
-    ])
-    setApiProducts(data)
-    setHasMoreProducts(data.length === 50)
-    setAvailableCategories(categories)
-  } catch (error) {
-    setApiError(
-      error instanceof Error
-        ? error.message
-        : 'Unable to load products'
-    )
-  } finally {
-    setApiLoading(false)
-  }
-}
-
 useEffect(() => {
   let cancelled = false
 
