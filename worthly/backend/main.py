@@ -62,6 +62,7 @@ app.add_middleware(
     allow_origins=[
     "http://localhost:5173",
     "https://benoj67.github.io",
+    "https://worthly.benoj67.workers.dev",
 ],
     allow_credentials=True,
     allow_methods=["*"],
