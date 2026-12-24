@@ -162,7 +162,7 @@ export default function LiveEbaySearch({ query }: Props) {
                       {[item.condition, item.seller ? `Seller: ${item.seller}` : null, item.item_location].filter(Boolean).join(' · ')}
                     </p>
                     {item.item_url && (
-                      <a href={item.item_url} target="_blank" rel="noopener noreferrer sponsored" className="mt-2 inline-block text-xs font-semibold text-[#16a36a] hover:underline">
+                      <a href={item.item_url} target="_blank" rel="noopener noreferrer sponsored" className="mt-3 inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90">
                         View on eBay <span aria-hidden="true">↗</span>
                       </a>
                     )}
