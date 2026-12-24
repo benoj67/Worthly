@@ -31,9 +31,10 @@ type SearchResult = {
 
 type Props = {
   adminToken: string
+  onImported?: () => void
 }
 
-export default function EbaySearch({ adminToken }: Props) {
+export default function EbaySearch({ adminToken, onImported }: Props) {
   const [status, setStatus] = useState<EbayStatus | null>(null)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult | null>(null)
@@ -97,6 +98,7 @@ export default function EbaySearch({ adminToken }: Props) {
       if (!response.ok) throw new Error(data?.detail || 'Unable to import this listing.')
       setSavedIds((current) => current.includes(item.item_id!) ? current : [...current, item.item_id!])
       setImportMessage(`Added “${data.product_name}” to Worthly's catalogue and recorded its current price.`)
+      onImported?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to import this listing.')
     } finally {
