@@ -601,10 +601,16 @@ if (selectedProduct) {
           <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2 lg:px-8">
             <div className="overflow-hidden rounded-2xl bg-[#101c2c] p-6 text-white shadow-xl sm:p-8">
               <div className="flex items-center gap-3"><div className="rounded-xl bg-emerald-400/15 p-2.5 text-emerald-300"><TrendingDown size={24}/></div><div><p className="text-lg font-bold">Price intelligence</p><p className="text-sm text-slate-300">Understand the price before you buy.</p></div></div>
-              <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.04] p-4">
-                <div className="flex items-end justify-between"><div><p className="text-xs text-slate-400">Worthly insight</p><p className="mt-1 text-xl font-semibold">Track the trend</p></div><Badge className="bg-emerald-400/15 text-emerald-300">Price history</Badge></div>
-                <div className="mt-5 flex h-28 items-end gap-2" aria-label="Illustrative price trend graphic">{[38,55,47,72,58,82,68,94].map((height,index)=><div key={index} className="flex-1 rounded-t-md bg-emerald-400/80" style={{height:`${height}%`}}/>)}</div>
-                <p className="mt-3 text-xs text-slate-400">Historical insights are shown on individual product pages when sufficient price records are available.</p>
+              <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.04] p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Price intelligence</p>
+                    <p className="mt-1 text-xl font-semibold">Make every price count</p>
+                  </div>
+                  <Badge className="bg-emerald-400/15 text-emerald-300">Real data only</Badge>
+                </div>
+                <p className="mt-4 text-sm leading-6 text-slate-300">Worthly builds price history from recorded retailer offers. Open a product to see its actual price observations when enough data is available.</p>
+                <a href="#products" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-300 transition hover:text-emerald-200">Explore product prices <ArrowRight size={15}/></a>
               </div>
               <ul className="mt-5 grid gap-2 text-sm text-slate-200 sm:grid-cols-2"><li><Check size={15} className="mr-2 inline text-emerald-300"/> Price history charts</li><li><Check size={15} className="mr-2 inline text-emerald-300"/> Deal intelligence</li><li><Check size={15} className="mr-2 inline text-emerald-300"/> Price notifications</li><li><Check size={15} className="mr-2 inline text-emerald-300"/> Smart watchlists</li></ul>
               <a href="#products" className="mt-6 inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10">Explore price history <ArrowRight size={15}/></a>
