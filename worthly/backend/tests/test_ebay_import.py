@@ -90,6 +90,41 @@ def test_distinct_ebay_listings_are_not_merged_by_title_alone():
     db.close()
 
 
+def test_different_listings_with_same_verified_gtin_share_product():
+    db = make_session()
+    first = crud.import_ebay_listing(db, listing(gtin="012345678905"))
+    second = crud.import_ebay_listing(
+        db,
+        listing(
+            item_id="v1|67890|0",
+            title="Different seller title for same item",
+            seller="another-seller",
+            price="879.99",
+            gtin="012345678905",
+        ),
+    )
+    assert first["product_id"] == second["product_id"]
+    assert db.query(models.Product).count() == 1
+    assert db.query(models.RetailerOffer).count() == 2
+    assert db.query(models.ProductPrice).count() == 2
+    identifier = db.query(models.ProductIdentifier).one()
+    assert identifier.identifier_type == "GTIN"
+    assert identifier.normalized_value == "012345678905"
+    assert identifier.source == "eBay Browse API"
+    db.close()
+
+
+def test_gtin_conflict_does_not_merge_existing_offer_to_another_product():
+    db = make_session()
+    first = crud.import_ebay_listing(db, listing(gtin="012345678905"))
+    second = crud.import_ebay_listing(
+        db,
+        listing(item_id="v1|67890|0", gtin="012345678912"),
+    )
+    assert first["product_id"] != second["product_id"]
+    db.close()
+
+
 def test_reimport_does_not_overwrite_canonical_product_title_or_image():
     db = make_session()
     first = crud.import_ebay_listing(db, listing())
