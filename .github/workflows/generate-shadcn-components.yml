@@ -30,15 +30,16 @@ jobs:
         working-directory: worthly
         run: npm install
 
-      - name: Initialize shadcn/ui using the Base UI foundation
-        working-directory: worthly
-        run: |
-          rm -f components.json
-          npx --yes shadcn@latest init --base base --template vite --yes
-
-      - name: Generate official components from shadcn registry
+      - name: Generate official Base UI components from shadcn registry
         working-directory: worthly
         run: npx --yes shadcn@latest add button input card badge checkbox textarea select --overwrite --yes
+
+      - name: Verify Base UI components were generated
+        working-directory: worthly
+        run: |
+          test -f src/components/ui/select.tsx
+          grep -q "@base-ui/react" src/components/ui/checkbox.tsx
+          grep -q '@import "shadcn/tailwind.css"' src/index.css
 
       - name: Build the frontend
         working-directory: worthly
@@ -52,6 +53,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No generated changes to commit."
           else
-            git commit -m "chore(ui): initialize official shadcn Base UI components"
+            git commit -m "chore(ui): generate official shadcn Base UI components"
             git push origin HEAD:feature/official-shadcn-registry
           fi
