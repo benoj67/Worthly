@@ -115,6 +115,25 @@ class ProductPrice(Base):
     )
 
 
+class AffiliateClick(Base):
+    """Privacy-conscious outbound affiliate click event; stores no visitor identifiers."""
+
+    __tablename__ = "affiliate_clicks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    product_id = Column(
+        Integer, ForeignKey("products.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
+    retailer = Column(String(100), nullable=False)
+    placement = Column(String(50), nullable=False)
+    campaign = Column(String(100), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(),
+        nullable=False, index=True,
+    )
+
+
 class ProductIdentifier(Base):
     __tablename__ = "product_identifiers"
 
