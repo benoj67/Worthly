@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -21,6 +22,10 @@
   --color-border: var(--border);
   --color-input: var(--border);
   --color-ring: var(--accent);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
 :root {
@@ -39,6 +44,7 @@
   --accent: #159765;
   --accent-soft: #e9f8f1;
   --border: #e2e8f0;
+  --radius: 0.625rem;
 }
 
 .dark {
@@ -52,6 +58,7 @@
   --accent: #25b77b;
   --accent-soft: #17392f;
   --border: #2a3a50;
+  --radius: 0.625rem;
 }
 
 * { box-sizing: border-box; border-color: var(--border); }
