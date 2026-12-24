@@ -1,4 +1,3 @@
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 from sqlalchemy import and_, or_, func
@@ -7,6 +6,109 @@ from datetime import datetime, timedelta, timezone
 import models
 import schemas
 from identifier_utils import normalize_identifier
+
+
+def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
+    """Create or refresh one eBay offer and its price history atomically."""
+    retailer = db.query(models.Retailer).filter(
+        models.Retailer.name.ilike("eBay Canada")
+    ).first()
+    if retailer is None:
+        retailer = models.Retailer(
+            name="eBay Canada",
+            website="https://www.ebay.ca",
+        )
+        db.add(retailer)
+        db.flush()
+
+    offer = db.query(models.RetailerOffer).filter(
+        models.RetailerOffer.retailer_id == retailer.id,
+        models.RetailerOffer.external_product_id == listing.item_id,
+    ).first()
+
+    if offer is not None:
+        product = db.query(models.Product).filter(
+            models.Product.id == offer.product_id
+        ).first()
+        if product is None:
+            raise ValueError("The existing eBay listing is linked to a missing product.")
+        product.name = listing.title
+        if listing.image_url:
+            product.image_url = listing.image_url
+    else:
+        product = db.query(models.Product).filter(
+            models.Product.name.ilike(listing.title),
+            models.Product.brand.is_(None),
+            models.Product.model_number.is_(None),
+            models.Product.category == "Electronics",
+        ).first()
+        if product is None:
+            product = models.Product(
+                name=listing.title,
+                category="Electronics",
+                image_url=listing.image_url,
+            )
+            db.add(product)
+            db.flush()
+        elif not product.image_url and listing.image_url:
+            product.image_url = listing.image_url
+
+        offer = models.RetailerOffer(
+            product_id=product.id,
+            retailer_id=retailer.id,
+            external_product_id=listing.item_id,
+        )
+        db.add(offer)
+        db.flush()
+
+    offer.product_url = listing.item_url
+    offer.buy_url = listing.affiliate_url or listing.item_url
+    offer.image_url = listing.image_url
+    offer.availability = "in-stock"
+    offer.is_active = True
+    offer.shipping_information = (
+        f"Shipping: {listing.shipping_cost}" if listing.shipping_cost else None
+    )
+
+    latest_price = db.query(models.ProductPrice).filter(
+        models.ProductPrice.offer_id == offer.id
+    ).order_by(
+        models.ProductPrice.recorded_at.desc(),
+        models.ProductPrice.id.desc(),
+    ).first()
+
+    price_changed = (
+        latest_price is None
+        or latest_price.price != listing.price
+        or latest_price.currency != listing.currency
+        or not latest_price.in_stock
+    )
+    if price_changed:
+        db.add(models.ProductPrice(
+            product_id=product.id,
+            retailer_id=retailer.id,
+            offer_id=offer.id,
+            price=listing.price,
+            currency=listing.currency,
+            product_url=listing.item_url,
+            in_stock=True,
+        ))
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise
+
+    db.refresh(product)
+    db.refresh(offer)
+    return {
+        "product_id": product.id,
+        "offer_id": offer.id,
+        "product_name": product.name,
+        "created": latest_price is None,
+        "price_recorded": price_changed,
+    }
 
 
 def create_product(db: Session, product: schemas.ProductCreate):
@@ -80,6 +182,7 @@ def get_product(db: Session, product_id: int):
     return db.query(models.Product).filter(
         models.Product.id == product_id
     ).first()
+
 
 def create_retailer(db: Session, retailer: schemas.RetailerCreate):
     existing = db.query(models.Retailer).filter(
@@ -207,7 +310,8 @@ def compare_product_prices(db: Session, product_id: int):
         .order_by(price.currency.asc(), price.price.asc(), price.id.asc())
         .all()
     )
-    
+
+
 def get_product_price_analytics(db: Session, product_id: int):
     # Keep averages and deal-score inputs in one currency.
     prices = db.query(
@@ -237,7 +341,8 @@ def get_product_price_analytics(db: Session, product_id: int):
         "lowest_price": prices.lowest_price,
         "highest_price": prices.highest_price,
     }
-    
+
+
 def get_product_deal_score(db: Session, product_id: int):
     analytics = get_product_price_analytics(db, product_id)
 
@@ -344,7 +449,6 @@ def create_product_identifier(
     return db_identifier
 
 
-
 def get_catalogue_health(db: Session, stale_days: int = 7):
     """Return aggregate catalogue quality and freshness metrics."""
     cutoff = datetime.now(timezone.utc) - timedelta(days=stale_days)
@@ -386,7 +490,7 @@ def get_catalogue_health(db: Session, stale_days: int = 7):
         ),
         "inactive_offers": (
             db.query(func.count(models.RetailerOffer.id))
-            .filter(models.RetailerOffer.is_active.is_(False))
+            .filter(models.RetailerOffer.is_(False))
             .scalar() or 0
         ),
         "price_records": db.query(func.count(models.ProductPrice.id)).scalar() or 0,
