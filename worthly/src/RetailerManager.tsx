@@ -1,4 +1,4 @@
-
+ 
 import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
@@ -88,7 +88,7 @@ export default function RetailerManager({ adminToken }: Props) {
           className="w-full rounded-xl border border-(--border) bg-(--background) p-3"
         />
 
-        <input
+        <Input
           type="url"
           value={website}
           onChange={(e) => setWebsite(e.target.value)}
