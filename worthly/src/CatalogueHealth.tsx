@@ -65,10 +65,10 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
   ] as const : []
 
   return (
-    <section className="mb-8 rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
+    <section className="mb-8 rounded-xl border border-border/80 bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-xl font-bold">Catalogue health</h3>
+          <h3 className="text-base font-semibold tracking-tight">Catalogue health</h3>
           <p className="mt-1 text-sm text-(--muted)">Live database coverage and price-freshness indicators.</p>
         </div>
         <Button
@@ -85,20 +85,20 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
       {error && <p role="alert" className="mt-4 text-sm text-red-500">{error}</p>}
       {health && (
         <>
-          <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {metrics.map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-(--border) p-4">
+              <div key={label} className="rounded-lg border border-(--border) p-3">
                 <dt className="text-xs text-(--muted)">{label}</dt>
                 <dd className="mt-1 text-2xl font-bold tabular-nums">{value.toLocaleString()}</dd>
               </div>
             ))}
           </dl>
-          <div className="mt-5 grid gap-2 text-sm sm:grid-cols-2">
+          <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
             <p><span className="text-(--muted)">Latest price observation:</span> {formatDate(health.latest_price_at)}</p>
             <p><span className="text-(--muted)">Latest offer update:</span> {formatDate(health.latest_offer_update_at)}</p>
           </div>
           {health.products === 0 && (
-            <p className="mt-4 rounded-xl border border-(--border) p-4 text-sm">
+            <p className="mt-4 rounded-lg border border-(--border) p-3 text-sm">
               Your catalogue is empty. Add a retailer, then import an approved product feed to start populating Worthly with real products and prices.
             </p>
           )}
