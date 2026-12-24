@@ -136,10 +136,10 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
   }
 
   return (
-    <section className="mb-8 rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
+    <section className="mb-8 rounded-xl border border-border/80 bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-xl font-bold">eBay Canada live search</h3>
+          <h3 className="text-base font-semibold tracking-tight">eBay Canada live search</h3>
           <p className="mt-1 text-sm text-(--muted)">
             Verify the production API connection and preview current Canadian listings. Credentials remain on the server.
           </p>
@@ -156,7 +156,7 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
       </div>
 
       {status && (
-        <div className="mt-4 flex flex-wrap gap-2 text-xs">
+        <div className="mt-3 flex flex-wrap gap-2 text-xs">
           <span className={`rounded-full px-3 py-1 font-semibold ${status.configured ? 'bg-[#16a36a]/10 text-[#16a36a]' : 'bg-red-500/10 text-red-500'}`}>
             {status.configured ? 'Credentials configured' : 'Credentials missing'}
           </span>
@@ -169,14 +169,14 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
         </div>
       )}
 
-      <form onSubmit={searchEbay} className="mt-5 flex flex-col gap-3 sm:flex-row">
+      <form onSubmit={searchEbay} className="mt-4 flex flex-col gap-3 sm:flex-row">
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           minLength={2}
           maxLength={100}
           placeholder="Search eBay Canada, e.g. RTX 4070 Super"
-          className="min-w-0 flex-1 rounded-xl border border-(--border) bg-(--background) p-3"
+          className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2.5"
         />
         <Button
           type="submit"
@@ -196,11 +196,11 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
             {results.total.toLocaleString()} matching listings reported by eBay · {results.items.length} shown · {results.marketplace_id}
           </p>
           {results.items.length === 0 ? (
-            <p className="rounded-xl border border-(--border) p-4 text-sm text-(--muted)">No listings found for this search.</p>
+            <p className="rounded-lg border border-(--border) p-3 text-sm text-(--muted)">No listings found for this search.</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {results.items.map((item, index) => (
-                <article key={item.item_id || `${item.title}-${index}`} className="flex gap-3 rounded-xl border border-(--border) p-3">
+                <article key={item.item_id || `${item.title}-${index}`} className="flex gap-3 rounded-lg border border-border p-3">
                   {item.image_url ? (
                     <img src={item.image_url} alt="" loading="lazy" className="h-24 w-24 shrink-0 rounded-lg bg-(--background) object-contain" />
                   ) : (

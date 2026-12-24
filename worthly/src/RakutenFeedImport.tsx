@@ -130,17 +130,17 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
-      <h3 className="text-xl font-bold">Rakuten product feed import</h3>
+    <div className="rounded-xl border border-border/80 bg-card p-5 shadow-sm">
+      <h3 className="text-base font-semibold tracking-tight">Rakuten product feed import</h3>
       <p className="mt-1 text-sm text-(--muted)">
         Upload an approved advertiser's TXT or gzip feed. Imports are validated and saved as one database transaction.
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         <label className="block text-sm font-medium">
           Worthly retailer
           <Select value={retailerId || null} onValueChange={(value) => { setRetailerId(value ?? ''); setPreview(null) }} required>
-            <SelectTrigger aria-label="Worthly retailer" className="mt-2 w-full rounded-xl border border-(--border) bg-(--background) px-3 py-3">
+            <SelectTrigger aria-label="Worthly retailer" className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2.5">
               <SelectValue placeholder="Select the retailer represented by this feed" />
             </SelectTrigger>
             <SelectContent>
@@ -160,7 +160,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
             value={expectedMerchantId}
             onChange={(event) => { setExpectedMerchantId(event.target.value); setPreview(null) }}
             placeholder="Enter the advertiser MID shown in the feed"
-            className="mt-2 w-full rounded-xl border border-(--border) bg-(--background) p-3"
+            className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2.5"
           />
           <span className="mt-1 block text-xs text-(--muted)">
             The backend checks this against the advertiser ID inside the uploaded feed before importing anything.
@@ -175,7 +175,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
             accept=".txt,.gz,text/plain,application/gzip"
             required
             onChange={(event) => { setFile(event.target.files?.[0] ?? null); setPreview(null) }}
-            className="mt-2 block w-full rounded-xl border border-(--border) bg-(--background) p-3 text-sm"
+            className="mt-2 block w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm"
           />
         </label>
 
@@ -220,7 +220,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
       {error && <p role="alert" className="mt-4 text-sm text-red-500">{error}</p>}
 
       {preview && (
-        <div className="mt-5 rounded-xl border border-(--border) p-4">
+        <div className="mt-5 rounded-lg border border-(--border) p-3">
           <p className="font-semibold">Feed preview passed validation</p>
           <p className="mt-1 text-sm">{preview.merchant_name} · MID {preview.merchant_id} · {preview.retailer_name}</p>
           <p className="mt-1 text-xs text-(--muted)">{preview.is_delta ? 'Delta' : 'Full'} feed · {preview.record_count} records · generated {preview.generated_at}</p>

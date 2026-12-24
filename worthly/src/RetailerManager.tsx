@@ -72,20 +72,20 @@ export default function RetailerManager({ adminToken }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
-      <h3 className="text-xl font-bold">Retailer management</h3>
+    <div className="rounded-xl border border-border/80 bg-card p-5 shadow-sm">
+      <h3 className="text-base font-semibold tracking-tight">Retailer management</h3>
 
       <p className="mt-1 text-sm text-(--muted)">
         Register Canadian retailers to track their product prices.
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-3">
+      <form onSubmit={handleSubmit} className="mt-4 space-y-3">
         <Input
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Retailer name"
-          className="w-full rounded-xl border border-(--border) bg-(--background) p-3"
+          className="w-full rounded-lg border border-input bg-background px-3 py-2.5"
         />
 
         <Input
@@ -93,7 +93,7 @@ export default function RetailerManager({ adminToken }: Props) {
           value={website}
           onChange={(e) => setWebsite(e.target.value)}
           placeholder="Website (optional, e.g. https://example.ca)"
-          className="w-full rounded-xl border border-(--border) bg-(--background) p-3"
+          className="w-full rounded-lg border border-input bg-background px-3 py-2.5"
         />
 
         <Button
@@ -113,7 +113,7 @@ export default function RetailerManager({ adminToken }: Props) {
         <p className="mt-3 text-sm text-red-500">{error}</p>
       )}
 
-      <div className="mt-6 border-t border-(--border) pt-5">
+      <div className="mt-5 border-t border-(--border) pt-4">
         <h4 className="font-semibold">
           Registered retailers ({retailers.length})
         </h4>
@@ -129,7 +129,7 @@ export default function RetailerManager({ adminToken }: Props) {
             {retailers.map((retailer) => (
               <div
                 key={retailer.id}
-                className="flex items-center justify-between gap-3 rounded-xl bg-(--background) p-3"
+                className="flex items-center justify-between gap-3 rounded-lg bg-muted/60 p-3"
               >
                 <div>
                   <p className="text-sm font-semibold">{retailer.name}</p>
