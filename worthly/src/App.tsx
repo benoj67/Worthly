@@ -450,7 +450,13 @@ if (selectedProduct) {
         <button onClick={() => setAdminToken('')} className="text-sm font-semibold text-(--muted) hover:text-red-500">Lock admin tools</button>
       </div>
   <CatalogueHealth adminToken={adminToken} refreshKey={healthRefreshKey} />
-  <EbaySearch adminToken={adminToken} />
+  <EbaySearch
+    adminToken={adminToken}
+    onImported={() => {
+      void refreshProducts()
+      setHealthRefreshKey((current) => current + 1)
+    }}
+  />
   <AddProduct
     adminToken={adminToken}
     onProductAdded={(newProduct) => {
