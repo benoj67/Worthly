@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Button } from './components/ui/button'
 
 type CatalogueHealthData = {
   products: number
@@ -70,14 +71,15 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
           <h3 className="text-xl font-bold">Catalogue health</h3>
           <p className="mt-1 text-sm text-(--muted)">Live database coverage and price-freshness indicators.</p>
         </div>
-        <button
+        <Button
+          variant="outline"
           type="button"
           onClick={() => void loadHealth()}
           disabled={loading}
           className="rounded-xl border border-(--border) px-4 py-2 text-sm font-semibold disabled:opacity-50"
         >
           {loading ? 'Refreshing…' : 'Refresh health'}
-        </button>
+        </Button>
       </div>
 
       {error && <p role="alert" className="mt-4 text-sm text-red-500">{error}</p>}

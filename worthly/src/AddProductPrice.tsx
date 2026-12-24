@@ -1,5 +1,7 @@
 
 import { useEffect, useState } from 'react'
+import { Button } from './components/ui/button'
+import { Input } from './components/ui/input'
 import {
   getProducts,
   type ApiProduct,
@@ -136,7 +138,7 @@ export default function AddProductPrice({ adminToken }: Props) {
             Price (CAD)
           </label>
 
-          <input
+          <Input
             required
             type="number"
             min="0.01"
@@ -153,7 +155,7 @@ export default function AddProductPrice({ adminToken }: Props) {
             Product listing URL
           </label>
 
-          <input
+          <Input
             type="url"
             value={productUrl}
             onChange={(e) => setProductUrl(e.target.value)}
@@ -171,13 +173,13 @@ export default function AddProductPrice({ adminToken }: Props) {
           Currently in stock
         </label>
 
-        <button
+        <Button
           type="submit"
           disabled={saving || !products.length || !retailers.length}
           className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
         >
           {saving ? 'Saving price...' : 'Save product price'}
-        </button>
+        </Button>
       </form>
 
       {message && (

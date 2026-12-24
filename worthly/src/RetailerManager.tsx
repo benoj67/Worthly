@@ -1,5 +1,7 @@
 
 import { useEffect, useState } from 'react'
+import { Button } from './components/ui/button'
+import { Input } from './components/ui/input'
 import {
   createRetailer,
   getRetailers,
@@ -78,7 +80,7 @@ export default function RetailerManager({ adminToken }: Props) {
       </p>
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-3">
-        <input
+        <Input
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -94,13 +96,13 @@ export default function RetailerManager({ adminToken }: Props) {
           className="w-full rounded-xl border border-(--border) bg-(--background) p-3"
         />
 
-        <button
+        <Button
           type="submit"
           disabled={saving}
           className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
         >
           {saving ? 'Saving...' : 'Add retailer'}
-        </button>
+        </Button>
       </form>
 
       {message && (
