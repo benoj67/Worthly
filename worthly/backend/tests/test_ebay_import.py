@@ -114,7 +114,7 @@ def test_different_listings_with_same_verified_gtin_share_product():
     db.close()
 
 
-def test_gtin_conflict_does_not_merge_existing_offer_to_another_product():
+def test_gtin_conflict_does_not_relink_an_existing_offer():
     db = make_session()
     first = crud.import_ebay_listing(db, listing(gtin="012345678905"))
     second = crud.import_ebay_listing(
@@ -122,6 +122,18 @@ def test_gtin_conflict_does_not_merge_existing_offer_to_another_product():
         listing(item_id="v1|67890|0", gtin="012345678912"),
     )
     assert first["product_id"] != second["product_id"]
+
+    try:
+        crud.import_ebay_listing(db, listing(item_id="v1|67890|0", gtin="012345678905"))
+    except ValueError as error:
+        assert "conflicts with its existing product link" in str(error)
+    else:
+        raise AssertionError("A GTIN conflict must not relink an existing offer")
+
+    offer = db.query(models.RetailerOffer).filter(
+        models.RetailerOffer.external_product_id == "v1|67890|0"
+    ).one()
+    assert offer.product_id == second["product_id"]
     db.close()
 
 
