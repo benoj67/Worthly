@@ -81,6 +81,18 @@ def verify_admin(_: bool = Depends(require_admin)):
     return {"authorized": True}
 
 
+@app.post("/api/affiliate-clicks", status_code=202)
+def create_affiliate_click(
+    click: schemas.AffiliateClickCreate,
+    db: Session = Depends(get_db),
+):
+    """Record an outbound retailer click without storing visitor identifiers."""
+    event = crud.record_affiliate_click(db, click)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return {"accepted": True}
+
+
 @app.post("/api/products", response_model=schemas.ProductResponse)
 def create_product(
     product: schemas.ProductCreate,
