@@ -338,7 +338,14 @@ def import_ebay_listing(
 ):
     """Save a selected eBay listing as a Worthly product, offer, and price observation."""
     try:
-        return crud.import_ebay_listing(db, listing)
+        # Fetch the listing's catalog GTIN from eBay's authoritative item details.
+        # A missing GTIN is fine; title-only matching remains disabled.
+        gtin = ebay_api.get_item_gtin(listing.item_id)
+        enriched_listing = listing.model_copy(update={"gtin": gtin})
+        return crud.import_ebay_listing(db, enriched_listing)
+    except ebay_api.EbayApiError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     except ValueError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from exc

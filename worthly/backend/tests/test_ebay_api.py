@@ -102,3 +102,35 @@ def test_invalid_affiliate_campaign_id_is_rejected(monkeypatch):
     )
     with pytest.raises(ebay_api.EbayApiError):
         ebay_api.search_items("laptop")
+
+
+def test_get_item_gtin_requests_compact_details(monkeypatch):
+    monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
+    monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
+    calls = []
+
+    def fake_request(url, headers, body=None):
+        calls.append((url, headers, body))
+        if url == ebay_api.EBAY_TOKEN_URL:
+            return {"access_token": "temporary-token", "expires_in": 7200}
+        return {"gtin": "012345678905"}
+
+    monkeypatch.setattr(ebay_api, "_request_json", fake_request)
+    gtin = ebay_api.get_item_gtin("v1|12345|0")
+
+    assert gtin == "012345678905"
+    assert "/item/v1%7C12345%7C0?fieldgroups=COMPACT" in calls[1][0]
+    assert calls[1][1]["X-EBAY-C-MARKETPLACE-ID"] == "EBAY_CA"
+
+
+def test_get_item_gtin_returns_none_when_not_supplied(monkeypatch):
+    monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
+    monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
+    monkeypatch.setattr(
+        ebay_api, "_request_json",
+        lambda url, headers, body=None: (
+            {"access_token": "temporary-token", "expires_in": 7200}
+            if url == ebay_api.EBAY_TOKEN_URL else {}
+        ),
+    )
+    assert ebay_api.get_item_gtin("v1|12345|0") is None

@@ -26,20 +26,36 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
         models.RetailerOffer.external_product_id == listing.item_id,
     ).first()
 
+    matched_by_gtin = None
+    if listing.gtin:
+        matching_identifiers = db.query(models.ProductIdentifier).filter(
+            models.ProductIdentifier.identifier_type.in_({"GTIN", "UPC", "EAN"}),
+            models.ProductIdentifier.normalized_value == listing.gtin,
+        ).all()
+        matched_product_ids = {item.product_id for item in matching_identifiers}
+        if len(matched_product_ids) > 1:
+            raise ValueError("This GTIN is associated with conflicting catalogue products.")
+        if matched_product_ids:
+            matched_by_gtin = db.get(models.Product, next(iter(matched_product_ids)))
+
     if offer is not None:
         product = db.query(models.Product).filter(
             models.Product.id == offer.product_id
         ).first()
         if product is None:
             raise ValueError("The existing eBay listing is linked to a missing product.")
-        # The eBay item ID is the only reliable identity currently available.
+        if matched_by_gtin is not None and matched_by_gtin.id != product.id:
+            raise ValueError("The eBay listing GTIN conflicts with its existing product link.")
         # Keep the canonical product title stable when a seller edits a listing.
         if not product.image_url and listing.image_url:
             product.image_url = listing.image_url
+    elif matched_by_gtin is not None:
+        # A verified GTIN lets listings from different sellers share one product.
+        product = matched_by_gtin
+        if not product.image_url and listing.image_url:
+            product.image_url = listing.image_url
     else:
-        # Do not merge products on title alone: marketplace titles are seller-
-        # authored and can describe different models or categories. Until the
-        # listing carries a verified GTIN/MPN, keep each listing distinct.
+        # Never merge marketplace listings on seller-authored titles alone.
         product = models.Product(
             name=listing.title,
             category="Uncategorized",
@@ -48,6 +64,22 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
         db.add(product)
         db.flush()
 
+    if listing.gtin:
+        existing_gtin = db.query(models.ProductIdentifier).filter(
+            models.ProductIdentifier.product_id == product.id,
+            models.ProductIdentifier.identifier_type == "GTIN",
+            models.ProductIdentifier.normalized_value == listing.gtin,
+        ).first()
+        if existing_gtin is None:
+            db.add(models.ProductIdentifier(
+                product_id=product.id,
+                identifier_type="GTIN",
+                identifier_value=listing.gtin,
+                normalized_value=listing.gtin,
+                source="eBay Browse API",
+            ))
+
+    if offer is None:
         offer = models.RetailerOffer(
             product_id=product.id,
             retailer_id=retailer.id,

@@ -63,6 +63,17 @@ class EbayListingImport(BaseModel):
     condition: str | None = Field(default=None, max_length=100)
     seller: str | None = Field(default=None, max_length=150)
     shipping_cost: str | None = Field(default=None, max_length=50)
+    gtin: str | None = Field(default=None, max_length=14)
+
+    @field_validator("gtin")
+    @classmethod
+    def validate_gtin(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        compact = normalize_identifier(value)
+        if not compact.isdigit() or len(compact) not in {8, 12, 13, 14}:
+            raise ValueError("GTIN must be an 8, 12, 13, or 14 digit identifier.")
+        return compact
 
     @field_validator("buying_options")
     @classmethod
