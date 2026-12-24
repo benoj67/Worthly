@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from './components/ui/card'
 import { Badge } from './components/ui/badge'
+import { trackAffiliateClick } from './api/products'
 
 type Props = {
   productId: number
@@ -107,12 +108,14 @@ function ProductPriceComparison({ productId }: Props) {
                 {item.product_url ? (
                   <a
                     href={item.product_url}
+                    onClick={() => trackAffiliateClick({ product_id: productId, retailer: item.retailer_name, placement: 'product_comparison' })}
                     target="_blank"
                     rel="noopener noreferrer sponsored"
                     className="text-sm font-medium text-primary underline-offset-4 hover:underline"
                   >
                     View offer ↗
                   </a>
+                  <p className="mt-1 text-[11px] text-muted-foreground">Affiliate link: Worthly may earn a commission.</p>
                 ) : (
                   <span className="text-xs text-muted-foreground">No retailer link</span>
                 )}
