@@ -13,7 +13,7 @@ type ProductCardProps = {
 
 function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps) {
   return (
-    <Card className="group flex h-full flex-col overflow-hidden rounded-2xl border-border/80 bg-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-slate-950/[0.07]">
+    <Card className="group flex h-full flex-col overflow-hidden rounded-xl border-border/80 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-xl hover:shadow-slate-950/[0.07]">
       <button
         type="button"
         onClick={onView}
@@ -25,7 +25,7 @@ function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps
             src={product.image_url}
             alt={product.name}
             loading="lazy"
-            className="h-full w-full object-contain p-7 transition-transform duration-300 group-hover:scale-[1.04]"
+            className="h-full w-full object-contain p-6 transition-transform duration-300 group-hover:scale-[1.04]"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
@@ -44,7 +44,7 @@ function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
               {product.brand || 'Product'}
             </p>
-            <h3 className="mt-2 line-clamp-2 min-h-12 text-[15px] font-semibold leading-6 tracking-tight">
+            <h3 className="mt-1.5 line-clamp-2 min-h-12 text-[15px] font-semibold leading-6 tracking-tight">
               {product.name}
             </h3>
           </div>
@@ -65,7 +65,7 @@ function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps
           <p className="mt-2 truncate text-xs text-muted-foreground">Model: {product.model_number}</p>
         )}
 
-        <CardFooter className="mt-auto flex items-center justify-between gap-3 px-0 pb-0 pt-5">
+        <CardFooter className="mt-auto flex items-center justify-between gap-3 px-0 pb-0 pt-4">
           <span className="text-xs text-muted-foreground">Worthly catalogue</span>
           <Button type="button" size="sm" onClick={onView}>
             View details <ArrowUpRight size={15} />
