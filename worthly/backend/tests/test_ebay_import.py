@@ -169,3 +169,37 @@ def test_import_rejects_auction_only_listings():
     except ValueError:
         return
     raise AssertionError("Auction listings must not be imported as fixed prices")
+
+
+
+def test_gtin_import_rejects_invalid_gs1_check_digit():
+    try:
+        listing(gtin="012345678906")
+    except ValueError as error:
+        assert "GS1 check digit" in str(error)
+    else:
+        raise AssertionError("An invalid GTIN check digit must be rejected")
+
+
+def test_product_identifiers_validate_gs1_check_digits():
+    valid = schemas.ProductIdentifierCreate(
+        identifier_type="UPC",
+        identifier_value="012345678905",
+    )
+    assert valid.identifier_value == "012345678905"
+
+    try:
+        schemas.ProductIdentifierCreate(
+            identifier_type="UPC",
+            identifier_value="012345678906",
+        )
+    except ValueError as error:
+        assert "GS1 check digit" in str(error)
+    else:
+        raise AssertionError("An invalid UPC check digit must be rejected")
+
+    isbn = schemas.ProductIdentifierCreate(
+        identifier_type="ISBN",
+        identifier_value="9780306406157",
+    )
+    assert isbn.identifier_value == "9780306406157"

@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from datetime import datetime
 from decimal import Decimal
 
-from identifier_utils import normalize_identifier
+from identifier_utils import has_valid_gtin_check_digit, normalize_identifier
 
 
 class ProductCreate(BaseModel):
@@ -73,6 +73,8 @@ class EbayListingImport(BaseModel):
         compact = normalize_identifier(value)
         if not compact.isdigit() or len(compact) not in {8, 12, 13, 14}:
             raise ValueError("GTIN must be an 8, 12, 13, or 14 digit identifier.")
+        if not has_valid_gtin_check_digit(compact):
+            raise ValueError("GTIN has an invalid GS1 check digit.")
         return compact
 
     @field_validator("buying_options")
@@ -155,6 +157,8 @@ class ProductIdentifierCreate(BaseModel):
         if identifier_type in expected_lengths:
             if not compact.isdigit() or len(compact) not in expected_lengths[identifier_type]:
                 raise ValueError(f"Invalid {identifier_type} identifier length or format.")
+            if not has_valid_gtin_check_digit(compact):
+                raise ValueError(f"Invalid {identifier_type} GS1 check digit.")
 
         if identifier_type == "ASIN" and (
             len(compact) != 10 or not compact.isalnum()
@@ -166,6 +170,8 @@ class ProductIdentifierCreate(BaseModel):
             or (len(compact) == 13 and compact.isdigit())
         ):
             raise ValueError("ISBN must be a valid 10- or 13-character identifier.")
+        if identifier_type == "ISBN" and len(compact) == 13 and not has_valid_gtin_check_digit(compact):
+            raise ValueError("ISBN-13 has an invalid GS1 check digit.")
 
         return value
 
