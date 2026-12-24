@@ -25,6 +25,7 @@ def listing(**overrides):
         "title": "Example Laptop",
         "price": "899.99",
         "currency": "CAD",
+        "buying_options": ["FIXED_PRICE"],
         "item_url": "https://www.ebay.ca/itm/12345",
         "affiliate_url": "https://www.ebay.ca/itm/12345?mkcid=1",
         "image_url": "https://i.ebayimg.com/images/example.jpg",
@@ -93,3 +94,11 @@ def test_import_rejects_non_ebay_listing_urls():
     except ValueError:
         return
     raise AssertionError("A non-eBay listing URL should be rejected")
+
+
+def test_import_rejects_auction_only_listings():
+    try:
+        listing(buying_options=["AUCTION"])
+    except ValueError:
+        return
+    raise AssertionError("Auction listings must not be imported as fixed prices")
