@@ -1,0 +1,105 @@
+import os
+import sys
+from pathlib import Path
+from decimal import Decimal
+
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+import models
+import schemas
+import crud
+
+
+def make_session():
+    engine = create_engine("sqlite:///:memory:")
+    models.Base.metadata.create_all(bind=engine)
+    return sessionmaker(bind=engine)()
+
+
+def listing(**overrides):
+    values = {
+        "item_id": "v1|12345|0",
+        "title": "Example Laptop",
+        "price": "899.99",
+        "currency": "CAD",
+        "buying_options": ["FIXED_PRICE"],
+        "item_url": "https://www.ebay.ca/itm/12345",
+        "affiliate_url": "https://www.ebay.ca/itm/12345?mkcid=1",
+        "image_url": "https://i.ebayimg.com/images/example.jpg",
+        "condition": "New",
+        "seller": "trusted-seller",
+        "shipping_cost": "0.00",
+    }
+    values.update(overrides)
+    return schemas.EbayListingImport(**values)
+
+
+def test_import_creates_product_offer_and_price():
+    db = make_session()
+    result = crud.import_ebay_listing(db, listing())
+
+    product = db.query(models.Product).one()
+    retailer = db.query(models.Retailer).one()
+    offer = db.query(models.RetailerOffer).one()
+    price = db.query(models.ProductPrice).one()
+
+    assert result["created"] is True
+    assert product.name == "Example Laptop"
+    assert product.image_url == "https://i.ebayimg.com/images/example.jpg"
+    assert retailer.name == "eBay Canada"
+    assert offer.external_product_id == "v1|12345|0"
+    assert offer.buy_url.startswith("https://www.ebay.ca/")
+    assert price.price == Decimal("899.99")
+    assert price.currency == "CAD"
+    assert price.offer_id == offer.id
+    db.close()
+
+
+def test_reimport_is_idempotent_and_records_only_changed_prices():
+    db = make_session()
+    first = crud.import_ebay_listing(db, listing())
+    second = crud.import_ebay_listing(db, listing())
+    assert first["offer_id"] == second["offer_id"]
+    assert second["price_recorded"] is False
+    assert db.query(models.Product).count() == 1
+    assert db.query(models.RetailerOffer).count() == 1
+    assert db.query(models.ProductPrice).count() == 1
+
+    third = crud.import_ebay_listing(db, listing(price="849.99"))
+    assert third["price_recorded"] is True
+    assert db.query(models.ProductPrice).count() == 2
+    db.close()
+
+
+def test_different_ebay_listings_can_share_one_product():
+    db = make_session()
+    first = crud.import_ebay_listing(db, listing())
+    second = crud.import_ebay_listing(
+        db,
+        listing(item_id="v1|67890|0", seller="another-seller", price="879.99"),
+    )
+    assert first["product_id"] == second["product_id"]
+    assert db.query(models.Product).count() == 1
+    assert db.query(models.RetailerOffer).count() == 2
+    assert db.query(models.ProductPrice).count() == 2
+    db.close()
+
+
+def test_import_rejects_non_ebay_listing_urls():
+    try:
+        listing(item_url="https://example.com/fake-listing")
+    except ValueError:
+        return
+    raise AssertionError("A non-eBay listing URL should be rejected")
+
+
+def test_import_rejects_auction_only_listings():
+    try:
+        listing(buying_options=["AUCTION"])
+    except ValueError:
+        return
+    raise AssertionError("Auction listings must not be imported as fixed prices")

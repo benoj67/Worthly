@@ -330,6 +330,24 @@ def search_ebay_items(
     except ebay_api.EbayApiError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
+@app.post("/api/admin/ebay/import")
+def import_ebay_listing(
+    listing: schemas.EbayListingImport,
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    """Save a selected eBay listing as a Worthly product, offer, and price observation."""
+    try:
+        return crud.import_ebay_listing(db, listing)
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except Exception:
+        db.rollback()
+        logger.exception("eBay listing import failed")
+        raise HTTPException(status_code=500, detail="Unable to import this eBay listing.") from None
+
+
 @app.get("/api/ebay/search")
 def search_public_ebay_items(
     request: Request,

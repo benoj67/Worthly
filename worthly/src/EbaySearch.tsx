@@ -19,6 +19,8 @@ type EbayItem = {
   seller: string | null
   shipping_cost: string | null
   item_location: string | null
+  affiliate_url: string | null
+  buying_options: string[]
 }
 
 type SearchResult = {
@@ -30,15 +32,19 @@ type SearchResult = {
 
 type Props = {
   adminToken: string
+  onImported?: () => void
 }
 
-export default function EbaySearch({ adminToken }: Props) {
+export default function EbaySearch({ adminToken, onImported }: Props) {
   const [status, setStatus] = useState<EbayStatus | null>(null)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [statusLoading, setStatusLoading] = useState(true)
   const [error, setError] = useState('')
+  const [importingId, setImportingId] = useState<string | null>(null)
+  const [savedIds, setSavedIds] = useState<string[]>([])
+  const [importMessage, setImportMessage] = useState('')
 
   async function loadStatus() {
     setStatusLoading(true)
@@ -59,6 +65,48 @@ export default function EbaySearch({ adminToken }: Props) {
   useEffect(() => {
     void loadStatus()
   }, [adminToken])
+
+  async function saveListing(item: EbayItem) {
+    if (!item.item_id || !item.title || !item.price || !item.currency || !item.item_url || !item.buying_options?.includes('FIXED_PRICE')) {
+      setError('This listing is missing information required for catalogue import.')
+      return
+    }
+
+    setImportingId(item.item_id)
+    setImportMessage('')
+    setError('')
+    try {
+      const response = await fetch(`${API_URL}/api/admin/ebay/import`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          item_id: item.item_id,
+          title: item.title,
+          price: item.price,
+          currency: item.currency,
+          buying_options: item.buying_options,
+          item_url: item.item_url,
+          affiliate_url: item.affiliate_url,
+          image_url: item.image_url,
+          condition: item.condition,
+          seller: item.seller,
+          shipping_cost: item.shipping_cost,
+        }),
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(data?.detail || 'Unable to import this listing.')
+      setSavedIds((current) => current.includes(item.item_id!) ? current : [...current, item.item_id!])
+      setImportMessage(`Added “${data.product_name}” to Worthly's catalogue and recorded its current price.`)
+      onImported?.()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to import this listing.')
+    } finally {
+      setImportingId(null)
+    }
+  }
 
   async function searchEbay(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -137,6 +185,7 @@ export default function EbaySearch({ adminToken }: Props) {
       </form>
 
       {error && <p role="alert" className="mt-4 text-sm text-red-500">{error}</p>}
+      {importMessage && <p role="status" className="mt-4 text-sm text-emerald-500">{importMessage}</p>}
 
       {results && (
         <div className="mt-5">
@@ -163,9 +212,19 @@ export default function EbaySearch({ adminToken }: Props) {
                       {[item.condition, item.seller ? `Seller: ${item.seller}` : null, item.item_location].filter(Boolean).join(' · ')}
                     </p>
                     {item.item_url && (
-                      <a href={item.item_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#16a36a] hover:underline">
+                      <a href={item.item_url} target="_blank" rel="noreferrer sponsored" className="mt-2 inline-block text-xs font-semibold text-[#16a36a] hover:underline">
                         View eBay listing
                       </a>
+                    )}
+                    {item.item_id && (
+                      <button
+                        type="button"
+                        onClick={() => void saveListing(item)}
+                        disabled={importingId !== null || savedIds.includes(item.item_id!)}
+                        className="mt-2 block rounded-lg border border-[#16a36a]/40 px-3 py-1.5 text-xs font-semibold text-[#16a36a] disabled:opacity-50"
+                      >
+                        {savedIds.includes(item.item_id) ? 'Added to catalogue' : importingId === item.item_id ? 'Adding…' : 'Add to catalogue'}
+                      </button>
                     )}
                   </div>
                 </article>
