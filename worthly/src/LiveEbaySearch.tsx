@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select'
 
 const API_URL = 'https://worthly-api.onrender.com'
 const PAGE_SIZE = 20
@@ -35,6 +36,7 @@ export default function LiveEbaySearch({ query }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [offset, setOffset] = useState(0)
+  const [sort, setSort] = useState('bestMatch')
 
   useEffect(() => {
     setOffset(0)
@@ -60,6 +62,7 @@ export default function LiveEbaySearch({ query }: Props) {
           q: normalizedQuery,
           limit: String(PAGE_SIZE),
           offset: String(offset),
+          sort,
         })
         const response = await fetch(`${API_URL}/api/ebay/search?${params.toString()}`, {
           signal: controller.signal,
@@ -81,7 +84,7 @@ export default function LiveEbaySearch({ query }: Props) {
       window.clearTimeout(timeout)
       controller.abort()
     }
-  }, [query, offset])
+  }, [query, offset, sort])
 
   if (query.trim().length < 2) return null
 
@@ -100,6 +103,23 @@ export default function LiveEbaySearch({ query }: Props) {
             <p className="mt-1 text-sm text-muted-foreground">Search current Canadian eBay listings alongside Worthly’s growing product catalogue.</p>
           </div>
           {results && <span className="text-xs text-muted-foreground">{results.total.toLocaleString()} results · {results.marketplace_id}</span>}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <label className="text-sm text-muted-foreground" htmlFor="ebay-sort">Sort listings</label>
+          <Select value={sort} onValueChange={(value) => {
+            setSort(value ?? 'bestMatch')
+            setOffset(0)
+          }}>
+            <SelectTrigger id="ebay-sort" aria-label="Sort eBay listings" className="w-full sm:w-56">
+              <SelectValue placeholder="Sort listings" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="bestMatch">Best match</SelectItem>
+              <SelectItem value="price">Lowest item price</SelectItem>
+              <SelectItem value="newlyListed">Newest listings</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {loading && <p className="mt-5 text-sm text-muted-foreground">Searching current eBay Canada listings…</p>}

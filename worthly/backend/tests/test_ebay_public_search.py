@@ -24,8 +24,8 @@ def reset_public_search_state(monkeypatch):
 def test_public_search_caches_normalized_queries(monkeypatch):
     calls = []
 
-    def fake_search(query, limit=20, offset=0):
-        calls.append((query, limit, offset))
+    def fake_search(query, limit=20, offset=0, sort="bestMatch"):
+        calls.append((query, limit, offset, sort))
         return {"items": [{"title": "Example"}], "total": 1}
 
     monkeypatch.setattr(ebay_api, "search_items", fake_search)
@@ -33,14 +33,14 @@ def test_public_search_caches_normalized_queries(monkeypatch):
     second = ebay_api.search_public_items("rtx 5070", client_key="test-client")
 
     assert first == second
-    assert calls == [("rtx 5070", 20, 0)]
+    assert calls == [("rtx 5070", 20, 0, "bestMatch")]
 
 
 def test_public_search_limits_requests_per_client(monkeypatch):
     monkeypatch.setattr(
         ebay_api,
         "search_items",
-        lambda query, limit=20, offset=0: {"items": [], "total": 0},
+        lambda query, limit=20, offset=0, sort="bestMatch": {"items": [], "total": 0},
     )
 
     for index in range(ebay_api._PUBLIC_SEARCH_MAX_REQUESTS):
@@ -56,34 +56,34 @@ def test_public_search_limits_requests_per_client(monkeypatch):
 def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypatch):
     calls = []
 
-    def fake_search(query, limit=20, offset=0, gtin=None):
-        calls.append((query, limit, offset, gtin))
+    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch"):
+        calls.append((query, limit, offset, gtin, sort))
         return {"items": [], "total": 0}
 
     monkeypatch.setattr(ebay_api, "search_items", fake_search)
     ebay_api.search_public_items("012-345-678-905", client_key="test-client")
     ebay_api.search_public_items("012345678905", client_key="test-client")
 
-    assert calls == [("", 20, 0, "012345678905")]
+    assert calls == [("", 20, 0, "012345678905", "bestMatch")]
 
 
 def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypatch):
     calls = []
 
-    def fake_search(query, limit=20, offset=0):
-        calls.append((query, limit, offset))
+    def fake_search(query, limit=20, offset=0, sort="bestMatch"):
+        calls.append((query, limit, offset, sort))
         return {"items": [], "total": 0}
 
     monkeypatch.setattr(ebay_api, "search_items", fake_search)
     ebay_api.search_public_items("012345678906", client_key="test-client")
 
-    assert calls == [("012345678906", 20, 0)]
+    assert calls == [("012345678906", 20, 0, "bestMatch")]
     
 def test_public_search_supports_pagination_and_caches_each_page(monkeypatch):
     calls = []
 
-    def fake_search(query, limit=20, offset=0, gtin=None):
-        calls.append((query, limit, offset, gtin))
+    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch"):
+        calls.append((query, limit, offset, gtin, sort))
         return {"items": [{"title": f"Result {offset}"}], "total": 45}
 
     monkeypatch.setattr(ebay_api, "search_items", fake_search)
@@ -100,8 +100,8 @@ def test_public_search_supports_pagination_and_caches_each_page(monkeypatch):
     assert first_page["items"][0]["title"] == "Result 0"
     assert second_page == second_page_cached
     assert calls == [
-        ("graphics card", 20, 0, None),
-        ("graphics card", 20, 20, None),
+        ("graphics card", 20, 0, None, "bestMatch"),
+        ("graphics card", 20, 20, None, "bestMatch"),
     ]
 
 
@@ -109,6 +109,37 @@ def test_public_search_rejects_invalid_page_boundaries():
     with pytest.raises(ebay_api.EbayApiError) as error:
         ebay_api.search_public_items(
             "graphics card", client_key="test-client", limit=20, offset=10,
+        )
+
+    assert error.value.status_code == 400
+    
+def test_public_search_keeps_sort_orders_in_separate_cache_entries(monkeypatch):
+    calls = []
+
+    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch"):
+        calls.append(sort)
+        return {"items": [], "total": 0, "sort": sort}
+
+    monkeypatch.setattr(ebay_api, "search_items", fake_search)
+    cheapest = ebay_api.search_public_items(
+        "laptop", client_key="sort-client", sort="price",
+    )
+    newest = ebay_api.search_public_items(
+        "laptop", client_key="sort-client", sort="newlyListed",
+    )
+    repeated = ebay_api.search_public_items(
+        "laptop", client_key="sort-client", sort="price",
+    )
+
+    assert cheapest["sort"] == repeated["sort"] == "price"
+    assert newest["sort"] == "newlyListed"
+    assert calls == ["price", "newlyListed"]
+
+
+def test_public_search_rejects_unsupported_sort_order():
+    with pytest.raises(ebay_api.EbayApiError) as error:
+        ebay_api.search_public_items(
+            "laptop", client_key="sort-client", sort="highestRated",
         )
 
     assert error.value.status_code == 400

@@ -36,6 +36,27 @@ def test_missing_credentials_fail_closed():
     assert error.value.status_code == 503
 
 
+def test_search_supports_price_and_newest_sort_orders(monkeypatch):
+    monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
+    monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
+    requested_urls = []
+
+    def fake_request(url, headers, body=None):
+        requested_urls.append(url)
+        if url == ebay_api.EBAY_TOKEN_URL:
+            return {"access_token": "temporary-token", "expires_in": 7200}
+        return {"total": 0, "itemSummaries": []}
+
+    monkeypatch.setattr(ebay_api, "_request_json", fake_request)
+    ebay_api.search_items("laptop", sort="price")
+    ebay_api.search_items("laptop", sort="newlyListed")
+    ebay_api.search_items("laptop", sort="bestMatch")
+
+    assert "sort=price" in requested_urls[1]
+    assert "sort=newlyListed" in requested_urls[2]
+    assert "sort=" not in requested_urls[3]
+
+
 def test_search_mints_application_token_and_uses_canadian_marketplace(monkeypatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
