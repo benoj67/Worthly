@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
+import { Checkbox } from './components/ui/checkbox'
 import { getRetailers, type ApiRetailer } from './api/retailers'
 
 const API_URL = 'https://worthly-api.onrender.com'
@@ -185,8 +186,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
         )}
 
         <label className="flex items-start gap-3 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={isDelta}
             onChange={(event) => { setIsDelta(event.target.checked); setPreview(null) }}
             className="mt-1"
