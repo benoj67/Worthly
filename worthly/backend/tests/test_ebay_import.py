@@ -137,6 +137,31 @@ def test_gtin_conflict_does_not_relink_an_existing_offer():
     db.close()
 
 
+def test_existing_offer_cannot_acquire_a_different_gtin():
+    db = make_session()
+    first = crud.import_ebay_listing(db, listing(gtin="012345678905"))
+
+    try:
+        crud.import_ebay_listing(
+            db,
+            listing(gtin="9780306406157", price="879.99"),
+        )
+    except ValueError as error:
+        assert "conflicts with its existing product identifiers" in str(error)
+    else:
+        raise AssertionError("An existing offer must not change to a different GTIN")
+
+    product = db.query(models.Product).filter(
+        models.Product.id == first["product_id"]
+    ).one()
+    identifiers = db.query(models.ProductIdentifier).filter(
+        models.ProductIdentifier.product_id == product.id
+    ).all()
+    assert [identifier.normalized_value for identifier in identifiers] == ["012345678905"]
+    assert db.query(models.ProductPrice).count() == 1
+    db.close()
+
+
 def test_reimport_does_not_overwrite_canonical_product_title_or_image():
     db = make_session()
     first = crud.import_ebay_listing(db, listing())
