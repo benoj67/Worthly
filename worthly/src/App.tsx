@@ -428,7 +428,7 @@ if (selectedProduct) {
         />
         <Button type="submit" disabled={adminChecking} className="rounded-xl px-5 py-3 font-semibold disabled:opacity-50">
           {adminChecking ? 'Verifying...' : 'Unlock admin tools'}
-        </button>
+        </Button>
       </div>
       {adminAccessError && <p role="alert" className="mt-3 text-sm text-red-500">{adminAccessError}</p>}
     </form>
