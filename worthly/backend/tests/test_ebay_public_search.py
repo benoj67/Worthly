@@ -70,8 +70,8 @@ def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypa
 def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypatch):
     calls = []
 
-    def fake_search(query, limit=20, offset=0):
-        calls.append((query, limit, offset))
+    def fake_search(query, limit=20, offset=0, sort="bestMatch"):
+        calls.append((query, limit, offset, sort))
         return {"items": [], "total": 0}
 
     monkeypatch.setattr(ebay_api, "search_items", fake_search)
@@ -82,8 +82,8 @@ def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypat
 def test_public_search_supports_pagination_and_caches_each_page(monkeypatch):
     calls = []
 
-    def fake_search(query, limit=20, offset=0, gtin=None):
-        calls.append((query, limit, offset, gtin))
+    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch"):
+        calls.append((query, limit, offset, gtin, sort))
         return {"items": [{"title": f"Result {offset}"}], "total": 45}
 
     monkeypatch.setattr(ebay_api, "search_items", fake_search)
