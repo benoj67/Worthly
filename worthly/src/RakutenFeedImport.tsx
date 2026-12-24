@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Button } from './components/ui/button'
+import { Input } from './components/ui/input'
 import { getRetailers, type ApiRetailer } from './api/retailers'
 
 const API_URL = 'https://worthly-api.onrender.com'
@@ -152,7 +154,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
 
         <label className="block text-sm font-medium">
           Confirm Rakuten advertiser ID
-          <input
+          <Input
             required
             value={expectedMerchantId}
             onChange={(event) => { setExpectedMerchantId(event.target.value); setPreview(null) }}
@@ -202,10 +204,10 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
         </p>
 
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => void handlePreview()} disabled={loading || !file || !retailerId || !expectedMerchantId.trim() || (file?.size ?? 0) > MAX_FILE_BYTES} className="rounded-xl border border-(--border) px-5 py-3 font-semibold disabled:opacity-50">
+          <Button variant="outline" type="button" onClick={() => void handlePreview()} disabled={loading || !file || !retailerId || !expectedMerchantId.trim() || (file?.size ?? 0) > MAX_FILE_BYTES} className="rounded-xl border border-(--border) px-5 py-3 font-semibold disabled:opacity-50">
             Preview without importing
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             disabled={loading || !file || !retailerId || !expectedMerchantId.trim() || retailers.length === 0 || (file?.size ?? 0) > MAX_FILE_BYTES}
             className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
