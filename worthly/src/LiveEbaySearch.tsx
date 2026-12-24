@@ -116,11 +116,16 @@ export default function LiveEbaySearch({ query }: Props) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="bestMatch">Best match</SelectItem>
-              <SelectItem value="price">Lowest item price</SelectItem>
+              <SelectItem value="price">Lowest total cost</SelectItem>
               <SelectItem value="newlyListed">Newest listings</SelectItem>
             </SelectContent>
           </Select>
         </div>
+        {sort === 'price' && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            eBay ranks this order by item price plus shipping where available. Delivery costs can vary by address.
+          </p>
+        )}
 
         {loading && <p className="mt-5 text-sm text-muted-foreground">Searching current eBay Canada listings…</p>}
         {error && <p role="status" className="mt-5 rounded-xl bg-muted p-4 text-sm text-muted-foreground">{error}</p>}
@@ -148,6 +153,11 @@ export default function LiveEbaySearch({ query }: Props) {
                         ? new Intl.NumberFormat('en-CA', { style: 'currency', currency: item.currency }).format(Number(item.price))
                         : 'Price unavailable'}
                     </p>
+                    {item.shipping_cost !== null && item.shipping_cost !== undefined && item.currency && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        eBay shipping estimate: {new Intl.NumberFormat('en-CA', { style: 'currency', currency: item.currency }).format(Number(item.shipping_cost))}
+                      </p>
+                    )}
                     <p className="mt-1 text-xs text-muted-foreground">
                       {[item.condition, item.seller ? `Seller: ${item.seller}` : null, item.item_location].filter(Boolean).join(' · ')}
                     </p>
