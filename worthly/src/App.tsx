@@ -5,7 +5,7 @@ import ProductCard from './ProductCard'
 import { Button } from './components/ui/button'
 import { Badge } from './components/ui/badge'
 import { Input } from './components/ui/input'
-import { getProducts, getProductCategories } from './api/products'
+import { getProducts, getProductById, getProductCategories } from './api/products'
 import type { ApiProduct } from './api/products'
 import PriceAlerts from './PriceAlerts'
 import AddProduct from './AddProduct'
@@ -56,10 +56,27 @@ function App() {
   const [adminChecking, setAdminChecking] = useState(false)
   const [healthRefreshKey, setHealthRefreshKey] = useState(0)
   const [selectedProduct, setSelectedProduct] = useState<ApiProduct | null>(null)
-  const [watchlist, setWatchlist] = useState<string[]>(() => {
-  const saved = localStorage.getItem('worthly-watchlist')
-  return saved ? JSON.parse(saved) : []
-})
+  const [watchlist, setWatchlist] = useState<number[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('worthly-watchlist') || '[]') as unknown
+      return Array.isArray(saved) ? saved.filter((id): id is number => typeof id === 'number' && Number.isInteger(id)) : []
+    } catch {
+      return []
+    }
+  })
+  const [legacyWatchlist, setLegacyWatchlist] = useState<string[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('worthly-watchlist') || '[]') as unknown
+      const oldNames = Array.isArray(saved) ? saved.filter((item): item is string => typeof item === 'string') : []
+      const pending = JSON.parse(localStorage.getItem('worthly-watchlist-legacy') || '[]') as unknown
+      const pendingNames = Array.isArray(pending) ? pending.filter((item): item is string => typeof item === 'string') : []
+      return Array.from(new Set([...oldNames, ...pendingNames]))
+    } catch {
+      return []
+    }
+  })
+  const [watchlistReady, setWatchlistReady] = useState(false)
+  const [legacyMigrationAttempted, setLegacyMigrationAttempted] = useState(false)
 
 async function unlockAdmin(e: React.FormEvent<HTMLFormElement>) {
   e.preventDefault()
@@ -147,18 +164,55 @@ useEffect(() => {
 }, [])
 
 
-function toggleWatchlist(productName: string) {
+function toggleWatchlist(productId: number) {
   setWatchlist((current) =>
-    current.includes(productName)
-      ? current.filter((name) => name !== productName)
-      : [...current, productName]
+    current.includes(productId)
+      ? current.filter((id) => id !== productId)
+      : [...current, productId]
   )
 }
 
+useEffect(() => {
+  if (legacyMigrationAttempted) return
+  if (legacyWatchlist.length === 0) {
+    setWatchlistReady(true)
+    setLegacyMigrationAttempted(true)
+    return
+  }
+
+  let cancelled = false
+  async function migrateLegacyWatchlist() {
+    try {
+      const migrated = await Promise.all(
+        legacyWatchlist.map(async (name) => {
+          try {
+            const matches = await getProducts(name, 10, 0)
+            return matches.find((product) => product.name === name)?.id ?? null
+          } catch {
+            return null
+          }
+        })
+      )
+      if (!cancelled) {
+        setWatchlist((current) => Array.from(new Set([...current, ...migrated.filter((id): id is number => id !== null)])))
+      }
+    } finally {
+      if (!cancelled) {
+        setWatchlistReady(true)
+        setLegacyMigrationAttempted(true)
+      }
+    }
+  }
+
+  void migrateLegacyWatchlist()
+  return () => { cancelled = true }
+}, [legacyMigrationAttempted, legacyWatchlist])
 
 useEffect(() => {
+  if (!watchlistReady) return
   localStorage.setItem('worthly-watchlist', JSON.stringify(watchlist))
-}, [watchlist])
+  localStorage.setItem('worthly-watchlist-legacy', JSON.stringify(legacyWatchlist))
+}, [watchlist, legacyWatchlist, watchlistReady])
 
 useEffect(() => {
   let cancelled = false
@@ -168,10 +222,9 @@ useEffect(() => {
       return
     }
     const results = await Promise.all(
-      watchlist.map(async (name) => {
+      watchlist.map(async (id) => {
         try {
-          const matches = await getProducts(name, 10, 0)
-          return matches.find((product) => product.name === name) ?? null
+          return await getProductById(id)
         } catch {
           return null
         }
@@ -510,8 +563,8 @@ if (selectedProduct) {
     <ProductCard
       key={product.id}
       product={product}
-      saved={watchlist.includes(product.name)}
-      onToggleSaved={() => toggleWatchlist(product.name)}
+      saved={watchlist.includes(product.id)}
+      onToggleSaved={() => toggleWatchlist(product.id)}
       onView={() => setSelectedProduct(product)}
     />
   ))}
@@ -663,8 +716,8 @@ if (selectedProduct) {
           <ProductCard
             key={product.id}
             product={product}
-            saved={watchlist.includes(product.name)}
-            onToggleSaved={() => toggleWatchlist(product.name)}
+            saved={watchlist.includes(product.id)}
+            onToggleSaved={() => toggleWatchlist(product.id)}
             onView={() => setSelectedProduct(product)}
           />
         ))}
