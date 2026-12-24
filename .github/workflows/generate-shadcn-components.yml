@@ -38,14 +38,14 @@ jobs:
 
       - name: Generate official components from shadcn registry
         working-directory: worthly
-        run: npx --yes shadcn@latest add button input card badge checkbox textarea select --overwrite --yes
+        run: npx --yes shadcn@latest add --overwrite --yes button input card badge checkbox textarea select
 
-      - name: Verify Base UI components were generated
+      - name: Verify official Base UI setup
         working-directory: worthly
         run: |
           test -f components.json
           test -f src/components/ui/select.tsx
-          grep -q "@base-ui/react" src/components/ui/checkbox.tsx
+          npm ls @base-ui/react --depth=0
           grep -q '@import "shadcn/tailwind.css"' src/index.css
 
       - name: Build the frontend
