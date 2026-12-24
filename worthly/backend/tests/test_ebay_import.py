@@ -75,17 +75,36 @@ def test_reimport_is_idempotent_and_records_only_changed_prices():
     db.close()
 
 
-def test_different_ebay_listings_can_share_one_product():
+def test_distinct_ebay_listings_are_not_merged_by_title_alone():
     db = make_session()
     first = crud.import_ebay_listing(db, listing())
     second = crud.import_ebay_listing(
         db,
         listing(item_id="v1|67890|0", seller="another-seller", price="879.99"),
     )
-    assert first["product_id"] == second["product_id"]
-    assert db.query(models.Product).count() == 1
+    assert first["product_id"] != second["product_id"]
+    assert db.query(models.Product).count() == 2
     assert db.query(models.RetailerOffer).count() == 2
     assert db.query(models.ProductPrice).count() == 2
+    assert {p.category for p in db.query(models.Product).all()} == {"Uncategorized"}
+    db.close()
+
+
+def test_reimport_does_not_overwrite_canonical_product_title_or_image():
+    db = make_session()
+    first = crud.import_ebay_listing(db, listing())
+    crud.import_ebay_listing(
+        db,
+        listing(
+            title="Seller changed the listing title",
+            image_url="https://i.ebayimg.com/images/updated.jpg",
+        ),
+    )
+    product = db.query(models.Product).filter(
+        models.Product.id == first["product_id"]
+    ).one()
+    assert product.name == "Example Laptop"
+    assert product.image_url == "https://i.ebayimg.com/images/example.jpg"
     db.close()
 
 
