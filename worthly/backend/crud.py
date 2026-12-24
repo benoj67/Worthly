@@ -32,26 +32,21 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
         ).first()
         if product is None:
             raise ValueError("The existing eBay listing is linked to a missing product.")
-        product.name = listing.title
-        if listing.image_url:
+        # The eBay item ID is the only reliable identity currently available.
+        # Keep the canonical product title stable when a seller edits a listing.
+        if not product.image_url and listing.image_url:
             product.image_url = listing.image_url
     else:
-        product = db.query(models.Product).filter(
-            models.Product.name.ilike(listing.title),
-            models.Product.brand.is_(None),
-            models.Product.model_number.is_(None),
-            models.Product.category == "Electronics",
-        ).first()
-        if product is None:
-            product = models.Product(
-                name=listing.title,
-                category="Electronics",
-                image_url=listing.image_url,
-            )
-            db.add(product)
-            db.flush()
-        elif not product.image_url and listing.image_url:
-            product.image_url = listing.image_url
+        # Do not merge products on title alone: marketplace titles are seller-
+        # authored and can describe different models or categories. Until the
+        # listing carries a verified GTIN/MPN, keep each listing distinct.
+        product = models.Product(
+            name=listing.title,
+            category="Uncategorized",
+            image_url=listing.image_url,
+        )
+        db.add(product)
+        db.flush()
 
         offer = models.RetailerOffer(
             product_id=product.id,
