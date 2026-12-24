@@ -616,12 +616,12 @@ if (selectedProduct) {
               <a href="#products" className="mt-6 inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10">Explore price history <ArrowRight size={15}/></a>
             </div>
             <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
-              <div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-2.5 text-primary"><ShieldCheck size={25}/></div><div><p className="text-lg font-bold">Compare retailers</p><p className="text-sm text-muted-foreground">Find the best total price, including shipping.</p></div></div>
+              <div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-2.5 text-primary"><ShieldCheck size={25}/></div><div><p className="text-lg font-bold">Compare retailers</p><p className="text-sm text-muted-foreground">Compare item prices and review delivery costs before checkout.</p></div></div>
               <div className="mt-7 overflow-hidden rounded-xl border border-border">
                 <div className="grid grid-cols-[1.1fr_.9fr] border-b border-border bg-muted/60 px-4 py-3 text-xs font-semibold"><span>What matters</span><span>What Worthly shows</span></div>
-                {['Retailer price','Shipping estimate','Total cost','Availability','Product details'].map((label,index)=><div key={label} className="grid grid-cols-[1.1fr_.9fr] items-center border-b border-border px-4 py-3 text-sm last:border-0"><span className="text-muted-foreground">{label}</span><span className="font-medium">{['Current offer','Delivery cost','Price + shipping','In-stock status','Verified product'][index]}</span></div>)}
+                {['Item price','Shipping','Availability','Product details'].map((label,index)=><div key={label} className="grid grid-cols-[1.1fr_.9fr] items-center border-b border-border px-4 py-3 text-sm last:border-0"><span className="text-muted-foreground">{label}</span><span className="font-medium">{['Compare by currency','Shown when provided; otherwise unknown','In-stock status','Matched catalogue product'][index]}</span></div>)}
               </div>
-              <p className="mt-4 text-xs leading-5 text-muted-foreground">Retailer prices and delivery estimates appear when supported offer data is available. Final costs can vary by delivery location.</p>
+              <p className="mt-4 text-xs leading-5 text-muted-foreground">Worthly currently ranks item prices, not total delivered costs. Shipping may be unavailable or address-dependent; always confirm the final amount at checkout.</p>
               <Button className="mt-5 w-full" onClick={() => document.getElementById('products')?.scrollIntoView({behavior:'smooth'})}>Compare products <ArrowRight size={16}/></Button>
             </div>
           </div>
@@ -683,7 +683,7 @@ if (selectedProduct) {
             <a href="#" className="text-xl font-bold tracking-tight">worthly<span className="text-primary">.</span></a>
             <p className="mt-1 text-xs text-(--muted)">Know the price. Know the value. Buy smarter.</p>
           </div>
-          <p className="text-xs text-(--muted)">© {new Date().getFullYear()} Worthly. Built for smarter shopping in Canada.</p>
+          <p className="max-w-xl text-xs leading-5 text-(--muted)">Worthly may earn a commission from eligible purchases through retailer links. This does not change the item prices shown. © {new Date().getFullYear()} Worthly. Built for smarter shopping in Canada.</p>
         </div>
       </footer>
     </div>
