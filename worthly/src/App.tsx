@@ -254,6 +254,7 @@ const databaseCategories = ['All', ...availableCategories]
     { label: 'Watchlist', href: '#watchlist' },
     { label: 'Price Alerts', href: '#price-alerts' },
     { label: 'Admin', href: '#admin' },
+    { label: 'Admin', href: '#admin' },
   ]
 
 if (selectedProduct) {
@@ -408,7 +409,8 @@ if (selectedProduct) {
     <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#16a36a]">
       Connected to PostgreSQL
     </p>
-    <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+    <section id="admin" className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+  <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Management</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">Worthly admin workspace</h2><p className="mt-1 text-sm text-muted-foreground">Manage the product catalogue, retailer offers, and incoming feeds.</p></div><Badge variant="outline">Private access</Badge></div>
   {!adminToken ? (
     <form onSubmit={unlockAdmin} className="rounded-2xl border border-border bg-card p-6 shadow-sm">
       <h3 className="text-xl font-bold">Administrator access</h3>
