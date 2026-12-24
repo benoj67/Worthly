@@ -1,15 +1,29 @@
-
 import { useEffect, useState } from 'react'
 import {
   getProductPrices,
   type ProductPrice,
 } from './api/prices'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from './components/ui/card'
+import { Badge } from './components/ui/badge'
 
 type Props = {
   productId: number
 }
 
-export default function ProductPriceComparison({ productId }: Props) {
+function formatPrice(amount: number, currency: string) {
+  return new Intl.NumberFormat('en-CA', {
+    style: 'currency',
+    currency,
+  }).format(Number(amount))
+}
+
+function ProductPriceComparison({ productId }: Props) {
   const [prices, setPrices] = useState<ProductPrice[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -21,96 +35,95 @@ export default function ProductPriceComparison({ productId }: Props) {
       try {
         setLoading(true)
         setError('')
-
         const data = await getProductPrices(productId)
-
-        if (!cancelled) {
-          setPrices(data)
-        }
+        if (!cancelled) setPrices(data)
       } catch (err) {
         if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Unable to load prices'
-          )
+          setError(err instanceof Error ? err.message : 'Unable to load retailer prices')
         }
       } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
+        if (!cancelled) setLoading(false)
       }
     }
 
-    loadPrices()
-
+    void loadPrices()
     return () => {
       cancelled = true
     }
   }, [productId])
 
-  if (loading) {
-    return <p className="mt-4 text-sm text-(--muted)">Loading prices...</p>
-  }
-
-  if (error) {
-    return <p className="mt-4 text-sm text-red-500">{error}</p>
-  }
-
-  if (prices.length === 0) {
-    return (
-      <p className="mt-4 text-sm text-(--muted)">
-        No retailer prices available yet.
-      </p>
-    )
+  const lowestByCurrency = new Map<string, number>()
+  for (const item of prices) {
+    const current = lowestByCurrency.get(item.currency)
+    if (current === undefined || item.price < current) {
+      lowestByCurrency.set(item.currency, item.price)
+    }
   }
 
   return (
-    <div className="mt-4 border-t border-(--border) pt-4">
-      <h4 className="mb-3 text-sm font-semibold">
-        Retailer price comparison
-      </h4>
-
-      <div className="space-y-3">
-        {prices.map((item, index) => (
-          <div
-            key={item.id}
-            className="flex items-center justify-between gap-3"
-          >
-            <div>
-              <p className="text-sm font-medium">
-                {item.retailer_name}
-              </p>
-
-              {(index === 0 || prices[index - 1].currency !== item.currency) && (
-                <span className="text-xs font-medium text-[#16a36a]">
-                  Lowest {item.currency} price
-                </span>
-              )}
+    <Card className="h-full border-0 shadow-none ring-0">
+      <CardHeader className="px-0 pt-0">
+        <CardTitle>Compare retailers</CardTitle>
+        <CardDescription>
+          Current in-stock offers for this product, grouped by currency.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3 px-0 pb-0">
+        {loading && <p className="text-sm text-muted-foreground">Loading retailer prices…</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {!loading && !error && prices.length === 0 && (
+          <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+            No retailer prices are available yet. Offers will appear here as Worthly adds verified listings from more stores.
+          </p>
+        )}
+        {!loading && !error && prices.map((item) => {
+          const isLowest = item.price === lowestByCurrency.get(item.currency)
+          return (
+            <div key={item.id} className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold">{item.retailer_name}</p>
+                  {isLowest && <Badge variant="secondary">Lowest {item.currency}</Badge>}
+                  {item.availability && <Badge variant="outline">{item.availability}</Badge>}
+                </div>
+                {item.shipping_information && (
+                  <p className="text-sm text-muted-foreground">{item.shipping_information}</p>
+                )}
+                {item.retail_price !== null && item.retail_price > item.price && (
+                  <p className="text-xs text-muted-foreground">
+                    Regular price: <span className="line-through">{formatPrice(item.retail_price, item.currency)}</span>
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Updated {new Date(item.recorded_at).toLocaleDateString('en-CA')}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-2">
+                <p className="text-lg font-bold tabular-nums">{formatPrice(item.price, item.currency)}</p>
+                {item.product_url ? (
+                  <a
+                    href={item.product_url}
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    View offer ↗
+                  </a>
+                ) : (
+                  <span className="text-xs text-muted-foreground">No retailer link</span>
+                )}
+              </div>
             </div>
-
-            <div className="text-right">
-              <p className="text-sm font-bold">
-                {new Intl.NumberFormat('en-CA', {
-                  style: 'currency',
-                  currency: item.currency,
-                }).format(Number(item.price))}
-              </p>
-
-              {item.product_url && (
-                <a
-                  href={item.product_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-[#16a36a] hover:underline"
-                >
-                  View retailer
-                </a>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+          )
+        })}
+        {!loading && !error && prices.length > 0 && (
+          <p className="pt-1 text-xs text-muted-foreground">
+            Prices are compared within the same currency. Shipping is shown when supplied by the retailer; it is not included in the displayed item price unless explicitly reflected by that retailer.
+          </p>
+        )}
+      </CardContent>
+    </Card>
   )
 }
+
+export default ProductPriceComparison

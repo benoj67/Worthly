@@ -131,9 +131,14 @@ class PriceComparisonResponse(BaseModel):
     product_id: int
     retailer_id: int
     retailer_name: str
+    offer_id: int | None = None
     price: Decimal
+    retail_price: Decimal | None = None
     currency: str
     product_url: str | None
+    shipping_information: str | None = None
+    availability: str | None = None
+    in_stock: bool
     recorded_at: datetime
 
 

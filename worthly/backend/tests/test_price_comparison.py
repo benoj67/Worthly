@@ -154,3 +154,42 @@ def test_price_analytics_uses_only_cad_records(db):
     assert analytics["average_price"] == Decimal("850.00")
     assert analytics["lowest_price"] == Decimal("800.00")
     assert analytics["highest_price"] == Decimal("900.00")
+
+
+
+def test_comparison_returns_offers_from_multiple_retailers_with_shipping(db):
+    product = models.Product(name="USB-C Dock", category="Computers")
+    retailer_a = models.Retailer(name="Retailer A")
+    retailer_b = models.Retailer(name="Retailer B")
+    db.add_all([product, retailer_a, retailer_b])
+    db.flush()
+
+    offer_a = models.RetailerOffer(
+        product_id=product.id,
+        retailer_id=retailer_a.id,
+        external_product_id="a-123",
+        shipping_information="Shipping: $8.99",
+        availability="in-stock",
+        is_active=True,
+    )
+    offer_b = models.RetailerOffer(
+        product_id=product.id,
+        retailer_id=retailer_b.id,
+        external_product_id="b-456",
+        shipping_information="Free shipping",
+        availability="in-stock",
+        is_active=True,
+    )
+    db.add_all([offer_a, offer_b])
+    db.flush()
+
+    now = datetime.now(timezone.utc)
+    add_price(db, product, retailer_a, "129.99", now, offer=offer_a)
+    add_price(db, product, retailer_b, "139.99", now, offer=offer_b)
+    db.commit()
+
+    results = crud.compare_product_prices(db, product.id)
+
+    assert [row[1] for row in results] == ["Retailer A", "Retailer B"]
+    assert [row[3] for row in results] == ["Shipping: $8.99", "Free shipping"]
+    assert [row[4] for row in results] == ["in-stock", "in-stock"]

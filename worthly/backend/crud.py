@@ -316,6 +316,8 @@ def compare_product_prices(db: Session, product_id: int):
             price,
             models.Retailer.name.label("retailer_name"),
             models.RetailerOffer.buy_url.label("buy_url"),
+            models.RetailerOffer.shipping_information.label("shipping_information"),
+            models.RetailerOffer.availability.label("availability"),
         )
         .join(
             models.Retailer,

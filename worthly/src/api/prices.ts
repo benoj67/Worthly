@@ -6,9 +6,14 @@ export type ProductPrice = {
   product_id: number
   retailer_id: number
   retailer_name: string
+  offer_id: number | null
   price: number
+  retail_price: number | null
   currency: string
   product_url: string | null
+  shipping_information: string | null
+  availability: string | null
+  in_stock: boolean
   recorded_at: string
 }
 
