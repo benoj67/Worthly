@@ -632,55 +632,42 @@ if (selectedProduct) {
 
       <PriceAlerts products={[...apiProducts, ...watchlistProducts.filter((saved) => !apiProducts.some((item) => item.id === saved.id))]} />
 
-<section
-  id="watchlist"
-  className="mx-auto max-w-7xl px-5 py-12 lg:px-8"
->
-  <div className="mb-8">
-    <p className="text-sm font-semibold uppercase tracking-widest text-primary">
-      Your saved products
-    </p>
-    <h2 className="mt-2 text-3xl font-semibold tracking-tight">Your watchlist</h2>
-    <p className="mt-2 text-sm text-(--muted)">
-      Keep track of products you are interested in.
-    </p>
-  </div>
-
-  {watchlist.length === 0 ? (
-    <div className="rounded-2xl border border-dashed border-(--border) p-10 text-center">
-      <Bookmark size={32} className="mx-auto text-(--muted)" />
-      <p className="mt-4 font-semibold">Your watchlist is empty</p>
-      <p className="mt-2 text-sm text-(--muted)">
-        Save products to keep them organized here.
-      </p>
+<section id="watchlist" className="border-y border-border bg-muted/25">
+  <div className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Your saved products</p>
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight">Your watchlist</h2>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Keep the products you are considering in one place, then return to compare their latest available offers.</p>
+      </div>
+      <Badge variant="secondary" className="rounded-full px-3 py-1.5">{watchlist.length} {watchlist.length === 1 ? 'saved item' : 'saved items'}</Badge>
     </div>
-  ) : (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {watchlistProducts.map((product) => (
-          <div
-            key={product.name}
-            className="rounded-2xl border border-(--border) bg-(--surface) p-5"
-          >
-            <h3 className="font-semibold">{product.name}</h3>
-            <p className="mt-2 text-sm text-(--muted)">{product.brand || product.category}</p>
 
-            <button
-              onClick={() => setSelectedProduct(product)}
-              className="mt-4 text-sm font-semibold text-primary"
-            >
-              View details →
-            </button>
-
-            <button
-              onClick={() => toggleWatchlist(product.name)}
-              className="ml-5 text-sm text-(--muted) hover:text-red-500"
-            >
-              Remove
-            </button>
-          </div>
+    {watchlist.length === 0 ? (
+      <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Bookmark size={23}/></div>
+        <h3 className="mt-4 text-base font-semibold">Your watchlist is ready when you are</h3>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">Save products from the catalogue using the bookmark icon. They’ll be collected here for quick access.</p>
+        <Button className="mt-5" onClick={() => document.getElementById('products')?.scrollIntoView({behavior:'smooth'})}>Explore products <ArrowRight size={15}/></Button>
+      </div>
+    ) : watchlistProducts.length > 0 ? (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {watchlistProducts.map((product) => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            saved={watchlist.includes(product.name)}
+            onToggleSaved={() => toggleWatchlist(product.name)}
+            onView={() => setSelectedProduct(product)}
+          />
         ))}
-    </div>
-  )}
+      </div>
+    ) : (
+      <div className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
+        Your saved products are being refreshed from the catalogue. If a product is no longer available, it may not appear here.
+      </div>
+    )}
+  </div>
 </section>
 
       <footer className="border-t border-(--border) bg-(--surface)">
