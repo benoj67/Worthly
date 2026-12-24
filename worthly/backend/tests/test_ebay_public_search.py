@@ -1,0 +1,52 @@
+import os
+import sys
+from pathlib import Path
+
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pytest
+
+import ebay_api
+
+
+@pytest.fixture(autouse=True)
+def reset_public_search_state(monkeypatch):
+    ebay_api.clear_token_cache()
+    ebay_api.clear_public_search_cache()
+    monkeypatch.delenv("EBAY_CLIENT_ID", raising=False)
+    monkeypatch.delenv("EBAY_CLIENT_SECRET", raising=False)
+    monkeypatch.delenv("EBAY_EPN_CAMPAIGN_ID", raising=False)
+    yield
+    ebay_api.clear_public_search_cache()
+
+
+def test_public_search_caches_normalized_queries(monkeypatch):
+    calls = []
+
+    def fake_search(query, limit=20, offset=0):
+        calls.append((query, limit, offset))
+        return {"items": [{"title": "Example"}], "total": 1}
+
+    monkeypatch.setattr(ebay_api, "search_items", fake_search)
+    first = ebay_api.search_public_items("  RTX   5070 ", client_key="test-client")
+    second = ebay_api.search_public_items("rtx 5070", client_key="test-client")
+
+    assert first == second
+    assert calls == [("rtx 5070", 20, 0)]
+
+
+def test_public_search_limits_requests_per_client(monkeypatch):
+    monkeypatch.setattr(
+        ebay_api,
+        "search_items",
+        lambda query, limit=20, offset=0: {"items": [], "total": 0},
+    )
+
+    for index in range(ebay_api._PUBLIC_SEARCH_MAX_REQUESTS):
+        ebay_api.search_public_items(f"product {index}", client_key="test-client")
+
+    with pytest.raises(ebay_api.EbayApiError) as error:
+        ebay_api.search_public_items("another product", client_key="test-client")
+
+    assert error.value.status_code == 429
