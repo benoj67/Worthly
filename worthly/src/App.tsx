@@ -443,7 +443,7 @@ if (selectedProduct) {
               <form onSubmit={handleSearch} className="mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-white/15 bg-white p-2 text-slate-900 shadow-xl shadow-slate-950/20 sm:flex-row">
                 <div className="flex min-w-0 flex-1 items-center gap-3 px-3">
                   <Search size={21} className="shrink-0 text-slate-500" />
-                  <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products (e.g. RTX 5070, iPhone 16...)" className="h-12 min-w-0 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0" aria-label="Search Worthly products" />
+                  <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products (e.g. RTX 5070, iPhone 16...)" className="h-12 min-w-0 border-0 bg-transparent px-0 text-center placeholder:text-center shadow-none focus-visible:ring-0" aria-label="Search Worthly products" />
                 </div>
                 <Button type="submit" size="lg" className="h-12 rounded-xl px-8">Search <ArrowRight size={17} /></Button>
               </form>
