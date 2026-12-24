@@ -46,6 +46,13 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
             raise ValueError("The existing eBay listing is linked to a missing product.")
         if matched_by_gtin is not None and matched_by_gtin.id != product.id:
             raise ValueError("The eBay listing GTIN conflicts with its existing product link.")
+        if listing.gtin:
+            existing_product_gtins = db.query(models.ProductIdentifier).filter(
+                models.ProductIdentifier.product_id == product.id,
+                models.ProductIdentifier.identifier_type.in_({"GTIN", "UPC", "EAN"}),
+            ).all()
+            if any(identifier.normalized_value != listing.gtin for identifier in existing_product_gtins):
+                raise ValueError("The eBay listing GTIN conflicts with its existing product identifiers.")
         # Keep the canonical product title stable when a seller edits a listing.
         if not product.image_url and listing.image_url:
             product.image_url = listing.image_url
