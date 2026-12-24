@@ -1,5 +1,7 @@
 
 import { useState } from 'react'
+import { Button } from './components/ui/button'
+import { Input } from './components/ui/input'
 import {
   createProduct,
   type ApiProduct,
@@ -68,7 +70,7 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
       </p>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <input
+        <Input
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -76,7 +78,7 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
           className="rounded-xl border border-(--border) bg-(--background) p-3"
         />
 
-        <input
+        <Input
           value={brand}
           onChange={(e) => setBrand(e.target.value)}
           placeholder="Brand"
@@ -96,7 +98,7 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
           <option>Electronics</option>
         </select>
 
-        <input
+        <Input
           value={modelNumber}
           onChange={(e) => setModelNumber(e.target.value)}
           placeholder="Model number (optional)"
@@ -112,13 +114,13 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
         />
       </div>
 
-      <button
+      <Button
         type="submit"
         disabled={loading}
         className="mt-5 rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
       >
         {loading ? 'Adding product...' : 'Add product'}
-      </button>
+      </Button>
 
       {message && (
         <p className="mt-3 text-sm text-emerald-500">{message}</p>
