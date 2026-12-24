@@ -255,7 +255,6 @@ const databaseCategories = ['All', ...availableCategories]
     { label: 'Watchlist', href: '#watchlist' },
     { label: 'Price Alerts', href: '#price-alerts' },
     { label: 'Admin', href: '#admin' },
-    { label: 'Admin', href: '#admin' },
   ]
 
 if (selectedProduct) {
@@ -336,7 +335,7 @@ if (selectedProduct) {
       <main>
         <section className="relative isolate overflow-hidden border-b border-border bg-[radial-gradient(ellipse_at_top_right,var(--accent),transparent_55%)]">
           <div className="pointer-events-none absolute -left-48 top-10 h-[28rem] w-[28rem] rounded-full bg-primary/10 blur-3xl" />
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:py-20 lg:grid-cols-[1.05fr_.95fr] lg:px-8 lg:py-24">
+          <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:py-16 lg:grid-cols-[1.05fr_.95fr] lg:px-8 lg:py-20">
             <div className="relative">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-background/80 px-3 py-1.5 text-xs font-semibold text-primary shadow-sm">
                 <ShieldCheck size={14} /> Built for smarter shopping in Canada
@@ -395,7 +394,7 @@ if (selectedProduct) {
         </section>
 
         <section className="border-b border-border bg-card">
-          <div className="mx-auto grid max-w-7xl gap-4 px-5 py-5 sm:grid-cols-3 lg:px-8">
+          <div className="mx-auto grid max-w-7xl gap-3 px-5 py-4 sm:grid-cols-3 lg:px-8">
             <div className="flex items-center gap-3 rounded-xl px-3 py-2"><div className="rounded-xl bg-primary/10 p-2.5 text-primary"><TrendingDown size={19}/></div><div><p className="text-sm font-semibold">Compare real offers</p><p className="text-xs text-muted-foreground">See retailers side by side</p></div></div>
             <div className="flex items-center gap-3 rounded-xl px-3 py-2"><div className="rounded-xl bg-primary/10 p-2.5 text-primary"><ShieldCheck size={19}/></div><div><p className="text-sm font-semibold">Understand the price</p><p className="text-xs text-muted-foreground">Use history and deal context</p></div></div>
             <div className="flex items-center gap-3 rounded-xl px-3 py-2"><div className="rounded-xl bg-primary/10 p-2.5 text-primary"><Bookmark size={19}/></div><div><p className="text-sm font-semibold">Keep products close</p><p className="text-xs text-muted-foreground">Save items and set target prices</p></div></div>
@@ -405,7 +404,7 @@ if (selectedProduct) {
         <LiveEbaySearch key={searchRequestId} query={activeSearch} />
 
         
-<section id="products" className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
+<section id="products" className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
   <div className="mb-7">
     <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#16a36a]">
       Connected to PostgreSQL
@@ -456,15 +455,15 @@ if (selectedProduct) {
     }}
      />
 
-    <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+    <section className="py-2">
       <RetailerManager adminToken={adminToken} />
     </section>
 
-    <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+    <section className="py-2">
       <AddProductPrice adminToken={adminToken} />
     </section>
 
-    <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+    <section className="py-2">
       <RakutenFeedImport
         adminToken={adminToken}
         onImported={() => {
@@ -564,7 +563,7 @@ if (selectedProduct) {
   </select>
 </div>
 
-<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
   {sortedApiProducts.map((product) => (
     <ProductCard
       key={product.id}
@@ -588,7 +587,7 @@ if (selectedProduct) {
   </div>
 )}
 </section>
-        <section id="compare" className="border-y border-border bg-[#10213d] px-5 py-20 text-white">
+        <section id="compare" className="border-y border-border bg-[#10213d] px-5 py-16 text-white">
           <div className="mx-auto max-w-7xl lg:px-8">
             <div className="grid items-center gap-10 md:grid-cols-2">
               <div>
@@ -638,7 +637,7 @@ if (selectedProduct) {
           </div>
         </section>
 
-        <section id="explore" className="mx-auto max-w-7xl px-5 py-20 text-center lg:px-8">
+        <section id="explore" className="mx-auto max-w-7xl px-5 py-16 text-center lg:px-8">
           <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-[#16a36a]">The smarter way to shop</p>
           <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Buy with confidence.</h2>
           <p className="mx-auto mt-4 max-w-xl leading-7 text-(--muted)">
@@ -652,7 +651,7 @@ if (selectedProduct) {
 
 <section
   id="watchlist"
-  className="mx-auto max-w-7xl px-5 py-16 lg:px-8"
+  className="mx-auto max-w-7xl px-5 py-12 lg:px-8"
 >
   <div className="mb-8">
     <p className="text-sm font-semibold uppercase tracking-widest text-[#16a36a]">
