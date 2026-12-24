@@ -1,5 +1,5 @@
-
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -28,6 +28,7 @@ class ProductResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+
 class RetailerCreate(BaseModel):
     name: str = Field(min_length=2, max_length=150)
     website: str | None = Field(default=None, max_length=500)
@@ -40,6 +41,7 @@ class RetailerResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+
 class ProductPriceCreate(BaseModel):
     product_id: int
     retailer_id: int
@@ -47,6 +49,45 @@ class ProductPriceCreate(BaseModel):
     currency: str = "CAD"
     product_url: str | None = None
     in_stock: bool = True
+
+
+class EbayListingImport(BaseModel):
+    item_id: str = Field(min_length=1, max_length=255)
+    title: str = Field(min_length=2, max_length=255)
+    price: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    currency: str = Field(min_length=3, max_length=3)
+    item_url: str = Field(min_length=10, max_length=1000)
+    affiliate_url: str | None = Field(default=None, max_length=1500)
+    image_url: str | None = Field(default=None, max_length=1000)
+    condition: str | None = Field(default=None, max_length=100)
+    seller: str | None = Field(default=None, max_length=150)
+    shipping_cost: str | None = Field(default=None, max_length=50)
+
+    @field_validator("currency")
+    @classmethod
+    def normalize_currency(cls, value: str) -> str:
+        value = value.strip().upper()
+        if not value.isalpha():
+            raise ValueError("Currency must be a three-letter code.")
+        return value
+
+    @field_validator("item_url", "affiliate_url")
+    @classmethod
+    def validate_ebay_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        parsed = urlsplit(value)
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme != "https" or host not in {"ebay.ca", "www.ebay.ca", "ebay.com", "www.ebay.com"}:
+            raise ValueError("Listing links must use an official eBay domain over HTTPS.")
+        return value
+
+    @field_validator("image_url")
+    @classmethod
+    def validate_image_url(cls, value: str | None) -> str | None:
+        if value is not None and urlsplit(value).scheme != "https":
+            raise ValueError("Product images must use HTTPS.")
+        return value
 
 
 class ProductPriceResponse(BaseModel):
@@ -63,6 +104,7 @@ class ProductPriceResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+
 class PriceComparisonResponse(BaseModel):
     id: int
     product_id: int
@@ -72,7 +114,6 @@ class PriceComparisonResponse(BaseModel):
     currency: str
     product_url: str | None
     recorded_at: datetime
-
 
 
 class ProductIdentifierCreate(BaseModel):
