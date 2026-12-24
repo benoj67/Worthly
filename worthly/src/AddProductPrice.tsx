@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { Checkbox } from './components/ui/checkbox'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select'
 import {
   getProducts,
   type ApiProduct,
@@ -99,19 +100,18 @@ export default function AddProductPrice({ adminToken }: Props) {
             Product
           </label>
 
-          <select
-            required
-            value={productId}
-            onChange={(e) => setProductId(e.target.value)}
-            className="w-full rounded-xl border border-(--border) bg-(--background) p-3"
-          >
-            <option value="">Select a product</option>
-            {products.map((product) => (
-              <option key={product.id} value={product.id}>
-                {product.name}
-              </option>
-            ))}
-          </select>
+          <Select value={productId || null} onValueChange={(value) => setProductId(value ?? '')} required>
+            <SelectTrigger aria-label="Product" className="w-full rounded-xl border border-(--border) bg-(--background) px-3 py-3">
+              <SelectValue placeholder="Select a product" />
+            </SelectTrigger>
+            <SelectContent>
+              {products.map((product) => (
+                <SelectItem key={product.id} value={String(product.id)}>
+                  {product.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div>
@@ -119,19 +119,18 @@ export default function AddProductPrice({ adminToken }: Props) {
             Retailer
           </label>
 
-          <select
-            required
-            value={retailerId}
-            onChange={(e) => setRetailerId(e.target.value)}
-            className="w-full rounded-xl border border-(--border) bg-(--background) p-3"
-          >
-            <option value="">Select a retailer</option>
-            {retailers.map((retailer) => (
-              <option key={retailer.id} value={retailer.id}>
-                {retailer.name}
-              </option>
-            ))}
-          </select>
+          <Select value={retailerId || null} onValueChange={(value) => setRetailerId(value ?? '')} required>
+            <SelectTrigger aria-label="Retailer" className="w-full rounded-xl border border-(--border) bg-(--background) px-3 py-3">
+              <SelectValue placeholder="Select a retailer" />
+            </SelectTrigger>
+            <SelectContent>
+              {retailers.map((retailer) => (
+                <SelectItem key={retailer.id} value={String(retailer.id)}>
+                  {retailer.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div>
@@ -168,7 +167,7 @@ export default function AddProductPrice({ adminToken }: Props) {
         <label className="flex items-center gap-3 text-sm">
           <Checkbox
             checked={inStock}
-            onChange={(e) => setInStock(e.target.checked)}
+            onCheckedChange={(checked) => setInStock(checked === true)}
           />
           Currently in stock
         </label>

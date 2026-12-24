@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { Textarea } from './components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select'
 import {
   createProduct,
   type ApiProduct,
@@ -86,18 +87,19 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
           className="rounded-xl border border-(--border) bg-(--background) p-3"
         />
 
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="rounded-xl border border-(--border) bg-(--background) p-3"
-        >
-          <option>Computers</option>
-          <option>Laptops</option>
-          <option>Smartphones</option>
-          <option>Tablets</option>
-          <option>Gaming</option>
-          <option>Electronics</option>
-        </select>
+        <Select value={category} onValueChange={(value) => setCategory(value ?? 'Computers')}>
+          <SelectTrigger aria-label="Product category" className="w-full rounded-xl border border-(--border) bg-(--background) px-3 py-3">
+            <SelectValue placeholder="Select a category" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="Computers">Computers</SelectItem>
+            <SelectItem value="Laptops">Laptops</SelectItem>
+            <SelectItem value="Smartphones">Smartphones</SelectItem>
+            <SelectItem value="Tablets">Tablets</SelectItem>
+            <SelectItem value="Gaming">Gaming</SelectItem>
+            <SelectItem value="Electronics">Electronics</SelectItem>
+          </SelectContent>
+        </Select>
 
         <Input
           value={modelNumber}

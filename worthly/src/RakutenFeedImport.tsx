@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { Checkbox } from './components/ui/checkbox'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select'
 import { getRetailers, type ApiRetailer } from './api/retailers'
 
 const API_URL = 'https://worthly-api.onrender.com'
@@ -138,19 +139,18 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <label className="block text-sm font-medium">
           Worthly retailer
-          <select
-            required
-            value={retailerId}
-            onChange={(event) => { setRetailerId(event.target.value); setPreview(null) }}
-            className="mt-2 w-full rounded-xl border border-(--border) bg-(--background) p-3"
-          >
-            <option value="">Select the retailer represented by this feed</option>
-            {retailers.map((retailer) => (
-              <option key={retailer.id} value={retailer.id}>
-                {retailer.name}
-              </option>
-            ))}
-          </select>
+          <Select value={retailerId || null} onValueChange={(value) => { setRetailerId(value ?? ''); setPreview(null) }} required>
+            <SelectTrigger aria-label="Worthly retailer" className="mt-2 w-full rounded-xl border border-(--border) bg-(--background) px-3 py-3">
+              <SelectValue placeholder="Select the retailer represented by this feed" />
+            </SelectTrigger>
+            <SelectContent>
+              {retailers.map((retailer) => (
+                <SelectItem key={retailer.id} value={String(retailer.id)}>
+                  {retailer.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
 
         <label className="block text-sm font-medium">
@@ -188,7 +188,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
         <label className="flex items-start gap-3 text-sm">
           <Checkbox
             checked={isDelta}
-            onChange={(event) => { setIsDelta(event.target.checked); setPreview(null) }}
+            onCheckedChange={(checked) => { setIsDelta(checked === true); setPreview(null) }}
             className="mt-1"
           />
           <span>
