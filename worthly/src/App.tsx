@@ -42,6 +42,7 @@ function App() {
   const [selectedDatabaseCategory, setSelectedDatabaseCategory] = useState('All')
   const [apiSort, setApiSort] = useState('name')
   const [activeSearch, setActiveSearch] = useState('')
+  const [searchRequestId, setSearchRequestId] = useState(0)
   const [apiProducts, setApiProducts] = useState<ApiProduct[]>([])
   const [apiLoading, setApiLoading] = useState(true)
   const [hasMoreProducts, setHasMoreProducts] = useState(false)
@@ -199,6 +200,7 @@ async function runSearch(
 ) {
   const normalizedQuery = query.trim()
   setActiveSearch(normalizedQuery)
+  setSearchRequestId((current) => current + 1)
   setApiLoading(true)
   setApiError('')
 
@@ -211,7 +213,7 @@ async function runSearch(
     setApiSort(sortBy)
     setSearchMessage(
       normalizedQuery
-        ? `Showing catalogue matches for "${normalizedQuery}"`
+        ? `Searching live eBay Canada and Worthly’s catalogue for "${normalizedQuery}"`
         : 'Showing all products.'
     )
   } catch (error) {
@@ -348,7 +350,7 @@ if (selectedProduct) {
             </h1>
 
             <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-              Compare Canadian prices, uncover genuine deals, and find out whether a product is really worth buying.
+              Search live eBay Canada listings alongside Worthly’s catalogue, compare current prices, and find products worth buying.
             </p>
 
             <form onSubmit={handleSearch} className="mx-auto mt-10 flex max-w-3xl flex-col gap-2 rounded-2xl border border-border bg-card p-2 shadow-lg shadow-slate-950/[0.06] ring-4 ring-slate-950/[0.02] sm:flex-row">
@@ -357,7 +359,7 @@ if (selectedProduct) {
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search products, brands, or model numbers..."
+                  placeholder="Search products, brands, model numbers, or UPC / EAN..."
                   className="h-12 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
                 />
               </div>
@@ -414,7 +416,7 @@ if (selectedProduct) {
           </div>
         </section>
 
-        <LiveEbaySearch query={activeSearch} />
+        <LiveEbaySearch key={searchRequestId} query={activeSearch} />
 
         
 <section id="products" className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
@@ -527,7 +529,7 @@ if (selectedProduct) {
 
   {!apiLoading && !apiError && sortedApiProducts.length === 0 && (
     <p className="rounded-xl border border-(--border) p-6 text-sm text-(--muted)">
-      No database products found. Add products through the API documentation.
+      No Worthly catalogue matches yet. Live eBay Canada listings for your search appear above.
     </p>
   )}
 
@@ -642,7 +644,7 @@ if (selectedProduct) {
                       This advertised price is above the example historical average. Waiting may be worthwhile.
                     </p>
                   </div>
-                  <p className="text-xs text-slate-400">Illustrative figures only. No live product data is connected yet.</p>
+                  <p className="text-xs text-slate-400">Illustrative figures only. Live eBay Canada listings are available through search; historical price intelligence will improve as the catalogue grows.</p>
                 </div>
               </div>
             </div>

@@ -359,11 +359,15 @@ def import_ebay_listing(
 def search_public_ebay_items(
     request: Request,
     q: str = Query(min_length=2, max_length=80),
+    limit: int = Query(default=20, ge=1, le=50),
+    offset: int = Query(default=0, ge=0, le=200),
 ):
     """Search eBay Canada for shoppers with bounded, cached upstream usage."""
     client_key = request.client.host if request.client else "unknown"
     try:
-        return ebay_api.search_public_items(q.strip(), client_key=client_key)
+        return ebay_api.search_public_items(
+            q.strip(), client_key=client_key, limit=limit, offset=offset,
+        )
     except ebay_api.EbayApiError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 

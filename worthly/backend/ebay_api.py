@@ -49,11 +49,18 @@ _public_search_cache: dict[str, tuple[float, dict]] = {}
 _public_search_requests: dict[str, deque[float]] = {}
 
 
-def search_public_items(query: str, client_key: str) -> dict:
-    """Search eBay with a short cache and a conservative per-client rate limit."""
+def search_public_items(
+    query: str,
+    client_key: str,
+    limit: int = 20,
+    offset: int = 0,
+) -> dict:
+    """Search eBay with pagination, a short cache, and a conservative rate limit."""
     normalized_query = " ".join(query.casefold().split())
     if len(normalized_query) < 2 or len(normalized_query) > 80:
         raise EbayApiError("Search must be between 2 and 80 characters.", status_code=400)
+    if not 1 <= limit <= 50 or not 0 <= offset <= 200 or offset % limit:
+        raise EbayApiError("Invalid search page. Please refresh and try again.", status_code=400)
 
     compact_query = normalize_identifier(query)
     gtin_query = (
@@ -61,7 +68,8 @@ def search_public_items(query: str, client_key: str) -> dict:
         if compact_query.isdigit() and has_valid_gtin_check_digit(compact_query)
         else None
     )
-    cache_key = f"gtin:{gtin_query}" if gtin_query else f"query:{normalized_query}"
+    search_key = f"gtin:{gtin_query}" if gtin_query else f"query:{normalized_query}"
+    cache_key = f"{search_key}:limit:{limit}:offset:{offset}"
 
     now = time.monotonic()
     with _public_search_lock:
@@ -79,9 +87,9 @@ def search_public_items(query: str, client_key: str) -> dict:
             _public_search_cache.pop(cache_key, None)
 
     if gtin_query:
-        result = search_items("", limit=20, offset=0, gtin=gtin_query)
+        result = search_items("", limit=limit, offset=offset, gtin=gtin_query)
     else:
-        result = search_items(normalized_query, limit=20, offset=0)
+        result = search_items(normalized_query, limit=limit, offset=offset)
     with _public_search_lock:
         _public_search_cache[cache_key] = (time.monotonic(), result)
         if len(_public_search_cache) > 200:

@@ -78,3 +78,37 @@ def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypat
     ebay_api.search_public_items("012345678906", client_key="test-client")
 
     assert calls == [("012345678906", 20, 0)]
+    
+def test_public_search_supports_pagination_and_caches_each_page(monkeypatch):
+    calls = []
+
+    def fake_search(query, limit=20, offset=0, gtin=None):
+        calls.append((query, limit, offset, gtin))
+        return {"items": [{"title": f"Result {offset}"}], "total": 45}
+
+    monkeypatch.setattr(ebay_api, "search_items", fake_search)
+    first_page = ebay_api.search_public_items(
+        "graphics card", client_key="test-client", limit=20, offset=0,
+    )
+    second_page = ebay_api.search_public_items(
+        "graphics card", client_key="test-client", limit=20, offset=20,
+    )
+    second_page_cached = ebay_api.search_public_items(
+        "graphics card", client_key="test-client", limit=20, offset=20,
+    )
+
+    assert first_page["items"][0]["title"] == "Result 0"
+    assert second_page == second_page_cached
+    assert calls == [
+        ("graphics card", 20, 0, None),
+        ("graphics card", 20, 20, None),
+    ]
+
+
+def test_public_search_rejects_invalid_page_boundaries():
+    with pytest.raises(ebay_api.EbayApiError) as error:
+        ebay_api.search_public_items(
+            "graphics card", client_key="test-client", limit=20, offset=10,
+        )
+
+    assert error.value.status_code == 400
