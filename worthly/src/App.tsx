@@ -253,6 +253,7 @@ const databaseCategories = ['All', ...availableCategories]
     { label: 'Compare', href: '#compare' },
     { label: 'Watchlist', href: '#watchlist' },
     { label: 'Price Alerts', href: '#price-alerts' },
+    { label: 'Admin', href: '#admin' },
   ]
 
 if (selectedProduct) {
@@ -409,7 +410,7 @@ if (selectedProduct) {
     </p>
     <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
   {!adminToken ? (
-    <form onSubmit={unlockAdmin} className="rounded-2xl border border-(--border) bg-(--surface) p-6">
+    <form onSubmit={unlockAdmin} className="rounded-2xl border border-border bg-card p-6 shadow-sm">
       <h3 className="text-xl font-bold">Administrator access</h3>
       <p className="mt-1 text-sm text-(--muted)">Catalogue management is restricted. Enter your private admin token to unlock these tools for this browser session.</p>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
@@ -422,7 +423,7 @@ if (selectedProduct) {
           className="min-w-0 flex-1 rounded-xl border border-(--border) bg-(--background) p-3"
           required
         />
-        <button type="submit" disabled={adminChecking} className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50">
+        <Button type="submit" disabled={adminChecking} className="rounded-xl px-5 py-3 font-semibold disabled:opacity-50">
           {adminChecking ? 'Verifying...' : 'Unlock admin tools'}
         </button>
       </div>
