@@ -13,6 +13,7 @@ import AddProductPrice from './AddProductPrice'
 import RakutenFeedImport from './RakutenFeedImport'
 import CatalogueHealth from './CatalogueHealth'
 import EbaySearch from './EbaySearch'
+import LiveEbaySearch from './LiveEbaySearch'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -197,6 +198,7 @@ async function runSearch(
   sortBy = apiSort
 ) {
   const normalizedQuery = query.trim()
+  setActiveSearch(normalizedQuery)
   setApiLoading(true)
   setApiError('')
 
@@ -411,6 +413,8 @@ if (selectedProduct) {
             </div>
           </div>
         </section>
+
+        <LiveEbaySearch query={activeSearch} />
 
         
 <section id="products" className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
