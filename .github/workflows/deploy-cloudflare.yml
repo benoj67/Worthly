@@ -1,0 +1,72 @@
+name: Deploy Worthly to Cloudflare Workers
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-workers
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worthly/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: worthly
+
+      - name: Build Worthly for the domain root
+        run: npm run build
+        working-directory: worthly
+        env:
+          VITE_BASE_PATH: /
+
+      - name: Verify Cloudflare build output
+        run: |
+          test -s dist/index.html
+          test -s dist/favicon.svg
+          ! grep -q '/Worthly/' dist/index.html
+        working-directory: worthly
+
+      - name: Check Cloudflare deployment credentials
+        id: cloudflare-credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare deployment skipped: add CLOUDFLARE_API_TOKEN secret and CLOUDFLARE_ACCOUNT_ID variable."
+          fi
+
+      - name: Deploy to Cloudflare Workers with Wrangler
+        if: steps.cloudflare-credentials.outputs.configured == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: cloudflare/wrangler-action@v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worthly
+          wranglerVersion: "4"
+          command: deploy
