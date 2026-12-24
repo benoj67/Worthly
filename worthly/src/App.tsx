@@ -68,7 +68,7 @@ function App() {
       }
       try {
         const product = await getProductById(id)
-        if (active) openProduct(product)
+        if (active) setSelectedProduct(product)
       } catch {
         if (active) setSelectedProduct(null)
       }
