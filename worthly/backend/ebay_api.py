@@ -54,13 +54,16 @@ def search_public_items(
     client_key: str,
     limit: int = 20,
     offset: int = 0,
+    sort: str = "bestMatch",
 ) -> dict:
-    """Search eBay with pagination, a short cache, and a conservative rate limit."""
+    """Search eBay with pagination, sorting, a short cache, and a conservative rate limit."""
     normalized_query = " ".join(query.casefold().split())
     if len(normalized_query) < 2 or len(normalized_query) > 80:
         raise EbayApiError("Search must be between 2 and 80 characters.", status_code=400)
     if not 1 <= limit <= 50 or not 0 <= offset <= 200 or offset % limit:
         raise EbayApiError("Invalid search page. Please refresh and try again.", status_code=400)
+    if sort not in {"bestMatch", "price", "newlyListed"}:
+        raise EbayApiError("Unsupported sort order.", status_code=400)
 
     compact_query = normalize_identifier(query)
     gtin_query = (
@@ -69,7 +72,7 @@ def search_public_items(
         else None
     )
     search_key = f"gtin:{gtin_query}" if gtin_query else f"query:{normalized_query}"
-    cache_key = f"{search_key}:limit:{limit}:offset:{offset}"
+    cache_key = f"{search_key}:limit:{limit}:offset:{offset}:sort:{sort}"
 
     now = time.monotonic()
     with _public_search_lock:
@@ -87,9 +90,9 @@ def search_public_items(
             _public_search_cache.pop(cache_key, None)
 
     if gtin_query:
-        result = search_items("", limit=limit, offset=offset, gtin=gtin_query)
+        result = search_items("", limit=limit, offset=offset, gtin=gtin_query, sort=sort)
     else:
-        result = search_items(normalized_query, limit=limit, offset=offset)
+        result = search_items(normalized_query, limit=limit, offset=offset, sort=sort)
     with _public_search_lock:
         _public_search_cache[cache_key] = (time.monotonic(), result)
         if len(_public_search_cache) > 200:
@@ -235,13 +238,18 @@ def search_items(
     limit: int = 20,
     offset: int = 0,
     gtin: str | None = None,
+    sort: str = "bestMatch",
 ) -> dict:
     """Search fixed-price listings by keywords or an exact GTIN."""
     token = get_application_token()
     marketplace = os.getenv("EBAY_MARKETPLACE_ID", "EBAY_CA").strip() or "EBAY_CA"
+    if sort not in {"bestMatch", "price", "newlyListed"}:
+        raise EbayApiError("Unsupported sort order.", status_code=400)
     search_params = {"gtin": gtin, "limit": limit, "offset": offset} if gtin else {
         "q": query, "limit": limit, "offset": offset
     }
+    if sort != "bestMatch":
+        search_params["sort"] = sort
     params = urlencode(search_params)
     headers = {
         "Authorization": f"Bearer {token}",
