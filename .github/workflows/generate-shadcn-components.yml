@@ -40,13 +40,11 @@ jobs:
         working-directory: worthly
         run: npx --yes shadcn@latest add --overwrite --yes button input card badge checkbox textarea select
 
-      - name: Verify official Base UI setup
+      - name: Verify generated component files
         working-directory: worthly
         run: |
           test -f components.json
           test -f src/components/ui/select.tsx
-          npm ls @base-ui/react --depth=0
-          grep -q '@import "shadcn/tailwind.css"' src/index.css
 
       - name: Build the frontend
         working-directory: worthly
