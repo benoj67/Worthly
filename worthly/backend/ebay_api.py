@@ -15,6 +15,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, quote
 from urllib.request import Request, urlopen
 
+from identifier_utils import has_valid_gtin_check_digit, normalize_identifier
+
 
 EBAY_API_BASE = "https://api.ebay.com"
 EBAY_TOKEN_URL = f"{EBAY_API_BASE}/identity/v1/oauth2/token"
@@ -53,6 +55,14 @@ def search_public_items(query: str, client_key: str) -> dict:
     if len(normalized_query) < 2 or len(normalized_query) > 80:
         raise EbayApiError("Search must be between 2 and 80 characters.", status_code=400)
 
+    compact_query = normalize_identifier(query)
+    gtin_query = (
+        compact_query
+        if compact_query.isdigit() and has_valid_gtin_check_digit(compact_query)
+        else None
+    )
+    cache_key = f"gtin:{gtin_query}" if gtin_query else f"query:{normalized_query}"
+
     now = time.monotonic()
     with _public_search_lock:
         requests = _public_search_requests.setdefault(client_key, deque())
@@ -62,15 +72,18 @@ def search_public_items(query: str, client_key: str) -> dict:
             raise EbayApiError("Too many searches. Please wait a minute and try again.", status_code=429)
         requests.append(now)
 
-        cached = _public_search_cache.get(normalized_query)
+        cached = _public_search_cache.get(cache_key)
         if cached and now - cached[0] < _PUBLIC_SEARCH_CACHE_TTL_SECONDS:
             return cached[1]
         if cached:
-            _public_search_cache.pop(normalized_query, None)
+            _public_search_cache.pop(cache_key, None)
 
-    result = search_items(normalized_query, limit=20, offset=0)
+    if gtin_query:
+        result = search_items("", limit=20, offset=0, gtin=gtin_query)
+    else:
+        result = search_items(normalized_query, limit=20, offset=0)
     with _public_search_lock:
-        _public_search_cache[normalized_query] = (time.monotonic(), result)
+        _public_search_cache[cache_key] = (time.monotonic(), result)
         if len(_public_search_cache) > 200:
             oldest_key = min(_public_search_cache, key=lambda key: _public_search_cache[key][0])
             _public_search_cache.pop(oldest_key, None)
@@ -209,11 +222,19 @@ def get_item_gtin(item_id: str) -> str | None:
     return gtin.strip() if isinstance(gtin, str) and gtin.strip() else None
 
 
-def search_items(query: str, limit: int = 20, offset: int = 0) -> dict:
-    """Search fixed-price listings on the configured eBay marketplace."""
+def search_items(
+    query: str,
+    limit: int = 20,
+    offset: int = 0,
+    gtin: str | None = None,
+) -> dict:
+    """Search fixed-price listings by keywords or an exact GTIN."""
     token = get_application_token()
     marketplace = os.getenv("EBAY_MARKETPLACE_ID", "EBAY_CA").strip() or "EBAY_CA"
-    params = urlencode({"q": query, "limit": limit, "offset": offset})
+    search_params = {"gtin": gtin, "limit": limit, "offset": offset} if gtin else {
+        "q": query, "limit": limit, "offset": offset
+    }
+    params = urlencode(search_params)
     headers = {
         "Authorization": f"Bearer {token}",
         "X-EBAY-C-MARKETPLACE-ID": marketplace,
