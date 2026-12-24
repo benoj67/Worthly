@@ -35,13 +35,13 @@ function PriceAlerts({ products }: PriceAlertsProps) {
   }
 
   return (
-    <section id="price-alerts" className="mx-auto max-w-7xl px-5 py-16 lg:px-8">
-      <div className="mb-7">
+    <section id="price-alerts" className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
+      <div className="mb-6">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Personal tracking</p>
         <h2 className="mt-2 text-3xl font-semibold tracking-tight">Price alerts</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Set a target price for products in Worthly's catalogue. Your alert preferences are saved in this browser.</p>
       </div>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card className="border-border/80 shadow-sm">
           <CardHeader><CardTitle className="text-base">Create a price target</CardTitle><CardDescription>Choose a product and the price you want to pay.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
