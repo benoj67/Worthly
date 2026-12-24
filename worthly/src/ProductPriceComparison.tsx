@@ -86,16 +86,14 @@ function ProductPriceComparison({ productId }: Props) {
                   {isLowest && <Badge variant="secondary">Lowest item price</Badge>}
                   {item.availability && <Badge variant="outline">{item.availability}</Badge>}
                 </div>
-                {item.shipping_information && (
-                  <p className="text-sm text-muted-foreground">{item.shipping_information}</p>
-                )}
+                <p className="text-sm text-muted-foreground">{item.shipping_information || 'Shipping estimate unavailable — check the retailer checkout for delivery costs.'}</p>
                 {item.retail_price !== null && item.retail_price > item.price && (
                   <p className="text-xs text-muted-foreground">
                     Regular price: <span className="line-through">{formatPrice(item.retail_price, item.currency)}</span>
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  Price checked {new Date(item.recorded_at).toLocaleDateString('en-CA')}
+                  Price recorded {new Date(item.recorded_at).toLocaleDateString('en-CA')}
                 </p>
               </div>
               <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-2">
@@ -118,7 +116,7 @@ function ProductPriceComparison({ productId }: Props) {
         })}
         {!loading && !error && prices.length > 0 && (
           <p className="pt-1 text-xs text-muted-foreground">
-            Lowest-price labels compare item prices only, within the same currency. Shipping and other checkout fees are not included in the ranking; review the retailer's checkout total before buying. Price and availability may change.
+            Lowest-price labels compare item prices only, within the same currency. Shipping and other checkout fees are not included in the ranking; check the retailer's checkout total before buying. The recorded date reflects when Worthly stored this price, not necessarily a live retailer verification. Price and availability may change.
           </p>
         )}
       </CardContent>
