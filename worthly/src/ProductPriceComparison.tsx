@@ -83,7 +83,7 @@ function ProductPriceComparison({ productId }: Props) {
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-semibold">{item.retailer_name}</p>
-                  {isLowest && <Badge variant="secondary">Lowest {item.currency}</Badge>}
+                  {isLowest && <Badge variant="secondary">Lowest item price</Badge>}
                   {item.availability && <Badge variant="outline">{item.availability}</Badge>}
                 </div>
                 {item.shipping_information && (
@@ -95,11 +95,11 @@ function ProductPriceComparison({ productId }: Props) {
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  Updated {new Date(item.recorded_at).toLocaleDateString('en-CA')}
+                  Price checked {new Date(item.recorded_at).toLocaleDateString('en-CA')}
                 </p>
               </div>
               <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-2">
-                <p className="text-lg font-bold tabular-nums">{formatPrice(item.price, item.currency)}</p>
+                <div className="text-right"><p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Item price</p><p className="mt-0.5 text-lg font-bold tabular-nums">{formatPrice(item.price, item.currency)}</p></div>
                 {item.product_url ? (
                   <a
                     href={item.product_url}
@@ -118,7 +118,7 @@ function ProductPriceComparison({ productId }: Props) {
         })}
         {!loading && !error && prices.length > 0 && (
           <p className="pt-1 text-xs text-muted-foreground">
-            Prices are compared within the same currency. Shipping is shown when supplied by the retailer; it is not included in the displayed item price unless explicitly reflected by that retailer.
+            Lowest-price labels compare item prices only, within the same currency. Shipping and other checkout fees are not included in the ranking; review the retailer's checkout total before buying. Price and availability may change.
           </p>
         )}
       </CardContent>
