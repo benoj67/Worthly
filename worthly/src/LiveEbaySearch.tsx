@@ -156,10 +156,12 @@ export default function LiveEbaySearch({ query }: Props) {
                         : 'Price unavailable'}
                     </p>
                     </div>
-                    {item.shipping_cost !== null && item.shipping_cost !== undefined && item.currency && (
+                    {item.shipping_cost !== null && item.shipping_cost !== undefined && item.currency ? (
                       <p className="mt-1 text-xs text-muted-foreground">
                         eBay shipping estimate: {new Intl.NumberFormat('en-CA', { style: 'currency', currency: item.currency }).format(Number(item.shipping_cost))}
                       </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-muted-foreground">Shipping estimate unavailable — check eBay checkout.</p>
                     )}
                     <p className="mt-1 text-xs text-muted-foreground">
                       {[item.condition, item.seller ? `Seller: ${item.seller}` : null, item.item_location].filter(Boolean).join(' · ')}
