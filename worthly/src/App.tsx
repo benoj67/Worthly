@@ -18,7 +18,6 @@ import LiveEbaySearch from './LiveEbaySearch'
 import {
   ArrowRight,
   ArrowUpRight,
-  Bell,
   Check,
   Menu,
   Moon,
