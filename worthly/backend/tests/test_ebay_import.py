@@ -1,6 +1,7 @@
 import os
 import sys
 from pathlib import Path
+from decimal import Decimal
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -52,7 +53,7 @@ def test_import_creates_product_offer_and_price():
     assert retailer.name == "eBay Canada"
     assert offer.external_product_id == "v1|12345|0"
     assert offer.buy_url.startswith("https://www.ebay.ca/")
-    assert price.price == 899.99
+    assert price.price == Decimal("899.99")
     assert price.currency == "CAD"
     assert price.offer_id == offer.id
     db.close()
