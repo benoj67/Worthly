@@ -64,7 +64,7 @@ function App() {
       return []
     }
   })
-  const [legacyWatchlist, setLegacyWatchlist] = useState<string[]>(() => {
+  const [legacyWatchlist] = useState<string[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('worthly-watchlist') || '[]') as unknown
       const oldNames = Array.isArray(saved) ? saved.filter((item): item is string => typeof item === 'string') : []
