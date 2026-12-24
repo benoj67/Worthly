@@ -330,6 +330,19 @@ def search_ebay_items(
     except ebay_api.EbayApiError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
+@app.get("/api/ebay/search")
+def search_public_ebay_items(
+    request: Request,
+    q: str = Query(min_length=2, max_length=80),
+):
+    """Search eBay Canada for shoppers with bounded, cached upstream usage."""
+    client_key = request.client.host if request.client else "unknown"
+    try:
+        return ebay_api.search_public_items(q.strip(), client_key=client_key)
+    except ebay_api.EbayApiError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
 
 MAX_RAKUTEN_FEED_BYTES = 25 * 1024 * 1024
 
