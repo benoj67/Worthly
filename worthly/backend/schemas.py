@@ -142,6 +142,18 @@ class PriceComparisonResponse(BaseModel):
     recorded_at: datetime
 
 
+class AffiliateClickCreate(BaseModel):
+    product_id: int | None = Field(default=None, ge=1)
+    retailer: str = Field(min_length=2, max_length=100)
+    placement: Literal["product_comparison", "ebay_search"]
+    campaign: str | None = Field(default=None, max_length=100)
+
+    @field_validator("retailer", "campaign")
+    @classmethod
+    def trim_optional_text(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else None
+
+
 class ProductIdentifierCreate(BaseModel):
     identifier_type: Literal["GTIN", "UPC", "EAN", "MPN", "ASIN", "ISBN"]
     identifier_value: str = Field(min_length=1, max_length=128)
