@@ -168,7 +168,7 @@ export default function AddProductPrice({ adminToken }: Props) {
         <label className="flex items-center gap-3 text-sm">
           <Checkbox
             checked={inStock}
-            onChange={(e) => setInStock(e.target.checked)}
+            onCheckedChange={(checked) => setInStock(checked === true)}
           />
           Currently in stock
         </label>
