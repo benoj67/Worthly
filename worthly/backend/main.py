@@ -81,6 +81,15 @@ def verify_admin(_: bool = Depends(require_admin)):
     return {"authorized": True}
 
 
+@app.get("/api/admin/affiliate-clicks/summary")
+def read_affiliate_click_summary(
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    """Return aggregate affiliate click metrics for the private admin workspace."""
+    return crud.get_affiliate_click_summary(db)
+
+
 @app.post("/api/affiliate-clicks", status_code=202)
 def create_affiliate_click(
     click: schemas.AffiliateClickCreate,

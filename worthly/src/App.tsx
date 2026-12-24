@@ -13,6 +13,7 @@ import RetailerManager from './RetailerManager'
 import AddProductPrice from './AddProductPrice'
 import RakutenFeedImport from './RakutenFeedImport'
 import CatalogueHealth from './CatalogueHealth'
+import AffiliateClickAnalytics from './AffiliateClickAnalytics'
 import EbaySearch from './EbaySearch'
 import LiveEbaySearch from './LiveEbaySearch'
 import {
@@ -650,6 +651,7 @@ if (selectedProduct) {
         <button onClick={() => setAdminToken('')} className="text-sm font-semibold text-(--muted) hover:text-red-500">Lock admin tools</button>
       </div>
   <CatalogueHealth adminToken={adminToken} refreshKey={healthRefreshKey} />
+  <AffiliateClickAnalytics adminToken={adminToken} refreshKey={healthRefreshKey} />
   <EbaySearch
     adminToken={adminToken}
     onImported={() => {

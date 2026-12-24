@@ -8,6 +8,75 @@ import schemas
 from identifier_utils import normalize_identifier
 
 
+def get_affiliate_click_summary(db: Session):
+    """Aggregate outbound click activity without exposing visitor-level data."""
+    now = datetime.now(timezone.utc)
+    since_7_days = now - timedelta(days=7)
+    since_30_days = now - timedelta(days=30)
+
+    clicks_7_days = db.query(func.count(models.AffiliateClick.id)).filter(
+        models.AffiliateClick.created_at >= since_7_days
+    ).scalar() or 0
+    clicks_30_days = db.query(func.count(models.AffiliateClick.id)).filter(
+        models.AffiliateClick.created_at >= since_30_days
+    ).scalar() or 0
+
+    retailer_rows = db.query(
+        models.AffiliateClick.retailer,
+        func.count(models.AffiliateClick.id),
+    ).filter(
+        models.AffiliateClick.created_at >= since_30_days
+    ).group_by(
+        models.AffiliateClick.retailer
+    ).order_by(
+        func.count(models.AffiliateClick.id).desc()
+    ).limit(10).all()
+
+    placement_rows = db.query(
+        models.AffiliateClick.placement,
+        func.count(models.AffiliateClick.id),
+    ).filter(
+        models.AffiliateClick.created_at >= since_30_days
+    ).group_by(
+        models.AffiliateClick.placement
+    ).order_by(
+        func.count(models.AffiliateClick.id).desc()
+    ).all()
+
+    product_rows = db.query(
+        models.Product.id,
+        models.Product.name,
+        func.count(models.AffiliateClick.id),
+    ).join(
+        models.AffiliateClick,
+        models.AffiliateClick.product_id == models.Product.id,
+    ).filter(
+        models.AffiliateClick.created_at >= since_30_days
+    ).group_by(
+        models.Product.id,
+        models.Product.name,
+    ).order_by(
+        func.count(models.AffiliateClick.id).desc()
+    ).limit(10).all()
+
+    return {
+        "last_7_days": clicks_7_days,
+        "last_30_days": clicks_30_days,
+        "by_retailer_30_days": [
+            {"retailer": retailer, "clicks": count}
+            for retailer, count in retailer_rows
+        ],
+        "by_placement_30_days": [
+            {"placement": placement, "clicks": count}
+            for placement, count in placement_rows
+        ],
+        "top_products_30_days": [
+            {"product_id": product_id, "product_name": name, "clicks": count}
+            for product_id, name, count in product_rows
+        ],
+    }
+
+
 def record_affiliate_click(db: Session, click: schemas.AffiliateClickCreate):
     if click.product_id is not None and get_product(db, click.product_id) is None:
         return None
