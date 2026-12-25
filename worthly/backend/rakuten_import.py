@@ -6,13 +6,17 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 import models
-from identifier_utils import normalize_identifier
+from identifier_utils import has_valid_gtin_check_digit, normalize_identifier
 from rakuten_feed import ParsedCatalog, RakutenProduct
 
 
 def _find_product(db: Session, item: RakutenProduct) -> models.Product | None:
     if item.upc:
         normalized = normalize_identifier(item.upc)
+        # Retailer feeds are external data. Never use an unchecked UPC/EAN as
+        # a global product key: a typo could silently join unrelated products.
+        if not normalized.isdigit() or not has_valid_gtin_check_digit(normalized):
+            normalized = None
         identifiers = db.query(models.ProductIdentifier).filter(
             models.ProductIdentifier.identifier_type.in_(("UPC", "EAN", "GTIN")),
             models.ProductIdentifier.normalized_value == normalized,
@@ -53,6 +57,10 @@ def _save_identifier(
     if not value:
         return
     normalized = normalize_identifier(value)
+    if kind in {"GTIN", "UPC", "EAN"} and (
+        not normalized.isdigit() or not has_valid_gtin_check_digit(normalized)
+    ):
+        return
     existing = db.query(models.ProductIdentifier).filter(
         models.ProductIdentifier.identifier_type == kind,
         models.ProductIdentifier.normalized_value == normalized,
@@ -206,7 +214,11 @@ def import_rakuten_catalog(
             if item.upc:
                 digits = normalize_identifier(item.upc)
                 identifier_kind = {8: "GTIN", 12: "UPC", 13: "EAN", 14: "GTIN"}.get(len(digits))
-                if identifier_kind and digits.isdigit():
+                if (
+                    identifier_kind
+                    and digits.isdigit()
+                    and has_valid_gtin_check_digit(digits)
+                ):
                     _save_identifier(db, product, identifier_kind, item.upc, "rakuten")
             if item.manufacturer_part_number:
                 _save_identifier(db, product, "MPN", item.manufacturer_part_number, "rakuten")
