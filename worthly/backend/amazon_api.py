@@ -179,7 +179,7 @@ def _normalise_item(item: dict, partner_tag: str) -> dict | None:
         "condition": condition if isinstance(condition, str) else "New",
         "seller": seller if isinstance(seller, str) else None,
         "availability": availability if isinstance(availability, str) else None,
-        "in_stock": availability != "OUT_OF_STOCK",
+        "in_stock": availability == "IN_STOCK",
         "shipping_cost": None,
         "item_location": "CA",
     }
