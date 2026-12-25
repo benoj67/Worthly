@@ -542,7 +542,7 @@ if (selectedProduct) {
         <LiveEbaySearch key={searchRequestId} query={activeSearch} />
 
         
-<section id="products" className="scroll-mt-24 mx-auto max-w-7xl px-5 py-12 lg:px-8">
+<section id="products" aria-busy={apiLoading} className="scroll-mt-24 mx-auto max-w-7xl px-5 py-12 lg:px-8">
   <div className="mb-6">
     <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
       Worthly catalogue
@@ -571,13 +571,25 @@ if (selectedProduct) {
     </p>
 
   {apiLoading && (
-    <p className="text-sm text-(--muted)">
-      Loading products...
-    </p>
+    <div role="status" className="mb-5" aria-label="Loading catalogue products">
+      <p className="mb-3 text-sm text-muted-foreground">Updating catalogue…</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-hidden="true">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="overflow-hidden rounded-2xl border border-border/80 bg-card">
+            <div className="h-44 animate-pulse bg-muted/60" />
+            <div className="space-y-3 p-4">
+              <div className="h-4 w-4/5 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-2/5 animate-pulse rounded bg-muted" />
+              <div className="h-9 w-28 animate-pulse rounded-lg bg-muted" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   )}
 
   {apiError && (
-    <p className="text-sm text-red-500">
+    <p role="alert" className="mb-5 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
       {apiError}
     </p>
   )}
