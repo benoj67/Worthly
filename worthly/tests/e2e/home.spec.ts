@@ -350,3 +350,83 @@ test.describe("Worthly storefront", () => {
     await expect(page.getByText("Showing 2 of 2 offers")).toBeVisible();
   });
 });
+ 
+test.describe("Worthly visual and theme quality", () => {
+  test("captures stable desktop and mobile layouts in both themes", async ({
+    page,
+  }, testInfo) => {
+    const viewports = [
+      { name: "desktop", width: 1440, height: 1000 },
+      { name: "mobile", width: 390, height: 844 },
+    ];
+
+    for (const viewport of viewports) {
+      await page.setViewportSize({
+        width: viewport.width,
+        height: viewport.height,
+      });
+
+      for (const theme of ["light", "dark"] as const) {
+        await page.goto("/");
+        await page.evaluate((selectedTheme) => {
+          localStorage.setItem("worthly-theme", selectedTheme);
+          document.documentElement.classList.toggle(
+            "dark",
+            selectedTheme === "dark",
+          );
+        }, theme);
+        await page.reload();
+
+        await expect(
+          page.getByRole("heading", {
+            name: /know the price\. know the value\. buy smarter\./i,
+          }),
+        ).toBeVisible();
+
+        const screenshot = await page.screenshot({
+          fullPage: true,
+          animations: "disabled",
+          caret: "hide",
+        });
+        expect(screenshot.subarray(0, 8)).toEqual(
+          Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+        );
+        expect(screenshot.byteLength).toBeGreaterThan(20_000);
+        await testInfo.attach(`layout-${viewport.name}-${theme}`, {
+          body: screenshot,
+          contentType: "image/png",
+        });
+      }
+    }
+  });
+
+  test("keeps the top navigation and hero readable in light and dark mode", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    for (const theme of ["light", "dark"] as const) {
+      await page.goto("/");
+      await page.evaluate((selectedTheme) => {
+        localStorage.setItem("worthly-theme", selectedTheme);
+        document.documentElement.classList.toggle(
+          "dark",
+          selectedTheme === "dark",
+        );
+      }, theme);
+      await page.reload();
+
+      const hero = page.getByRole("heading", {
+        name: /know the price\. know the value\. buy smarter\./i,
+      });
+      await expect(hero).toBeVisible();
+      await expect(hero).toHaveCSS(
+        "color",
+        theme === "dark" ? "rgb(255, 255, 255)" : "rgb(15, 23, 42)",
+      );
+      await expect(
+        page.getByRole("textbox", { name: "Search Worthly products" }),
+      ).toBeVisible();
+    }
+  });
+});
