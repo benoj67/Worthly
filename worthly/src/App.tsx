@@ -451,7 +451,7 @@ if (selectedProduct) {
 
   return (
     <div className="min-h-screen bg-(--background) text-(--foreground) transition-colors duration-200">
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#101c2c]/95 text-white backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-border bg-white/95 text-foreground shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-[#101c2c]/95 dark:text-white">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-5 lg:px-8">
           <a href="#" className="flex items-center gap-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-lg font-bold text-[#06251b] shadow-sm">
@@ -462,7 +462,7 @@ if (selectedProduct) {
 
           <nav aria-label="Primary navigation" className="hidden items-center gap-7 md:flex">
             {navigation.map((item) => (
-              <a key={item.label} href={item.href} className="text-sm font-medium text-slate-300 transition-colors hover:text-white">
+              <a key={item.label} href={item.href} className="text-sm font-medium text-slate-600 transition-colors hover:text-primary dark:text-slate-300 dark:hover:text-white">
                 {item.label}
               </a>
             ))}
@@ -484,7 +484,7 @@ if (selectedProduct) {
           <div className="flex items-center gap-2 md:hidden">
             <button
               onClick={toggleTheme}
-              className="rounded-lg border border-(--border) p-2 transition hover:bg-white/10"
+              className="rounded-lg border border-(--border) p-2 transition hover:bg-muted"
               aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
               aria-pressed={darkMode}
               title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
@@ -505,13 +505,13 @@ if (selectedProduct) {
         </div>
 
         {mobileMenuOpen && (
-          <nav id="mobile-primary-navigation" aria-label="Mobile navigation" className="border-t border-white/10 bg-[#101c2c] px-5 py-4 text-white md:hidden">
+          <nav id="mobile-primary-navigation" aria-label="Mobile navigation" className="border-t border-border bg-white px-5 py-4 text-foreground md:hidden dark:border-white/10 dark:bg-[#101c2c] dark:text-white">
             {navigation.map((item) => (
               <a
                 key={item.label}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block py-3 text-sm font-medium text-slate-300 hover:text-white"
+                className="block py-3 text-sm font-medium text-slate-600 hover:text-primary dark:text-slate-300 dark:hover:text-white"
               >
                 {item.label}
               </a>
@@ -521,24 +521,24 @@ if (selectedProduct) {
       </header>
 
       <main>
-        <section className="relative isolate overflow-hidden border-b border-border bg-[linear-gradient(115deg,#101c2c_0%,#142b3d_58%,#0d3b31_100%)] text-white">
-          <div className="pointer-events-none absolute -right-24 -top-36 h-[34rem] w-[34rem] rounded-full bg-emerald-300/25 blur-3xl" />
-          <div className="pointer-events-none absolute right-[28%] top-20 h-64 w-64 rounded-full bg-sky-200/30 blur-3xl dark:bg-emerald-500/10" />
+        <section className="relative isolate overflow-hidden border-b border-border bg-[linear-gradient(115deg,#f8fafc_0%,#eff6f5_58%,#ecfdf5_100%)] text-foreground dark:bg-[linear-gradient(115deg,#101c2c_0%,#142b3d_58%,#0d3b31_100%)] dark:text-white">
+          <div className="pointer-events-none absolute -right-24 -top-36 h-[34rem] w-[34rem] rounded-full bg-emerald-300/35 blur-3xl dark:bg-emerald-300/25" />
+          <div className="pointer-events-none absolute right-[28%] top-20 h-64 w-64 rounded-full bg-sky-200/45 blur-3xl dark:bg-emerald-500/10" />
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:py-16 lg:grid-cols-[1fr_1fr] lg:px-8 lg:py-20">
             <div className="relative z-10">
-              <Badge variant="outline" className="mb-6 gap-2 rounded-full border-primary/20 border-white/20 bg-white/10 px-3 py-1.5 text-emerald-300">
+              <Badge variant="outline" className="mb-6 gap-2 rounded-full border-emerald-700/20 bg-emerald-50 px-3 py-1.5 text-emerald-800 dark:border-white/20 dark:bg-white/10 dark:text-emerald-300">
                 <ShieldCheck size={14} /> Built for Canada · Compare Canadian retailers
               </Badge>
               <h1 className="max-w-2xl text-4xl font-bold leading-[1.04] tracking-[-0.055em] sm:text-6xl lg:text-[4.45rem]">
                 Know the price.<br />Know the value.<br /><span className="text-primary">Buy smarter.</span>
               </h1>
-              <p className="mt-5 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">
+              <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg dark:text-slate-300">
                 Compare prices across Canadian retailers, track deals, and find the best value — all in one place.
               </p>
-              <form onSubmit={handleSearch} className="group mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-emerald-300/30 bg-[#0b1c2e] p-2 text-white shadow-xl shadow-slate-950/30 ring-1 ring-white/5 transition-all duration-200 focus-within:border-emerald-300/70 focus-within:ring-4 focus-within:ring-emerald-400/15 sm:flex-row">
+              <form onSubmit={handleSearch} className="group mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-emerald-700/20 bg-white p-2 text-slate-900 shadow-xl shadow-slate-900/10 ring-1 ring-emerald-900/5 transition-all duration-200 focus-within:border-emerald-500/70 focus-within:ring-4 focus-within:ring-emerald-400/15 sm:flex-row dark:border-emerald-300/30 dark:bg-[#0b1c2e] dark:text-white dark:shadow-slate-950/30 dark:ring-white/5 dark:focus-within:border-emerald-300/70">
                 <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3">
-                  <Search size={21} className="shrink-0 text-emerald-300" />
-                  <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products (e.g. RTX 5070, iPhone 16...)" className="h-12 min-w-0 border-0 bg-transparent px-0 text-center text-base font-medium text-white placeholder:text-center placeholder:text-slate-400 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0" aria-label="Search Worthly products" />
+                  <Search size={21} className="shrink-0 text-emerald-700 dark:text-emerald-300" />
+                  <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products (e.g. RTX 5070, iPhone 16...)" className="h-12 min-w-0 border-0 bg-transparent px-0 text-center text-base font-medium text-slate-900 placeholder:text-center placeholder:text-slate-500 dark:text-white dark:placeholder:text-slate-400 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0" aria-label="Search Worthly products" />
                   {search && (
                     <button
                       type="button"
@@ -546,7 +546,7 @@ if (selectedProduct) {
                         setSearch('')
                         void runSearch('')
                       }}
-                      className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                      className="shrink-0 rounded-lg p-2 text-slate-500 transition hover:bg-muted hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white dark:focus-visible:outline-emerald-300"
                       aria-label="Clear search and show all products"
                     >
                       <X size={16} />
@@ -555,11 +555,11 @@ if (selectedProduct) {
                 </div>
                 <Button type="submit" size="lg" className="h-12 rounded-xl bg-emerald-400 px-8 font-semibold text-[#06251b] shadow-md shadow-emerald-950/20 transition hover:bg-emerald-300 hover:text-[#06251b]">Search <ArrowRight size={17} /></Button>
               </form>
-              {searchMessage && <p className="mt-3 text-sm text-slate-300" role="status">{searchMessage}</p>}
-              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-slate-300">
-                <span className="mr-1 font-semibold text-slate-200">Popular:</span>
+              {searchMessage && <p className="mt-3 text-sm text-slate-600 dark:text-slate-300" role="status">{searchMessage}</p>}
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                <span className="mr-1 font-semibold text-slate-800 dark:text-slate-200">Popular:</span>
                 {['RTX 5070', 'iPhone 16', 'PS5', 'Wireless headphones'].map((term) => (
-                  <button key={term} onClick={() => { setSearch(term); void runSearch(term) }} className="rounded-full border border-emerald-200/20 bg-[#0b1c2e]/65 px-3 py-1.5 font-medium text-slate-200 transition hover:border-emerald-300/70 hover:bg-emerald-400/15 hover:text-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">{term}</button>
+                  <button key={term} onClick={() => { setSearch(term); void runSearch(term) }} className="rounded-full border border-emerald-800/15 bg-white/80 px-3 py-1.5 font-medium text-slate-700 shadow-sm transition hover:border-emerald-500/50 hover:bg-emerald-50 hover:text-emerald-800 dark:border-emerald-200/20 dark:bg-[#0b1c2e]/65 dark:text-slate-200 dark:hover:border-emerald-300/70 dark:hover:bg-emerald-400/15 dark:hover:text-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">{term}</button>
                 ))}
               </div>
             </div>
@@ -582,9 +582,9 @@ if (selectedProduct) {
                     <div><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Search size={30}/></div><p className="mt-4 text-lg font-semibold">Find your next great deal</p><p className="mt-2 max-w-xs text-sm text-muted-foreground">Search live offers across connected Canadian retailers and Worthly’s growing catalogue.</p></div>
                   </div>
                 )}
-                <div className="col-span-2 flex items-center gap-3 rounded-2xl bg-[#0b1c2e] p-4 text-white shadow-xl">
+                <div className="col-span-2 flex items-center gap-3 rounded-2xl border border-emerald-900/10 bg-white/90 p-4 text-slate-900 shadow-xl shadow-slate-900/10 dark:border-0 dark:bg-[#0b1c2e] dark:text-white dark:shadow-xl">
                   <div className="rounded-xl bg-emerald-400/15 p-2.5 text-emerald-300"><ShieldCheck size={22}/></div>
-                  <div><p className="text-sm font-semibold">Shop with confidence</p><p className="mt-0.5 text-xs text-slate-300">Know the price. Know the value. Buy smarter.</p></div>
+                  <div><p className="text-sm font-semibold">Shop with confidence</p><p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">Know the price. Know the value. Buy smarter.</p></div>
                   <span className="ml-auto text-2xl">🇨🇦</span>
                 </div>
               </div>
