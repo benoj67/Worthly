@@ -398,12 +398,20 @@ def search_public_ebay_items(
     limit: int = Query(default=20, ge=1, le=50),
     offset: int = Query(default=0, ge=0, le=200),
     sort: str = Query(default="bestMatch", pattern="^(bestMatch|price|newlyListed)$"),
+    condition: str | None = Query(default=None, pattern="^(NEW|USED)$"),
+    buying_option: str | None = Query(default=None, pattern="^(FIXED_PRICE|AUCTION)$"),
+    item_location: str | None = Query(default=None, pattern="^CA$"),
+    min_price: str | None = Query(default=None, max_length=12),
+    max_price: str | None = Query(default=None, max_length=12),
+    free_shipping: bool = False,
 ):
     """Search eBay Canada for shoppers with bounded, cached upstream usage."""
     client_key = request.client.host if request.client else "unknown"
     try:
         return ebay_api.search_public_items(
             q.strip(), client_key=client_key, limit=limit, offset=offset, sort=sort,
+            condition=condition, buying_option=buying_option, item_location=item_location,
+            min_price=min_price, max_price=max_price, free_shipping=free_shipping,
         )
     except ebay_api.EbayApiError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
