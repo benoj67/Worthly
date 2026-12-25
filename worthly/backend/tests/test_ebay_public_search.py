@@ -24,7 +24,7 @@ def reset_public_search_state(monkeypatch):
 def test_public_search_caches_normalized_queries(monkeypatch):
     calls = []
 
-    def fake_search(query, limit=20, offset=0, sort="bestMatch"):
+    def fake_search(query, limit=20, offset=0, sort="bestMatch", filters=None):
         calls.append((query, limit, offset, sort))
         return {"items": [{"title": "Example"}], "total": 1}
 
@@ -40,7 +40,7 @@ def test_public_search_limits_requests_per_client(monkeypatch):
     monkeypatch.setattr(
         ebay_api,
         "search_items",
-        lambda query, limit=20, offset=0, sort="bestMatch": {"items": [], "total": 0},
+        lambda query, limit=20, offset=0, sort="bestMatch", filters=None: {"items": [], "total": 0},
     )
 
     for index in range(ebay_api._PUBLIC_SEARCH_MAX_REQUESTS):
@@ -56,7 +56,7 @@ def test_public_search_limits_requests_per_client(monkeypatch):
 def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypatch):
     calls = []
 
-    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch"):
+    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch", filters=None):
         calls.append((query, limit, offset, gtin, sort))
         return {"items": [], "total": 0}
 
@@ -70,7 +70,7 @@ def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypa
 def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypatch):
     calls = []
 
-    def fake_search(query, limit=20, offset=0, sort="bestMatch"):
+    def fake_search(query, limit=20, offset=0, sort="bestMatch", filters=None):
         calls.append((query, limit, offset, sort))
         return {"items": [], "total": 0}
 
@@ -82,7 +82,7 @@ def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypat
 def test_public_search_supports_pagination_and_caches_each_page(monkeypatch):
     calls = []
 
-    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch"):
+    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch", filters=None):
         calls.append((query, limit, offset, gtin, sort))
         return {"items": [{"title": f"Result {offset}"}], "total": 45}
 
@@ -116,7 +116,7 @@ def test_public_search_rejects_invalid_page_boundaries():
 def test_public_search_keeps_sort_orders_in_separate_cache_entries(monkeypatch):
     calls = []
 
-    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch"):
+    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch", filters=None):
         calls.append(sort)
         return {"items": [], "total": 0, "sort": sort}
 
