@@ -435,12 +435,10 @@ def search_catalogue_marketplace_offers(
     db: Session = Depends(get_db),
 ):
     """Search the latest in-stock offers imported from connected retailer catalogues."""
-    return {
-        "total_returned": limit,
-        "items": crud.search_catalogue_offers(
-            db, q.strip(), limit=limit, offset=offset, sort_by=sort,
-        ),
-    }
+    items = crud.search_catalogue_offers(
+        db, q.strip(), limit=limit, offset=offset, sort_by=sort,
+    )
+    return {"total_returned": len(items), "items": items}
 
 
 @app.get("/api/amazon/search")
