@@ -57,6 +57,7 @@ function App() {
   const catalogueRequestRef = useRef(0)
   const [apiProducts, setApiProducts] = useState<ApiProduct[]>([])
   const [apiLoading, setApiLoading] = useState(true)
+  const [loadingMoreProducts, setLoadingMoreProducts] = useState(false)
   const [hasMoreProducts, setHasMoreProducts] = useState(false)
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
   const [watchlistProducts, setWatchlistProducts] = useState<ApiProduct[]>([])
@@ -345,7 +346,7 @@ async function loadMoreProducts() {
   if (apiLoading || !hasMoreProducts) return
 
   const requestId = catalogueRequestRef.current
-  setApiLoading(true)
+  setLoadingMoreProducts(true)
   setApiError('')
   try {
     const nextPage = await getProducts(activeSearch, 50, apiProducts.length, selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory, apiSort)
@@ -357,7 +358,7 @@ async function loadMoreProducts() {
       setApiError(error instanceof Error ? error.message : 'Unable to load more products')
     }
   } finally {
-    if (requestId === catalogueRequestRef.current) setApiLoading(false)
+    setLoadingMoreProducts(false)
   }
 }
 
@@ -570,7 +571,7 @@ if (selectedProduct) {
       Compare products from Worthly's growing retailer catalogue.
     </p>
 
-  {apiLoading && (
+  {apiLoading && apiProducts.length === 0 && (
     <div role="status" className="mb-5" aria-label="Loading catalogue products">
       <p className="mb-3 text-sm text-muted-foreground">Updating catalogue…</p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-hidden="true">
@@ -696,17 +697,29 @@ if (selectedProduct) {
       onView={() => openProduct(product)}
     />
   ))}
+  {loadingMoreProducts && Array.from({ length: 4 }, (_, index) => (
+    <div key={`loading-more-${index}`} aria-hidden="true" className="overflow-hidden rounded-2xl border border-border/80 bg-card">
+      <div className="h-44 animate-pulse bg-muted/60" />
+      <div className="space-y-3 p-4">
+        <div className="h-4 w-4/5 animate-pulse rounded bg-muted" />
+        <div className="h-3 w-2/5 animate-pulse rounded bg-muted" />
+        <div className="h-9 w-28 animate-pulse rounded-lg bg-muted" />
+      </div>
+    </div>
+  ))}
 </div>
 
 {hasMoreProducts && (
   <div className="mt-8 flex justify-center">
-    <button
+    <Button
+      type="button"
+      variant="outline"
       onClick={() => void loadMoreProducts()}
-      disabled={apiLoading}
-      className="h-10 rounded-lg border border-border bg-card px-5 text-sm font-semibold transition hover:border-primary disabled:opacity-50"
+      disabled={loadingMoreProducts || apiLoading}
+      className="min-w-44 rounded-xl"
     >
-      {apiLoading ? 'Loading...' : 'Load more products'}
-    </button>
+      {loadingMoreProducts ? 'Loading more…' : 'Load more products'}
+    </Button>
   </div>
 )}
 </section>
