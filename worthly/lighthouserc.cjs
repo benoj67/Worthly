@@ -22,7 +22,6 @@ module.exports = {
     upload: {
       target: "filesystem",
       outputDir: "./lighthouse-reports",
-      reportFilenamePattern: "%%DATE%%-%%ш%%-report.%%EXTENSION%%",
     },
   },
 };
