@@ -122,7 +122,7 @@ function ProductPriceComparison({ productId }: Props) {
         {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
         {!loading && !error && prices.length === 0 && (
           <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-            No retailer prices are available yet. Offers will appear here as Worthly adds verified listings from more stores.
+            No retailer prices are available yet. Offers will appear here as Worthly adds retailer listings to the catalogue.
           </p>
         )}
 
