@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { ApiProduct } from './api/products'
-import { ArrowLeft, Barcode, Package, Tag } from 'lucide-react'
+import { ArrowLeft, Barcode, Package, Share2, Tag } from 'lucide-react'
 import ProductPriceComparison from './ProductPriceComparison'
 import ProductAnalytics from './ProductAnalytics'
 import DealScore from './DealScore'
@@ -15,6 +15,8 @@ type ProductDetailsProps = {
 }
 
 function ProductDetails({ product, onBack }: ProductDetailsProps) {
+  const [shareFeedback, setShareFeedback] = useState('')
+
   useEffect(() => {
     const previousTitle = document.title
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
@@ -75,22 +77,56 @@ function ProductDetails({ product, onBack }: ProductDetailsProps) {
     }
   }, [product])
 
+  async function handleShare() {
+    const shareUrl = new URL(window.location.href)
+    shareUrl.searchParams.set('product', String(product.id))
+    const shareData = {
+      title: `${product.name} | Worthly`,
+      text: `Compare prices for ${product.name} on Worthly.`,
+      url: shareUrl.toString(),
+    }
+
+    setShareFeedback('')
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData)
+        setShareFeedback('Share sheet opened')
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareData.url)
+        setShareFeedback('Product link copied')
+      } else {
+        setShareFeedback('Sharing is not available in this browser')
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      setShareFeedback('Unable to share this product right now')
+    }
+  }
+
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-7xl px-5 py-6 lg:px-8 lg:py-9">
-        <Button type="button" variant="ghost" onClick={onBack} className="mb-5 -ml-3 gap-2 text-muted-foreground hover:text-foreground">
-          <ArrowLeft size={17} /> Back to search
-        </Button>
-
-        <div className="mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>Worthly</span><span>/</span><span>Products</span><span>/</span><span className="font-medium text-foreground">{product.category}</span>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <Button type="button" variant="ghost" onClick={onBack} className="-ml-3 gap-2 text-muted-foreground hover:text-foreground">
+            <ArrowLeft size={17} /> Back to search
+          </Button>
+          <div className="flex items-center gap-2">
+            <span aria-live="polite" className="text-xs text-muted-foreground">{shareFeedback}</span>
+            <Button type="button" variant="outline" onClick={handleShare} className="gap-2">
+              <Share2 size={16} /> Share product
+            </Button>
+          </div>
         </div>
+
+        <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span>Worthly</span><span aria-hidden="true">/</span><span>Products</span><span aria-hidden="true">/</span><span aria-current="page" className="font-medium text-foreground">{product.category}</span>
+        </nav>
 
         <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,.9fr)]">
           <Card className="overflow-hidden border-border/80 shadow-sm">
             <CardContent className="flex min-h-[300px] items-center justify-center bg-muted/30 p-6 sm:min-h-[420px] sm:p-8">
               {product.image_url ? (
-                <img src={product.image_url} alt={product.name} className="max-h-[400px] w-full object-contain" />
+                <img src={product.image_url} alt={product.name} fetchPriority="high" decoding="async" className="max-h-[400px] w-full object-contain" />
               ) : (
                 <div className="flex flex-col items-center gap-3 text-muted-foreground"><Package size={54} strokeWidth={1.2}/><span className="text-sm">Product image unavailable</span></div>
               )}
@@ -103,13 +139,13 @@ function ProductDetails({ product, onBack }: ProductDetailsProps) {
               {product.brand && <Badge variant="outline">{product.brand}</Badge>}
             </div>
             <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{product.name}</h1>
-            <p className="mt-4 text-base leading-7 text-muted-foreground">{product.description || 'Product details and retailer offers are collected as Worthly expands its catalogue.'}</p>
+            <p className="mt-4 text-base leading-7 text-muted-foreground">{product.description || 'Compare available retailer offers below. Product specifications may be limited while the catalogue grows.'}</p>
 
             <Card className="mt-6 border-border/80 shadow-sm">
               <CardHeader className="pb-3"><CardTitle className="text-base">Product information</CardTitle></CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center justify-between gap-4 text-sm"><span className="inline-flex items-center gap-2 text-muted-foreground"><Tag size={15}/> Brand</span><span className="font-medium text-right">{product.brand || 'Not specified'}</span></div>
-                <div className="flex items-center justify-between gap-4 text-sm"><span className="inline-flex items-center gap-2 text-muted-foreground"><Package size={15}/> Model</span><span className="font-medium text-right">{product.model_number || 'Not specified'}</span></div>
+                <div className="flex items-center justify-between gap-4 text-sm"><span className="inline-flex items-center gap-2 text-muted-foreground"><Tag size={15}/> Brand</span><span className="text-right font-medium">{product.brand || 'Not specified'}</span></div>
+                <div className="flex items-center justify-between gap-4 text-sm"><span className="inline-flex items-center gap-2 text-muted-foreground"><Package size={15}/> Model</span><span className="text-right font-medium">{product.model_number || 'Not specified'}</span></div>
                 <div className="flex items-center justify-between gap-4 text-sm"><span className="inline-flex items-center gap-2 text-muted-foreground"><Barcode size={15}/> Worthly ID</span><span className="font-mono text-xs text-muted-foreground">#{product.id}</span></div>
               </CardContent>
             </Card>
