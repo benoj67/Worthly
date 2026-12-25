@@ -48,12 +48,17 @@ function App() {
     return localStorage.getItem('worthly-theme') === 'dark'
   })
   
-  const [search, setSearch] = useState('')
+  const initialCatalogueParams = new URLSearchParams(window.location.search)
+  const initialSearch = initialCatalogueParams.get('q')?.trim() || ''
+  const initialCategory = initialCatalogueParams.get('category') || 'All'
+  const requestedSort = initialCatalogueParams.get('sort')
+  const initialSort = requestedSort === 'category' || requestedSort === 'newest' ? requestedSort : 'name'
+  const [search, setSearch] = useState(initialSearch)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchMessage, setSearchMessage] = useState('')
-  const [selectedDatabaseCategory, setSelectedDatabaseCategory] = useState('All')
-  const [apiSort, setApiSort] = useState('name')
-  const [activeSearch, setActiveSearch] = useState('')
+  const [selectedDatabaseCategory, setSelectedDatabaseCategory] = useState(initialCategory)
+  const [apiSort, setApiSort] = useState(initialSort)
+  const [activeSearch, setActiveSearch] = useState(initialSearch)
   const [searchRequestId, setSearchRequestId] = useState(0)
   const catalogueRequestRef = useRef(0)
   const [apiProducts, setApiProducts] = useState<ApiProduct[]>([])
@@ -176,12 +181,18 @@ useEffect(() => {
       setApiLoading(true)
       setApiError('')
 
-      const [data, categories] = await Promise.all([getProducts(), getProductCategories()])
+      const [data, categories] = await Promise.all([
+        getProducts(initialSearch, 50, 0, initialCategory === 'All' ? undefined : initialCategory, initialSort),
+        getProductCategories(),
+      ])
 
       if (!cancelled && requestId === catalogueRequestRef.current) {
         setApiProducts(data)
         setHasMoreProducts(data.length === 50)
         setAvailableCategories(categories)
+        if (initialSearch) {
+          setSearchMessage(`Searching live eBay Canada and Worthly’s catalogue for "${initialSearch}"`)
+        }
       }
     } catch (error) {
       if (!cancelled && requestId === catalogueRequestRef.current) {
@@ -324,6 +335,14 @@ async function runSearch(
     setActiveSearch(normalizedQuery)
     setSelectedDatabaseCategory(category)
     setApiSort(sortBy)
+    const url = new URL(window.location.href)
+    if (normalizedQuery) url.searchParams.set('q', normalizedQuery)
+    else url.searchParams.delete('q')
+    if (category !== 'All') url.searchParams.set('category', category)
+    else url.searchParams.delete('category')
+    if (sortBy !== 'name') url.searchParams.set('sort', sortBy)
+    else url.searchParams.delete('sort')
+    window.history.replaceState({}, '', url)
     setSearchMessage(
       normalizedQuery
         ? `Searching live eBay Canada and Worthly’s catalogue for "${normalizedQuery}"`
