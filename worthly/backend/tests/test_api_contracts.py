@@ -1,0 +1,153 @@
+import os
+import sys
+from decimal import Decimal
+from pathlib import Path
+
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+import amazon_api
+import main
+import models
+from database import Base
+
+
+@pytest.fixture
+def client():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(bind=engine)
+    TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+    def override_get_db():
+        session = TestingSession()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    main.app.dependency_overrides[main.get_db] = override_get_db
+    with TestClient(main.app) as test_client:
+        yield test_client
+    main.app.dependency_overrides.clear()
+    engine.dispose()
+
+
+@pytest.fixture
+def comparison_records(client):
+    from main import get_db
+
+    session = next(main.app.dependency_overrides[get_db]())
+    product = models.Product(name="Example Laptop", brand="Example", category="Computers")
+    cad_store = models.Retailer(name="Canadian Store")
+    usd_store = models.Retailer(name="US Store")
+    session.add_all([product, cad_store, usd_store])
+    session.flush()
+    session.add_all(
+        [
+            models.ProductPrice(
+                product_id=product.id,
+                retailer_id=cad_store.id,
+                price=Decimal("899.99"),
+                currency="CAD",
+                product_url="https://canada.example/laptop",
+                in_stock=True,
+            ),
+            models.ProductPrice(
+                product_id=product.id,
+                retailer_id=usd_store.id,
+                price=Decimal("599.99"),
+                currency="USD",
+                product_url="https://us.example/laptop",
+                in_stock=True,
+            ),
+        ]
+    )
+    session.commit()
+    product_id = product.id
+    session.close()
+    return product_id
+
+
+def test_health_endpoint_has_stable_contract(client):
+    response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "healthy"}
+
+
+def test_product_search_contract_supports_filters_and_pagination(client):
+    response = client.get(
+        "/api/products",
+        params={"search": "laptop", "category": "Computers", "limit": 10, "offset": 0},
+    )
+
+    assert response.status_code == 200
+    assert isinstance(response.json(), list)
+
+
+@pytest.mark.parametrize(
+    ("params", "expected_status"),
+    [
+        ({"limit": 0}, 422),
+        ({"limit": 101}, 422),
+        ({"offset": -1}, 422),
+        ({"sort_by": "lowest-price"}, 422),
+    ],
+)
+def test_product_search_rejects_invalid_query_parameters(client, params, expected_status):
+    response = client.get("/api/products", params=params)
+
+    assert response.status_code == expected_status
+
+
+def test_price_comparison_contract_preserves_currency_and_retailer_details(
+    client, comparison_records
+):
+    response = client.get(f"/api/products/{comparison_records}/compare")
+
+    assert response.status_code == 200
+    offers = response.json()
+    assert len(offers) == 2
+    assert {offer["currency"] for offer in offers} == {"CAD", "USD"}
+    assert {offer["retailer_name"] for offer in offers} == {
+        "Canadian Store",
+        "US Store",
+    }
+    assert all(offer["product_url"].startswith("https://") for offer in offers)
+
+
+def test_comparison_returns_not_found_for_unknown_product(client):
+    response = client.get("/api/products/99999/compare")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Product not found"
+
+
+def test_admin_routes_reject_missing_credentials(client, monkeypatch):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
+
+    response = client.get("/api/admin/catalogue-health")
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_amazon_upstream_failure_is_returned_as_safe_api_error(client, monkeypatch):
+    def fail_search(*args, **kwargs):
+        raise amazon_api.AmazonApiError("Amazon catalogue access is unavailable.", 503)
+
+    monkeypatch.setattr(amazon_api, "search_public_items", fail_search)
+    response = client.get("/api/amazon/search", params={"q": "laptop"})
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Amazon catalogue access is unavailable."}
