@@ -201,15 +201,21 @@ test.describe("Worthly storefront", () => {
     );
 
     await page.goto("/");
-    await page.getByRole("textbox", { name: "Search Worthly products" }).fill("wireless headphones");
+    await page
+      .getByRole("textbox", { name: "Search Worthly products" })
+      .fill("wireless headphones");
     await page.getByRole("button", { name: /^search$/i }).click();
 
     await expect(
-      page.getByRole("heading", { name: /marketplace results for “wireless headphones”/i }),
+      page.getByRole("heading", {
+        name: /marketplace results for “wireless headphones”/i,
+      }),
     ).toBeVisible();
     await expect(page.getByText("Wireless headphones - eBay")).toBeVisible();
     await expect(page.getByText("Wireless headphones - retailer")).toBeVisible();
-    await expect(page.getByText(/Amazon\.ca: Amazon catalogue access is unavailable\./)).toBeVisible();
+    await expect(
+      page.getByText(/Amazon\.ca: Amazon catalogue access is unavailable\./),
+    ).toBeVisible();
     await expect(page.getByText("1/3 sources responding")).toBeVisible();
   });
 
@@ -227,20 +233,34 @@ test.describe("Worthly storefront", () => {
       }),
     );
     await page.route("**/api/amazon/search?**", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [] }) }),
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ items: [] }),
+      }),
     );
     await page.route("**/api/marketplace/catalogue-search?**", (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          items: [{ id: "catalogue-1", retailer: "Retailer One", title: "Headphones at retailer", price: 80, currency: "CAD" }],
+          items: [
+            {
+              id: "catalogue-1",
+              retailer: "Retailer One",
+              title: "Headphones at retailer",
+              price: 80,
+              currency: "CAD",
+            },
+          ],
         }),
       }),
     );
 
     await page.goto("/");
-    await page.getByRole("textbox", { name: "Search Worthly products" }).fill("headphones");
+    await page
+      .getByRole("textbox", { name: "Search Worthly products" })
+      .fill("headphones");
     await page.getByRole("button", { name: /^search$/i }).click();
     const results = page.locator("article");
     await expect(results).toHaveCount(3);
@@ -258,14 +278,32 @@ test.describe("Worthly storefront", () => {
       route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ items: [{ item_id: "ebay-1", title: "eBay headphones", price: 90, currency: "CAD" }] }),
+        body: JSON.stringify({
+          items: [
+            {
+              item_id: "ebay-1",
+              title: "eBay headphones",
+              price: 90,
+              currency: "CAD",
+            },
+          ],
+        }),
       }),
     );
     await page.route("**/api/amazon/search?**", (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ items: [{ asin: "amazon-1", title: "Amazon headphones", price: 95, currency: "CAD" }] }),
+        body: JSON.stringify({
+          items: [
+            {
+              asin: "amazon-1",
+              title: "Amazon headphones",
+              price: 95,
+              currency: "CAD",
+            },
+          ],
+        }),
       }),
     );
     await page.route("**/api/marketplace/catalogue-search?**", (route) =>
