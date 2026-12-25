@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 import ProductDetails from './ProductDetails'
 import ProductCard from './ProductCard'
 import { Button } from './components/ui/button'
@@ -120,7 +121,7 @@ function App() {
   const [watchlistReady, setWatchlistReady] = useState(false)
   const [legacyMigrationAttempted, setLegacyMigrationAttempted] = useState(false)
 
-async function unlockAdmin(e: React.FormEvent<HTMLFormElement>) {
+async function unlockAdmin(e: FormEvent<HTMLFormElement>) {
   e.preventDefault()
   setAdminChecking(true)
   setAdminAccessError('')
@@ -357,7 +358,7 @@ async function runSearch(
   }
 }
 
-function handleSearch(event: React.FormEvent<HTMLFormElement>) {
+function handleSearch(event: FormEvent<HTMLFormElement>) {
   event.preventDefault()
   void runSearch(search)
 }
