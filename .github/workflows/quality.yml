@@ -1,0 +1,49 @@
+name: Worthly code quality and unit tests
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-quality:
+    name: Frontend lint, unit tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: worthly
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worthly/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Install QA tools
+        run: npm install --no-save --package-lock=false vitest prettier
+      - name: Run ESLint
+        run: npm run lint
+      - name: Run Vitest unit tests
+        run: npm run test:unit
+      - name: Check formatting of QA configuration and tests
+        run: npx prettier --check package.json playwright.config.ts vitest.config.ts src/api/products.test.ts tests/e2e/home.spec.ts ../.github/workflows/playwright.yml ../.github/workflows/quality.yml
+      - name: Build and type-check frontend
+        run: npm run build
+        env:
+          VITE_BASE_PATH: /

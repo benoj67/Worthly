@@ -16,5 +16,8 @@ export default defineConfig({
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // Vite reads its config again when preview starts. GitHub Actions otherwise
+    // falls back to the GitHub Pages /Worthly/ base and redirects this local test server.
+    env: { ...process.env, VITE_BASE_PATH: '/' },
   },
 })
