@@ -44,7 +44,7 @@ def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch):
     monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "client-secret")
     calls = []
 
-    def fake_request(url, headers, body):
+    def fake_request(url, headers, body, **kwargs):
         import json
         payload = json.loads(body)
         calls.append((url, headers, payload))
@@ -128,3 +128,25 @@ def test_public_search_rate_limits_each_client(monkeypatch):
     with pytest.raises(amazon_api.AmazonApiError) as error:
         amazon_api.search_public_items("another product", client_key="client")
     assert error.value.status_code == 429
+
+
+
+@pytest.mark.parametrize(
+    ("stage", "expected"),
+    [
+        ("oauth", "Amazon OAuth rejected the Credential ID/Secret"),
+        ("catalog", "Amazon OAuth succeeded, but the Creators API denied"),
+    ],
+)
+def test_auth_failures_identify_the_rejected_stage(monkeypatch, stage, expected):
+    from urllib.error import HTTPError
+
+    def reject_request(*args, **kwargs):
+        raise HTTPError("https://amazon.example", 403, "Forbidden", {}, None)
+
+    monkeypatch.setattr(amazon_api, "urlopen", reject_request)
+    with pytest.raises(amazon_api.AmazonApiError) as error:
+        amazon_api._request_json("https://amazon.example", {}, b"{}", stage=stage)
+    assert expected in str(error.value)
+    assert error.value.status_code == 503
+    assert "secret-value" not in str(error.value)

@@ -54,7 +54,7 @@ def configuration_status() -> dict:
     }
 
 
-def _request_json(url: str, headers: dict[str, str], body: bytes) -> dict:
+def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str) -> dict:
     request = Request(url, data=body, headers=headers, method="POST")
     try:
         with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
@@ -65,10 +65,19 @@ def _request_json(url: str, headers: dict[str, str], body: bytes) -> dict:
         return decoded
     except HTTPError as exc:
         if exc.code in (401, 403):
-            raise AmazonApiError(
-                "Amazon rejected the credentials or Creators API access for this marketplace.",
-                status_code=503,
-            ) from None
+            if stage == "oauth":
+                message = (
+                    "Amazon OAuth rejected the Credential ID/Secret. Verify that both values "
+                    "belong to the same Creators API credential, that the secret was rotated "
+                    "correctly, and that version 3.1 is selected."
+                )
+            else:
+                message = (
+                    "Amazon OAuth succeeded, but the Creators API denied the catalogue request. "
+                    "Check that the Partner Tag is valid and linked to the credential for "
+                    "Amazon.ca, and that the Associates account is eligible for Creators API access."
+                )
+            raise AmazonApiError(message, status_code=503) from None
         if exc.code == 429:
             raise AmazonApiError("Amazon's API rate limit was reached. Please try again later.", status_code=503) from None
         if exc.code >= 500:
@@ -106,6 +115,7 @@ def get_access_token() -> str:
                 "client_secret": credential_secret,
                 "scope": "creatorsapi::default",
             }).encode("utf-8"),
+            stage="oauth",
         )
         token = payload.get("access_token")
         expires_in = payload.get("expires_in")
@@ -236,6 +246,7 @@ def search_items(query: str, limit: int = 10, offset: int = 0, sort: str = "best
             "Accept": "application/json",
         },
         json.dumps(request_payload).encode("utf-8"),
+        stage="catalog",
     )
     result = payload.get("searchResult") or {}
     raw_items = result.get("items") or []
