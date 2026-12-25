@@ -1,7 +1,6 @@
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import ProductDetails from './ProductDetails'
 import ProductCard from './ProductCard'
 import { Button } from './components/ui/button'
 import { Badge } from './components/ui/badge'
@@ -15,15 +14,6 @@ import {
 } from './components/ui/select'
 import { getProducts, getProductById, getProductCategories } from './api/products'
 import type { ApiProduct } from './api/products'
-import PriceAlerts from './PriceAlerts'
-import AddProduct from './AddProduct'
-import RetailerManager from './RetailerManager'
-import AddProductPrice from './AddProductPrice'
-import RakutenFeedImport from './RakutenFeedImport'
-import CatalogueHealth from './CatalogueHealth'
-import CatalogueDuplicateReview from './CatalogueDuplicateReview'
-import AffiliateClickAnalytics from './AffiliateClickAnalytics'
-import EbaySearch from './EbaySearch'
 import LiveEbaySearch from './LiveEbaySearch'
 import {
   ArrowRight,
@@ -41,6 +31,17 @@ import {
   X,
   Bookmark,
 } from 'lucide-react'
+
+const ProductDetails = lazy(() => import('./ProductDetails'))
+const PriceAlerts = lazy(() => import('./PriceAlerts'))
+const AddProduct = lazy(() => import('./AddProduct'))
+const RetailerManager = lazy(() => import('./RetailerManager'))
+const AddProductPrice = lazy(() => import('./AddProductPrice'))
+const RakutenFeedImport = lazy(() => import('./RakutenFeedImport'))
+const CatalogueHealth = lazy(() => import('./CatalogueHealth'))
+const CatalogueDuplicateReview = lazy(() => import('./CatalogueDuplicateReview'))
+const AffiliateClickAnalytics = lazy(() => import('./AffiliateClickAnalytics'))
+const EbaySearch = lazy(() => import('./EbaySearch'))
 
 
 
@@ -423,10 +424,9 @@ const databaseCategories = ['All', ...availableCategories]
 if (selectedProduct) {
   return (
     <div className="min-h-screen bg-(--background) text-(--foreground)">
-      <ProductDetails
-        product={selectedProduct}
-        onBack={closeProduct}
-      />
+      <Suspense fallback={<div className="mx-auto max-w-7xl px-5 py-16 text-sm text-muted-foreground" role="status">Loading product details…</div>}>
+        <ProductDetails product={selectedProduct} onBack={closeProduct} />
+      </Suspense>
     </div>
   )
 }
@@ -812,7 +812,9 @@ if (selectedProduct) {
       </main>
 
 
-      <PriceAlerts products={[...apiProducts, ...watchlistProducts.filter((saved) => !apiProducts.some((item) => item.id === saved.id))]} />
+      <Suspense fallback={<div className="mx-auto max-w-7xl px-5 py-6 text-sm text-muted-foreground" role="status">Loading price alerts…</div>}>
+        <PriceAlerts products={[...apiProducts, ...watchlistProducts.filter((saved) => !apiProducts.some((item) => item.id === saved.id))]} />
+      </Suspense>
 
 <section id="watchlist" className="scroll-mt-24 border-y border-border bg-muted/25">
   <div className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
@@ -880,6 +882,7 @@ if (selectedProduct) {
         <p className="text-sm font-semibold text-primary">Admin tools unlocked for this session</p>
         <button onClick={() => setAdminToken('')} className="text-sm font-semibold text-(--muted) hover:text-red-500">Lock admin tools</button>
       </div>
+  <Suspense fallback={<div className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground" role="status">Loading admin tools…</div>}>
   <CatalogueHealth adminToken={adminToken} refreshKey={healthRefreshKey} />
   <CatalogueDuplicateReview adminToken={adminToken} refreshKey={healthRefreshKey} />
   <AffiliateClickAnalytics adminToken={adminToken} refreshKey={healthRefreshKey} />
@@ -917,6 +920,7 @@ if (selectedProduct) {
         }}
       />
     </section>
+  </Suspense>
     </>
   )}
     </section>
