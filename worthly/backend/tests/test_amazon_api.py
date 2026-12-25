@@ -1,0 +1,130 @@
+import os
+import sys
+from pathlib import Path
+
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pytest
+import amazon_api
+
+
+@pytest.fixture(autouse=True)
+def reset_amazon_state(monkeypatch):
+    amazon_api.clear_caches()
+    monkeypatch.delenv("AMAZON_CREDENTIAL_ID", raising=False)
+    monkeypatch.delenv("AMAZON_CREDENTIAL_SECRET", raising=False)
+    monkeypatch.setenv("AMAZON_CREDENTIAL_VERSION", "3.1")
+    monkeypatch.setenv("AMAZON_PARTNER_TAG", "benoj07-20")
+    yield
+    amazon_api.clear_caches()
+
+
+def test_configuration_status_does_not_expose_credentials(monkeypatch):
+    monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
+    monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "secret-value")
+    status = amazon_api.configuration_status()
+    assert status == {
+        "configured": True,
+        "credential_version": "3.1",
+        "marketplace": "www.amazon.ca",
+        "partner_tag_configured": True,
+    }
+    assert "secret-value" not in repr(status)
+
+
+def test_missing_credentials_fail_closed():
+    with pytest.raises(amazon_api.AmazonApiError) as error:
+        amazon_api.get_access_token()
+    assert error.value.status_code == 503
+
+
+def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch):
+    monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
+    monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "client-secret")
+    calls = []
+
+    def fake_request(url, headers, body):
+        import json
+        payload = json.loads(body)
+        calls.append((url, headers, payload))
+        if url == amazon_api.AMAZON_TOKEN_URL:
+            return {"access_token": "test-token", "expires_in": 3600}
+        return {
+            "searchResult": {
+                "totalResultCount": 27,
+                "items": [{
+                    "asin": "B012345678",
+                    "detailPageURL": "https://www.amazon.ca/dp/B012345678?tag=benoj07-20",
+                    "images": {"primary": {"large": {"url": "https://images.example/image.jpg"}}},
+                    "itemInfo": {"title": {"displayValue": "Example Product"}},
+                    "offersV2": {"listings": [{
+                        "isBuyBoxWinner": True,
+                        "availability": {"type": "IN_STOCK"},
+                        "condition": {"value": "New"},
+                        "merchantInfo": {"name": "Amazon.ca"},
+                        "price": {"money": {"amount": 49.99, "currency": "CAD"}},
+                    }]},
+                }],
+            }
+        }
+
+    monkeypatch.setattr(amazon_api, "_request_json", fake_request)
+    result = amazon_api.search_items("  Example   Product ", limit=10, offset=0)
+    assert result["total"] == 27
+    assert result["items"][0] == {
+        "item_id": "B012345678",
+        "asin": "B012345678",
+        "title": "Example Product",
+        "price": "49.99",
+        "currency": "CAD",
+        "image_url": "https://images.example/image.jpg",
+        "item_url": "https://www.amazon.ca/dp/B012345678?tag=benoj07-20",
+        "affiliate_url": "https://www.amazon.ca/dp/B012345678?tag=benoj07-20",
+        "condition": "New",
+        "seller": "Amazon.ca",
+        "availability": "IN_STOCK",
+        "in_stock": True,
+        "shipping_cost": None,
+        "item_location": "CA",
+    }
+    api_call = next(call for call in calls if call[0].endswith("/searchItems"))
+    assert api_call[1]["Authorization"] == "Bearer test-token"
+    assert api_call[1]["x-marketplace"] == "www.amazon.ca"
+    assert api_call[2]["marketplace"] == "www.amazon.ca"
+    assert api_call[2]["partnerTag"] == "benoj07-20"
+    assert api_call[2]["currencyOfPreference"] == "CAD"
+
+
+def test_search_falls_back_to_tagged_canadian_product_url(monkeypatch):
+    item = {"asin": "B012345678", "itemInfo": {"title": {"displayValue": "Example"}}}
+    url = amazon_api._normalise_item(item, "benoj07-20")["item_url"]
+    assert url == "https://www.amazon.ca/dp/B012345678?tag=benoj07-20&linkCode=ogi"
+
+
+def test_search_rejects_invalid_page_and_sort():
+    with pytest.raises(amazon_api.AmazonApiError):
+        amazon_api.search_items("laptop", limit=20)
+    with pytest.raises(amazon_api.AmazonApiError):
+        amazon_api.search_items("laptop", sort="unsupported")
+
+
+def test_public_search_caches_normalized_queries(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        amazon_api, "search_items",
+        lambda query, **kwargs: calls.append((query, kwargs)) or {"items": [], "total": 0},
+    )
+    first = amazon_api.search_public_items("  RTX   5070 ", client_key="client")
+    second = amazon_api.search_public_items("rtx 5070", client_key="client")
+    assert first == second
+    assert len(calls) == 1
+
+
+def test_public_search_rate_limits_each_client(monkeypatch):
+    monkeypatch.setattr(amazon_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0})
+    for index in range(amazon_api.SEARCH_MAX_REQUESTS):
+        amazon_api.search_public_items(f"product {index}", client_key="client")
+    with pytest.raises(amazon_api.AmazonApiError) as error:
+        amazon_api.search_public_items("another product", client_key="client")
+    assert error.value.status_code == 429

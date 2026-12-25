@@ -145,7 +145,7 @@ class PriceComparisonResponse(BaseModel):
 class AffiliateClickCreate(BaseModel):
     product_id: int | None = Field(default=None, ge=1)
     retailer: str = Field(min_length=2, max_length=100)
-    placement: Literal["product_comparison", "ebay_search"]
+    placement: Literal["product_comparison", "ebay_search", "amazon_search"]
     campaign: str | None = Field(default=None, max_length=100)
 
     @field_validator("retailer", "campaign")

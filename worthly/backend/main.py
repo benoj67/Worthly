@@ -6,6 +6,7 @@ from fastapi import Request
 from rakuten_feed import parse_product_catalog
 from rakuten_import import import_rakuten_catalog
 import ebay_api
+import amazon_api
 import os
 import secrets
 
@@ -416,6 +417,30 @@ def search_public_ebay_items(
     except ebay_api.EbayApiError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
+
+
+@app.get("/api/admin/amazon/status")
+def read_amazon_status(_: bool = Depends(require_admin)):
+    """Report Amazon integration configuration without exposing credentials."""
+    return amazon_api.configuration_status()
+
+
+@app.get("/api/amazon/search")
+def search_public_amazon_items(
+    request: Request,
+    q: str = Query(min_length=2, max_length=100),
+    limit: int = Query(default=10, ge=1, le=10),
+    offset: int = Query(default=0, ge=0, le=90),
+    sort: str = Query(default="bestMatch", pattern="^(bestMatch|price|newest)$"),
+):
+    """Search Amazon.ca with bounded, cached Creators API requests."""
+    client_key = request.client.host if request.client else "unknown"
+    try:
+        return amazon_api.search_public_items(
+            q.strip(), client_key=client_key, limit=limit, offset=offset, sort=sort,
+        )
+    except amazon_api.AmazonApiError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
 MAX_RAKUTEN_FEED_BYTES = 25 * 1024 * 1024
