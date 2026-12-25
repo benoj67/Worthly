@@ -32,6 +32,7 @@ import {
   Bookmark,
 } from 'lucide-react'
 
+const LiveAmazonSearch = lazy(() => import('./LiveAmazonSearch'))
 const ProductDetails = lazy(() => import('./ProductDetails'))
 const PriceAlerts = lazy(() => import('./PriceAlerts'))
 const AddProduct = lazy(() => import('./AddProduct'))
@@ -596,6 +597,9 @@ if (selectedProduct) {
           </div>
         </section>
         <LiveEbaySearch key={searchRequestId} query={activeSearch} />
+        <Suspense fallback={<div className="mx-auto max-w-7xl px-5 pb-6 text-sm text-muted-foreground" role="status">Loading Amazon.ca results…</div>}>
+          <LiveAmazonSearch key={searchRequestId} query={activeSearch} />
+        </Suspense>
 
         
 <section id="products" aria-busy={apiLoading} className="scroll-mt-24 mx-auto max-w-7xl px-5 py-12 lg:px-8">
