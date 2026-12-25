@@ -472,7 +472,9 @@ if (selectedProduct) {
             <button
               onClick={toggleTheme}
               className="rounded-xl border border-(--border) p-2.5 transition hover:bg-(--background)"
-              aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}\n              aria-pressed={darkMode}\n              title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+              aria-pressed={darkMode}
+              title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
             >
               {darkMode ? <Sun size={18} /> : <Moon size={18} />}
             </button>
