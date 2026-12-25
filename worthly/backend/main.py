@@ -425,6 +425,22 @@ def read_amazon_status(_: bool = Depends(require_admin)):
     return amazon_api.configuration_status()
 
 
+
+@app.get("/api/marketplace/catalogue-search")
+def search_catalogue_marketplace_offers(
+    q: str = Query(min_length=2, max_length=100),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=1000),
+    sort: str = Query(default="bestMatch", pattern="^(bestMatch|price|newest)$"),
+    db: Session = Depends(get_db),
+):
+    """Search the latest in-stock offers imported from connected retailer catalogues."""
+    items = crud.search_catalogue_offers(
+        db, q.strip(), limit=limit, offset=offset, sort_by=sort,
+    )
+    return {"total_returned": len(items), "items": items}
+
+
 @app.get("/api/amazon/search")
 def search_public_amazon_items(
     request: Request,
