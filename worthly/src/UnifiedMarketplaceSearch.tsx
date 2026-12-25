@@ -8,7 +8,10 @@ const API_URL = 'https://worthly-api.onrender.com'
 
 type MarketplaceOffer = {
   id: string
-  retailer: 'eBay Canada' | 'Amazon.ca'
+  retailer: string
+  productId?: number
+  source?: string
+  recordedAt?: string | null
   title: string
   price: number | null
   currency: string
@@ -18,7 +21,7 @@ type MarketplaceOffer = {
   seller: string | null
   shipping: number | null
   availability: string | null
-  placement: 'ebay_search' | 'amazon_search'
+  placement: 'ebay_search' | 'amazon_search' | 'product_comparison'
 }
 
 type ProviderState = 'loading' | 'ready' | 'error'
@@ -37,6 +40,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   const [providerState, setProviderState] = useState<Record<string, ProviderState>>({
     'eBay Canada': 'loading',
     'Amazon.ca': 'loading',
+    'Worthly catalogue': 'loading',
   })
   const [providerErrors, setProviderErrors] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
@@ -47,7 +51,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
     const normalized = query.trim()
     if (normalized.length < 2) {
       setOffers([])
-      setProviderState({ 'eBay Canada': 'loading', 'Amazon.ca': 'loading' })
+      setProviderState({ 'eBay Canada': 'loading', 'Amazon.ca': 'loading', 'Worthly catalogue': 'loading' })
       setProviderErrors([])
       setLoading(false)
       return
@@ -61,6 +65,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
 
       const ebayParams = new URLSearchParams({ q: normalized, limit: '20', offset: '0', sort: sort === 'price' ? 'price' : sort === 'newest' ? 'newlyListed' : 'bestMatch' })
       const amazonParams = new URLSearchParams({ q: normalized, limit: '10', offset: '0', sort: sort === 'price' ? 'price' : sort === 'newest' ? 'newest' : 'bestMatch' })
+      const catalogueParams = new URLSearchParams({ q: normalized, limit: '50', offset: '0', sort: sort === 'price' ? 'price' : sort === 'newest' ? 'newest' : 'bestMatch' })
 
       const requests = await Promise.allSettled([
         fetch(`${API_URL}/api/ebay/search?${ebayParams}`, { signal: controller.signal }).then(async response => {
@@ -71,6 +76,11 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         fetch(`${API_URL}/api/amazon/search?${amazonParams}`, { signal: controller.signal }).then(async response => {
           const data = await response.json().catch(() => null)
           if (!response.ok) throw new Error(data?.detail || 'Amazon.ca search is unavailable.')
+          return data
+        }),
+        fetch(`${API_URL}/api/marketplace/catalogue-search?${catalogueParams}`, { signal: controller.signal }).then(async response => {
+          const data = await response.json().catch(() => null)
+          if (!response.ok) throw new Error(data?.detail || 'Worthly retailer catalogue search is unavailable.')
           return data
         }),
       ])
@@ -131,6 +141,34 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         if (amazon.reason?.name !== 'AbortError') errors.push(`Amazon.ca: ${amazon.reason instanceof Error ? amazon.reason.message : 'Search unavailable'}`)
       }
 
+      const catalogue = requests[2]
+      if (catalogue.status === 'fulfilled') {
+        nextState['Worthly catalogue'] = 'ready'
+        for (const [index, item] of (catalogue.value.items || []).entries()) {
+          const amount = item.price === null || item.price === undefined ? null : Number(item.price)
+          merged.push({
+            id: `catalogue:${item.id || index}`,
+            productId: item.product_id,
+            retailer: item.retailer || 'Connected retailer',
+            title: item.title || 'Untitled catalogue offer',
+            price: amount !== null && Number.isFinite(amount) ? amount : null,
+            currency: item.currency || 'CAD',
+            imageUrl: item.image_url || null,
+            url: item.item_url || null,
+            condition: null,
+            seller: null,
+            shipping: null,
+            availability: item.availability || 'Availability recorded in Worthly catalogue',
+            placement: 'product_comparison',
+            source: item.source || 'Worthly retailer catalogue',
+            recordedAt: item.recorded_at || null,
+          })
+        }
+      } else {
+        nextState['Worthly catalogue'] = 'error'
+        if (catalogue.reason?.name !== 'AbortError') errors.push(`Worthly catalogue: ${catalogue.reason instanceof Error ? catalogue.reason.message : 'Search unavailable'}`)
+      }
+
       setOffers(merged)
       setProviderState(nextState)
       setProviderErrors(errors)
@@ -145,7 +183,14 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
 
   const visibleOffers = useMemo(() => {
     const filtered = retailer === 'all' ? offers : offers.filter(offer => offer.retailer === retailer)
-    if (sort === 'price') return [...filtered].sort((a, b) => (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY))
+    if (sort === 'price') return [...filtered].sort((a, b) => {
+      if (a.currency !== b.currency) {
+        if (a.currency === 'CAD') return -1
+        if (b.currency === 'CAD') return 1
+        return a.currency.localeCompare(b.currency)
+      }
+      return (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY)
+    })
     if (sort === 'newest') return filtered
     return filtered
   }, [offers, retailer, sort])
@@ -177,8 +222,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
               <SelectTrigger id="marketplace-retailer"><SelectValue placeholder="All retailers" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All retailers</SelectItem>
-                <SelectItem value="eBay Canada">eBay Canada</SelectItem>
-                <SelectItem value="Amazon.ca">Amazon.ca</SelectItem>
+                {Array.from(new Set(offers.map(offer => offer.retailer))).sort().map(name => <SelectItem key={name} value={name}>{name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -211,7 +255,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         {visibleOffers.length > 0 && (
           <>
             <div className="mt-4 flex items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">Showing {visibleOffers.length} combined offers · Prices shown in each retailer’s listed currency.</p>
+              <p className="text-xs text-muted-foreground">Showing {visibleOffers.length} combined offers · CAD is grouped first; other currencies are sorted separately.</p>
               <Button size="sm" variant="ghost" onClick={() => { setRetailer('all'); setSort('bestMatch') }}>Reset</Button>
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -227,8 +271,9 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                     <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Item price</p>
                     <p className="text-xl font-bold tracking-tight">{money(offer.price, offer.currency)}</p>
                     {offer.shipping !== null ? <p className="mt-1 text-xs text-muted-foreground">Shipping estimate: {money(offer.shipping, offer.currency)}</p> : <p className="mt-1 text-xs text-muted-foreground">Shipping shown at retailer checkout</p>}
+                    {offer.source && <p className="mt-1 text-[11px] text-muted-foreground">{offer.source}{offer.recordedAt ? ` · Updated ${new Date(offer.recordedAt).toLocaleDateString('en-CA')}` : ''}</p>}
                     {(offer.seller || offer.availability) && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{[offer.seller ? `Seller: ${offer.seller}` : null, offer.availability].filter(Boolean).join(' · ')}</p>}
-                    {offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackAffiliateClick({ retailer: offer.retailer, placement: offer.placement })} className="mt-4 inline-flex min-h-10 items-center justify-center self-start rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">View at {offer.retailer} ↗</a> : <span className="mt-4 text-xs text-muted-foreground">Retailer link unavailable</span>}
+                    {offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackAffiliateClick({ product_id: offer.productId, retailer: offer.retailer, placement: offer.placement })} className="mt-4 inline-flex min-h-10 items-center justify-center self-start rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">View at {offer.retailer} ↗</a> : <span className="mt-4 text-xs text-muted-foreground">Retailer link unavailable</span>}
                   </div>
                 </article>
               ))}
