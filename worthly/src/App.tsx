@@ -476,6 +476,19 @@ if (selectedProduct) {
                 <div className="flex min-w-0 flex-1 items-center gap-3 px-3">
                   <Search size={21} className="shrink-0 text-slate-500" />
                   <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products (e.g. RTX 5070, iPhone 16...)" className="h-12 min-w-0 border-0 bg-transparent px-0 text-center placeholder:text-center shadow-none focus-visible:ring-0" aria-label="Search Worthly products" />
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearch('')
+                        void runSearch('')
+                      }}
+                      className="shrink-0 rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      aria-label="Clear search and show all products"
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
                 </div>
                 <Button type="submit" size="lg" className="h-12 rounded-xl px-8">Search <ArrowRight size={17} /></Button>
               </form>
@@ -541,10 +554,6 @@ if (selectedProduct) {
             </div>
           </div>
         </section>
-        <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
-          <div className="mb-5 flex items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Worthly catalogue</p><h2 className="mt-1 text-2xl font-bold tracking-tight">From the catalogue</h2><p className="mt-1 text-sm text-muted-foreground">Explore products and compare available retailer offers.</p></div><a href="#products" className="shrink-0 text-sm font-semibold text-primary hover:underline">Browse catalogue <ArrowRight size={14} className="inline"/></a></div>
-          {apiProducts.length > 0 ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{apiProducts.slice(0,5).map((product) => <button key={product.id} type="button" onClick={() => openProduct(product)} className="group flex min-w-0 flex-col rounded-2xl border border-border bg-card p-3 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"><div className="flex h-36 items-center justify-center rounded-xl bg-muted/30 p-3">{product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-contain transition-transform group-hover:scale-105"/> : <Package size={36} className="text-muted-foreground"/>}</div><p className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold">{product.name}</p><p className="mt-1 text-xs text-muted-foreground">{product.brand || product.category}</p><span className="mt-3 text-xs font-semibold text-primary">Compare offers <ArrowUpRight size={13} className="inline"/></span></button>)}</div> : <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Products will appear here as Worthly’s catalogue grows. Try a live search above to find current eBay Canada listings.</div>}
-        </section>
         <LiveEbaySearch key={searchRequestId} query={activeSearch} />
 
         
@@ -554,9 +563,12 @@ if (selectedProduct) {
       Worthly catalogue
     </p>
    <div className="flex flex-wrap items-center justify-between gap-3">
-  <h2 className="text-2xl font-bold tracking-tight">
-    Explore the catalogue
-  </h2>
+  <div>
+    <h2 className="text-2xl font-bold tracking-tight">
+      Explore the catalogue
+    </h2>
+    <p className="mt-1 text-sm text-muted-foreground">Find a product, narrow the results, then open it to compare recorded retailer offers.</p>
+  </div>
 
   <Button
       type="button"
@@ -614,8 +626,8 @@ if (selectedProduct) {
           <h3 className="text-sm font-semibold tracking-tight">Refine catalogue</h3>
         </div>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          {sortedApiProducts.length} {sortedApiProducts.length === 1 ? 'product' : 'products'} loaded
-          {hasMoreProducts ? ' · More available' : ''}
+          Showing {sortedApiProducts.length} {sortedApiProducts.length === 1 ? 'product' : 'products'}
+          {hasMoreProducts ? ' · More results available' : ' · End of results'}
         </p>
       </div>
 
@@ -729,74 +741,6 @@ if (selectedProduct) {
 )}
 </section>
 
-    <section id="admin" className="scroll-mt-24 mx-auto max-w-7xl px-5 py-10 lg:px-8">
-  <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Management</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">Worthly admin workspace</h2><p className="mt-1 text-sm text-muted-foreground">Manage the product catalogue, retailer offers, and incoming feeds.</p></div><Badge variant="outline">Private access</Badge></div>
-  {!adminToken ? (
-    <form onSubmit={unlockAdmin} className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-      <h3 className="text-xl font-bold">Administrator access</h3>
-      <p className="mt-1 text-sm text-(--muted)">Catalogue management is restricted. Enter your private admin token to unlock these tools for this browser session.</p>
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-        <input
-          type="password"
-          autoComplete="current-password"
-          value={adminTokenInput}
-          onChange={(event) => setAdminTokenInput(event.target.value)}
-          placeholder="Admin token"
-          className="min-w-0 flex-1 rounded-xl border border-(--border) bg-(--background) p-3"
-          required
-        />
-        <Button type="submit" disabled={adminChecking} className="rounded-xl px-5 py-3 font-semibold disabled:opacity-50">
-          {adminChecking ? 'Verifying...' : 'Unlock admin tools'}
-        </Button>
-      </div>
-      {adminAccessError && <p role="alert" className="mt-3 text-sm text-red-500">{adminAccessError}</p>}
-    </form>
-  ) : (
-    <>
-      <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm font-semibold text-primary">Admin tools unlocked for this session</p>
-        <button onClick={() => setAdminToken('')} className="text-sm font-semibold text-(--muted) hover:text-red-500">Lock admin tools</button>
-      </div>
-  <CatalogueHealth adminToken={adminToken} refreshKey={healthRefreshKey} />
-  <AffiliateClickAnalytics adminToken={adminToken} refreshKey={healthRefreshKey} />
-  <EbaySearch
-    adminToken={adminToken}
-    onImported={() => {
-      void refreshProducts()
-      setHealthRefreshKey((current) => current + 1)
-    }}
-  />
-  <AddProduct
-    adminToken={adminToken}
-    onProductAdded={(newProduct) => {
-      setApiProducts((currentProducts) => [
-        newProduct,
-        ...currentProducts,
-      ])
-    }}
-     />
-
-    <section className="py-2">
-      <RetailerManager adminToken={adminToken} />
-    </section>
-
-    <section className="py-2">
-      <AddProductPrice adminToken={adminToken} />
-    </section>
-
-    <section className="py-2">
-      <RakutenFeedImport
-        adminToken={adminToken}
-        onImported={() => {
-          void refreshProducts()
-          setHealthRefreshKey((current) => current + 1)
-        }}
-      />
-    </section>
-    </>
-  )}
-    </section>
-
         <section id="compare" className="scroll-mt-24 border-y border-border bg-muted/40 px-5 py-12">
           <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2 lg:px-8">
             <div className="overflow-hidden rounded-2xl bg-[#101c2c] p-6 text-white shadow-xl sm:p-8">
@@ -876,6 +820,74 @@ if (selectedProduct) {
     )}
   </div>
 </section>
+
+    <section id="admin" className="scroll-mt-24 mx-auto max-w-7xl px-5 py-10 lg:px-8">
+  <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Management</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">Worthly admin workspace</h2><p className="mt-1 text-sm text-muted-foreground">Manage the product catalogue, retailer offers, and incoming feeds.</p></div><Badge variant="outline">Private access</Badge></div>
+  {!adminToken ? (
+    <form onSubmit={unlockAdmin} className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <h3 className="text-xl font-bold">Administrator access</h3>
+      <p className="mt-1 text-sm text-(--muted)">Catalogue management is restricted. Enter your private admin token to unlock these tools for this browser session.</p>
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+        <input
+          type="password"
+          autoComplete="current-password"
+          value={adminTokenInput}
+          onChange={(event) => setAdminTokenInput(event.target.value)}
+          placeholder="Admin token"
+          className="min-w-0 flex-1 rounded-xl border border-(--border) bg-(--background) p-3"
+          required
+        />
+        <Button type="submit" disabled={adminChecking} className="rounded-xl px-5 py-3 font-semibold disabled:opacity-50">
+          {adminChecking ? 'Verifying...' : 'Unlock admin tools'}
+        </Button>
+      </div>
+      {adminAccessError && <p role="alert" className="mt-3 text-sm text-red-500">{adminAccessError}</p>}
+    </form>
+  ) : (
+    <>
+      <div className="mb-4 flex items-center justify-between">
+        <p className="text-sm font-semibold text-primary">Admin tools unlocked for this session</p>
+        <button onClick={() => setAdminToken('')} className="text-sm font-semibold text-(--muted) hover:text-red-500">Lock admin tools</button>
+      </div>
+  <CatalogueHealth adminToken={adminToken} refreshKey={healthRefreshKey} />
+  <AffiliateClickAnalytics adminToken={adminToken} refreshKey={healthRefreshKey} />
+  <EbaySearch
+    adminToken={adminToken}
+    onImported={() => {
+      void refreshProducts()
+      setHealthRefreshKey((current) => current + 1)
+    }}
+  />
+  <AddProduct
+    adminToken={adminToken}
+    onProductAdded={(newProduct) => {
+      setApiProducts((currentProducts) => [
+        newProduct,
+        ...currentProducts,
+      ])
+    }}
+     />
+
+    <section className="py-2">
+      <RetailerManager adminToken={adminToken} />
+    </section>
+
+    <section className="py-2">
+      <AddProductPrice adminToken={adminToken} />
+    </section>
+
+    <section className="py-2">
+      <RakutenFeedImport
+        adminToken={adminToken}
+        onImported={() => {
+          void refreshProducts()
+          setHealthRefreshKey((current) => current + 1)
+        }}
+      />
+    </section>
+    </>
+  )}
+    </section>
 
       <footer className="border-t border-(--border) bg-(--surface)">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between lg:px-8">
