@@ -13,15 +13,21 @@ from rakuten_feed import ParsedCatalog, RakutenProduct
 def _find_product(db: Session, item: RakutenProduct) -> models.Product | None:
     if item.upc:
         normalized = normalize_identifier(item.upc)
-        found = db.query(models.ProductIdentifier).filter(
+        identifiers = db.query(models.ProductIdentifier).filter(
             models.ProductIdentifier.identifier_type.in_(("UPC", "EAN", "GTIN")),
             models.ProductIdentifier.normalized_value == normalized,
-        ).first()
-        if found:
-            return db.get(models.Product, found.product_id)
+        ).all()
+        product_ids = {identifier.product_id for identifier in identifiers}
+        # A cross-type identifier collision is ambiguous; never pick an
+        # arbitrary product and attach another retailer's offer to it.
+        if len(product_ids) == 1:
+            return db.get(models.Product, next(iter(product_ids)))
+        if len(product_ids) > 1:
+            return None
 
     # MPNs are not globally unique across manufacturers. Only use an MPN
-    # when both records provide a brand and those brands match.
+    # when both records provide a brand and those brands match. Even then,
+    # match only when the brand+MPN pair identifies exactly one product.
     if item.manufacturer_part_number and item.brand and item.brand.strip():
         query = db.query(models.ProductIdentifier).filter(
             models.ProductIdentifier.identifier_type == "MPN",
@@ -30,11 +36,14 @@ def _find_product(db: Session, item: RakutenProduct) -> models.Product | None:
         )
         candidates = query.all()
         incoming_brand = item.brand.strip().casefold()
+        matching_product_ids = set()
         for identifier in candidates:
             candidate = db.get(models.Product, identifier.product_id)
             candidate_brand = (candidate.brand or "").strip().casefold() if candidate else ""
             if candidate and candidate_brand and candidate_brand == incoming_brand:
-                return candidate
+                matching_product_ids.add(candidate.id)
+        if len(matching_product_ids) == 1:
+            return db.get(models.Product, next(iter(matching_product_ids)))
     return None
 
 
