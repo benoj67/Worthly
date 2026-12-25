@@ -116,3 +116,92 @@ def test_product_filters_categories_and_server_sorting():
     finally:
         session.close()
         engine.dispose()
+
+
+
+def test_catalogue_duplicate_candidates_are_conservative_and_never_merge():
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+
+    try:
+        session.add_all([
+            models.Product(
+                name="  GeForce RTX 5070 ",
+                brand=" NVIDIA ",
+                category="Graphics Cards",
+                model_number=" RTX5070-12G ",
+            ),
+            models.Product(
+                name="geforce   rtx 5070",
+                brand="nvidia",
+                category="Graphics Cards",
+                model_number="rtx5070-12g",
+            ),
+            models.Product(
+                name="GeForce RTX 5070",
+                brand="NVIDIA",
+                category="Graphics Cards",
+                model_number="RTX5070-16G",
+            ),
+            models.Product(
+                name="Gaming Laptop",
+                brand="ASUS",
+                category="Computers",
+            ),
+            models.Product(
+                name=" gaming laptop ",
+                brand=" asus ",
+                category="Computers",
+            ),
+            models.Product(
+                name="Gaming Laptop",
+                brand=None,
+                category="Computers",
+            ),
+        ])
+        session.commit()
+
+        result = crud.get_catalogue_duplicate_candidates(session)
+
+        assert result["automatic_merging"] is False
+        assert result["total_candidate_groups"] == 2
+        high = next(
+            group for group in result["candidate_groups"]
+            if group["confidence"] == "high"
+        )
+        assert high["match_type"] == "brand_name_model"
+        assert len(high["products"]) == 2
+        review = next(
+            group for group in result["candidate_groups"]
+            if group["confidence"] == "review"
+        )
+        assert review["match_type"] == "brand_name"
+        assert len(review["products"]) == 2
+        assert session.query(models.Product).count() == 6
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_catalogue_duplicate_candidates_limit_groups():
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+
+    try:
+        session.add_all([
+            models.Product(name="Duplicate", brand="Brand", category="Test")
+            for i in range(2)
+        ] + [
+            models.Product(name="Other", brand="Brand", category="Test")
+            for i in range(2)
+        ])
+        session.commit()
+
+        result = crud.get_catalogue_duplicate_candidates(session, limit=1)
+        assert len(result["candidate_groups"]) == 1
+        assert result["total_candidate_groups"] == 2
+    finally:
+        session.close()
+        engine.dispose()

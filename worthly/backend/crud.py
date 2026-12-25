@@ -565,6 +565,63 @@ def create_product_identifier(
     return db_identifier
 
 
+def get_catalogue_duplicate_candidates(db: Session, limit: int = 100):
+    """Find conservative exact-name/brand candidates for manual review only."""
+    products = db.query(models.Product).order_by(models.Product.id.asc()).all()
+    groups = {}
+
+    def key_part(value):
+        return " ".join((value or "").casefold().split())
+
+    for product in products:
+        name = key_part(product.name)
+        brand = key_part(product.brand)
+        model_number = key_part(product.model_number)
+        # Require a name and brand. Without both, a candidate group is too
+        # weak to be useful and risks suggesting unrelated products.
+        if not name or not brand:
+            continue
+        key = (brand, name, model_number)
+        groups.setdefault(key, []).append(product)
+
+    candidates = []
+    for (brand, name, model_number), matches in groups.items():
+        if len(matches) < 2:
+            continue
+        candidates.append({
+            "match_type": "brand_name_model" if model_number else "brand_name",
+            "confidence": "high" if model_number else "review",
+            "reason": (
+                "Same normalized brand, product name, and model number."
+                if model_number
+                else "Same normalized brand and product name; model numbers are missing."
+            ),
+            "products": [
+                {
+                    "id": item.id,
+                    "name": item.name,
+                    "brand": item.brand,
+                    "model_number": item.model_number,
+                    "category": item.category,
+                    "image_url": item.image_url,
+                }
+                for item in matches
+            ],
+        })
+
+    candidates.sort(
+        key=lambda group: (
+            0 if group["confidence"] == "high" else 1,
+            group["products"][0]["id"],
+        )
+    )
+    return {
+        "candidate_groups": candidates[:limit],
+        "total_candidate_groups": len(candidates),
+        "automatic_merging": False,
+    }
+
+
 def get_catalogue_health(db: Session, stale_days: int = 7):
     """Return aggregate catalogue quality and freshness metrics."""
     cutoff = datetime.now(timezone.utc) - timedelta(days=stale_days)
