@@ -183,16 +183,25 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
 
   const visibleOffers = useMemo(() => {
     const filtered = retailer === 'all' ? offers : offers.filter(offer => offer.retailer === retailer)
-    if (sort === 'price') return [...filtered].sort((a, b) => {
+    if (sort === 'price-asc' || sort === 'price-desc') return [...filtered].sort((a, b) => {
       if (a.currency !== b.currency) {
         if (a.currency === 'CAD') return -1
         if (b.currency === 'CAD') return 1
         return a.currency.localeCompare(b.currency)
       }
-      return (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY)
+      if (a.price === null) return b.price === null ? 0 : 1
+      if (b.price === null) return -1
+      return sort === 'price-asc' ? a.price - b.price : b.price - a.price
     })
+    if (sort === 'retailer') return [...filtered].sort((a, b) => a.retailer.localeCompare(b.retailer) || a.title.localeCompare(b.title))
     return filtered
   }, [offers, retailer, sort])
+
+  useEffect(() => {
+    if (retailer !== 'all' && offers.length > 0 && !offers.some(offer => offer.retailer === retailer)) {
+      setRetailer('all')
+    }
+  }, [offers, retailer])
 
   if (query.trim().length < 2) return null
 
@@ -231,7 +240,9 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
               <SelectTrigger id="marketplace-sort"><SelectValue placeholder="Best match" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="bestMatch">Best match</SelectItem>
-                <SelectItem value="price">Price (within currency)</SelectItem>
+                <SelectItem value="price-asc">Price: low to high</SelectItem>
+                <SelectItem value="price-desc">Price: high to low</SelectItem>
+                <SelectItem value="retailer">Retailer: A to Z</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -247,14 +258,21 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         )}
 
         {!loading && offers.length === 0 && providerErrors.length === 0 && (
-          <p className="mt-5 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">No live offers matched this search yet.</p>
+          <p className="mt-5 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">No offers matched this search. Try a broader product name or a different search term.</p>
+        )}
+
+        {!loading && offers.length > 0 && visibleOffers.length === 0 && (
+          <div className="mt-5 flex flex-col items-start gap-3 rounded-xl border border-dashed border-border p-6 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">No offers from {retailer} matched the current results.</p>
+            <Button size="sm" variant="outline" onClick={() => setRetailer('all')}>Show all retailers</Button>
+          </div>
         )}
 
         {visibleOffers.length > 0 && (
           <>
             <div className="mt-4 flex items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">Showing {visibleOffers.length} combined offers · CAD is grouped first; other currencies are sorted separately, not converted.</p>
-              <Button size="sm" variant="ghost" onClick={() => { setRetailer('all'); setSort('bestMatch') }}>Reset</Button>
+              <p className="text-xs text-muted-foreground">Showing {visibleOffers.length} of {offers.length} offers · currencies stay separate; CAD appears first and is not converted.</p>
+              <Button size="sm" variant="ghost" onClick={() => { setRetailer('all'); setSort('bestMatch') }} disabled={retailer === 'all' && sort === 'bestMatch'}>Reset filters</Button>
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {visibleOffers.map(offer => (
