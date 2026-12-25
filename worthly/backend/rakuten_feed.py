@@ -58,7 +58,12 @@ def _price(value: str, field_name: str) -> Decimal | None:
         result = Decimal(normalized)
     except InvalidOperation as exc:
         raise ValueError(f"Invalid {field_name} value in Rakuten feed") from exc
-    if not result.is_finite() or result < 0:
+    if (
+        not result.is_finite()
+        or result < 0
+        or result.as_tuple().exponent < -2
+        or result >= Decimal("100000000")
+    ):
         raise ValueError(f"Invalid {field_name} value in Rakuten feed")
     return result
 
@@ -75,6 +80,9 @@ def parse_product_catalog(
     header: list[str] | None = None
     trailer_count: int | None = None
     products: list[RakutenProduct] = []
+    seen_product_ids: set[str] = set()
+    seen_skus: set[str] = set()
+    trailer_seen = False
 
     for row in rows:
         if not row or not any(cell.strip() for cell in row):
@@ -84,24 +92,33 @@ def parse_product_catalog(
         if record_type == "HDR":
             if header is not None:
                 raise ValueError("Rakuten feed contains multiple headers")
-            if len(row) < 4:
+            if products or trailer_count is not None:
+                raise ValueError("Rakuten feed header must be the first record")
+            if len(row) != 4 or not all(value.strip() for value in row[1:]):
                 raise ValueError("Rakuten feed header is incomplete")
             header = row
             continue
 
         if record_type == "TRL":
+            if header is None:
+                raise ValueError("Rakuten feed trailer appeared before header")
             if trailer_count is not None or len(row) != 2:
                 raise ValueError("Rakuten feed trailer is invalid")
             try:
                 trailer_count = int(row[1])
             except ValueError as exc:
                 raise ValueError("Rakuten feed trailer count is invalid") from exc
+            if trailer_count < 0:
+                raise ValueError("Rakuten feed trailer count is invalid")
+            trailer_seen = True
             continue
 
         if header is None:
             raise ValueError("Rakuten product record appeared before header")
-        if trailer_count is not None:
+        if trailer_seen:
             raise ValueError("Rakuten product record appeared after trailer")
+        if record_type != row[0].strip() or record_type in {"HDR", "TRL"}:
+            raise ValueError("Rakuten feed contains an invalid record type")
         if len(row) < 38:
             raise ValueError("Rakuten product record has fewer than 38 fields")
 
@@ -116,6 +133,21 @@ def parse_product_catalog(
         elif len(fields) not in (38, 50):
             raise ValueError("Rakuten full-feed record has an unexpected field count")
 
+        # A merchant ID or SKU must identify every listing; duplicates in one
+        # file are ambiguous and must not silently overwrite earlier rows.
+        product_id = _optional(fields[0])
+        sku = _optional(fields[2])
+        if not product_id and not sku:
+            raise ValueError("Rakuten product record is missing its product ID and SKU")
+        if product_id and product_id in seen_product_ids:
+            raise ValueError("Rakuten feed contains a duplicate product ID")
+        if sku and sku in seen_skus:
+            raise ValueError("Rakuten feed contains a duplicate SKU")
+        if product_id:
+            seen_product_ids.add(product_id)
+        if sku:
+            seen_skus.add(sku)
+
         # Deletion records need identifiers, not price fields.
         retail = _price(fields[13], "retail price")
         sale = _price(fields[12], "sale price")
@@ -123,14 +155,16 @@ def parse_product_catalog(
             raise ValueError("Rakuten product record is missing retail price")
         price = sale if sale is not None and sale > 0 else retail
         currency = fields[25].upper()
-        if len(currency) != 3:
+        if len(currency) != 3 or not currency.isalpha():
             raise ValueError("Rakuten product record has an invalid currency")
+        if modification != "D" and not fields[1]:
+            raise ValueError("Rakuten product record is missing its product name")
 
         products.append(
             RakutenProduct(
-                product_id=_optional(fields[0]),
+                product_id=product_id,
                 name=fields[1],
-                sku=fields[2],
+                sku=sku or "",
                 category=fields[3],
                 product_url=fields[5],
                 image_url=fields[6],
