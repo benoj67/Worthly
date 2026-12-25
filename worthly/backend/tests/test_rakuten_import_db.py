@@ -332,3 +332,95 @@ def test_invalid_upc_is_never_used_for_matching_or_saved(db, retailer):
     assert db.query(models.ProductIdentifier).filter_by(
         normalized_value="012345678904"
     ).count() == 0
+
+
+def test_sku_only_offer_is_enriched_with_external_product_id(db, retailer):
+    product = models.Product(
+        name="Existing Laptop", brand="Example Brand", category="Computers"
+    )
+    db.add(product)
+    db.flush()
+    offer = models.RetailerOffer(
+        retailer_id=retailer.id,
+        product_id=product.id,
+        retailer_sku="SKU-1",
+        external_product_id=None,
+    )
+    db.add(offer)
+    db.add(models.ProductIdentifier(
+        product_id=product.id,
+        identifier_type="UPC",
+        identifier_value="012345678905",
+        normalized_value="012345678905",
+        source="test",
+    ))
+    db.commit()
+
+    result = import_rakuten_catalog(db, catalog(product_record()), retailer.id)
+
+    db.refresh(offer)
+    assert offer.external_product_id == "merchant-product-1"
+    assert db.query(models.RetailerOffer).count() == 1
+    assert result["updated_offers"] == 1
+
+
+def test_conflicting_external_id_and_sku_rolls_back_import(db, retailer):
+    first_product = models.Product(
+        name="First Product", brand="Example Brand", category="Computers"
+    )
+    second_product = models.Product(
+        name="Second Product", brand="Example Brand", category="Computers"
+    )
+    db.add_all([first_product, second_product])
+    db.flush()
+    db.add_all([
+        models.RetailerOffer(
+            retailer_id=retailer.id,
+            product_id=first_product.id,
+            external_product_id="merchant-product-1",
+            retailer_sku="OTHER-SKU",
+        ),
+        models.RetailerOffer(
+            retailer_id=retailer.id,
+            product_id=second_product.id,
+            external_product_id="different-product",
+            retailer_sku="SKU-1",
+        ),
+    ])
+    db.commit()
+
+    with pytest.raises(ValueError, match="point to different offers"):
+        import_rakuten_catalog(db, catalog(product_record()), retailer.id)
+
+    assert db.query(models.RetailerOffer).count() == 2
+    assert db.query(models.ProductPrice).count() == 0
+
+
+def test_ambiguous_duplicate_sku_is_rejected_without_import(db, retailer):
+    first = models.Product(name="First", category="Computers")
+    second = models.Product(name="Second", category="Computers")
+    db.add_all([first, second])
+    db.flush()
+    db.add_all([
+        models.RetailerOffer(
+            retailer_id=retailer.id, product_id=first.id,
+            external_product_id="other-1", retailer_sku="SKU-DUPLICATE",
+        ),
+        models.RetailerOffer(
+            retailer_id=retailer.id, product_id=second.id,
+            external_product_id="other-2", retailer_sku="SKU-DUPLICATE",
+        ),
+    ])
+    db.commit()
+
+    with pytest.raises(ValueError, match="SKU maps to multiple offers"):
+        import_rakuten_catalog(
+            db,
+            catalog(product_record(
+                product_id=None, sku="SKU-DUPLICATE",
+                upc=None, manufacturer_part_number=None,
+            )),
+            retailer.id,
+        )
+
+    assert db.query(models.ProductPrice).count() == 0
