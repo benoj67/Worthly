@@ -483,9 +483,11 @@ if (selectedProduct) {
 
           <div className="flex items-center gap-2 md:hidden">
             <button
-              onClick={() => setDarkMode(!darkMode)}
-              className="rounded-lg border border-(--border) p-2"
-              aria-label="Toggle colour theme"
+              onClick={toggleTheme}
+              className="rounded-lg border border-(--border) p-2 transition hover:bg-white/10"
+              aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+              aria-pressed={darkMode}
+              title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
             >
               {darkMode ? <Sun size={18} /> : <Moon size={18} />}
             </button>
