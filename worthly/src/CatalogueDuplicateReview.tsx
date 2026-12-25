@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react'
+import { Badge } from './components/ui/badge'
+import { Button } from './components/ui/button'
+import { RefreshCw, ShieldAlert } from 'lucide-react'
+
+type DuplicateProduct = {
+  id: number
+  name: string
+  brand: string | null
+  model_number: string | null
+  category: string | null
+  image_url: string | null
+}
+
+type DuplicateGroup = {
+  match_type: string
+  confidence: 'high' | 'review'
+  reason: string
+  products: DuplicateProduct[]
+}
+
+type DuplicateResponse = {
+  candidate_groups: DuplicateGroup[]
+  total_candidate_groups: number
+  automatic_merging: false
+}
+
+type Props = {
+  adminToken: string
+  refreshKey?: number
+}
+
+const API_URL = 'https://worthly-api.onrender.com'
+
+export default function CatalogueDuplicateReview({ adminToken, refreshKey = 0 }: Props) {
+  const [data, setData] = useState<DuplicateResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  async function loadCandidates() {
+    setLoading(true)
+    setError('')
+    try {
+      const response = await fetch(`${API_URL}/api/admin/catalogue-duplicate-candidates?limit=100`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(result?.detail || 'Unable to load duplicate candidates.')
+      setData(result as DuplicateResponse)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load duplicate candidates.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void loadCandidates()
+  }, [adminToken, refreshKey])
+
+  return (
+    <section className="mb-8 rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-semibold tracking-tight">Possible duplicate products</h3>
+            {data && <Badge variant="secondary">{data.total_candidate_groups} groups</Badge>}
+          </div>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Review similar catalogue records before making any manual data changes.
+          </p>
+        </div>
+        <Button type="button" variant="outline" size="sm" onClick={() => void loadCandidates()} disabled={loading}>
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          {loading ? 'Checking…' : 'Refresh'}
+        </Button>
+      </div>
+
+      <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-sm">
+        <ShieldAlert size={17} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+        <p className="text-muted-foreground">
+          Review only. Worthly does not automatically merge, edit, or delete any product records.
+        </p>
+      </div>
+
+      {error && <p role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
+      {loading && !data && <p role="status" className="mt-4 text-sm text-muted-foreground">Checking for possible duplicates…</p>}
+      {data && data.candidate_groups.length === 0 && (
+        <div className="mt-4 rounded-xl border border-dashed border-border p-6 text-center">
+          <p className="text-sm font-medium">No duplicate candidates found</p>
+          <p className="mt-1 text-xs text-muted-foreground">The current catalogue has no matching brand, name, and model groups.</p>
+        </div>
+      )}
+
+      <div className="mt-4 space-y-4">
+        {data?.candidate_groups.map((group, index) => (
+          <article key={`${group.match_type}-${group.products.map((product) => product.id).join('-')}`} className="rounded-xl border border-border/80 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold">Candidate group {index + 1}</p>
+              <Badge variant={group.confidence === 'high' ? 'default' : 'secondary'}>
+                {group.confidence === 'high' ? 'High confidence' : 'Needs review'}
+              </Badge>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">{group.reason}</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {group.products.map((product) => (
+                <div key={product.id} className="flex min-w-0 gap-3 rounded-lg bg-muted/40 p-3">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background">
+                    {product.image_url
+                      ? <img src={product.image_url} alt="" loading="lazy" className="h-full w-full object-contain" />
+                      : <span className="text-xs text-muted-foreground">No image</span>}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="line-clamp-2 text-sm font-medium">{product.name}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{product.brand || 'Brand missing'} · ID {product.id}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Model: {product.model_number || 'Not recorded'}</p>
+                    {product.category && <p className="mt-1 text-xs text-muted-foreground">{product.category}</p>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </article>
+        ))}
+      </div>
+      {data && data.total_candidate_groups > data.candidate_groups.length && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Showing the first {data.candidate_groups.length} of {data.total_candidate_groups} groups. The endpoint is limited to 100 per request.
+        </p>
+      )}
+    </section>
+  )
+}
