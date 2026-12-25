@@ -150,4 +150,145 @@ test.describe("Worthly storefront", () => {
     );
     expect(highImpactViolations).toEqual([]);
   });
+
+  test("combines eBay and catalogue offers while reporting an unavailable retailer", async ({
+    page,
+  }) => {
+    await page.route("**/api/ebay/search?**", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: [
+            {
+              item_id: "ebay-1",
+              title: "Wireless headphones - eBay",
+              price: 89.99,
+              currency: "CAD",
+              item_url: "https://www.ebay.ca/itm/ebay-1",
+              condition: "New",
+            },
+          ],
+        }),
+      }),
+    );
+    await page.route("**/api/amazon/search?**", (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "Amazon catalogue access is unavailable." }),
+      }),
+    );
+    await page.route("**/api/marketplace/catalogue-search?**", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: [
+            {
+              id: "catalogue-1",
+              retailer: "Retailer One",
+              title: "Wireless headphones - retailer",
+              price: 79.99,
+              currency: "CAD",
+              item_url: "https://retailer.example/products/headphones",
+              source: "Retailer feed",
+              recorded_at: "2026-12-20T12:00:00Z",
+            },
+          ],
+        }),
+      }),
+    );
+
+    await page.goto("/");
+    await page.getByRole("textbox", { name: "Search Worthly products" }).fill("wireless headphones");
+    await page.getByRole("button", { name: /^search$/i }).click();
+
+    await expect(
+      page.getByRole("heading", { name: /marketplace results for “wireless headphones”/i }),
+    ).toBeVisible();
+    await expect(page.getByText("Wireless headphones - eBay")).toBeVisible();
+    await expect(page.getByText("Wireless headphones - retailer")).toBeVisible();
+    await expect(page.getByText(/Amazon\.ca: Amazon catalogue access is unavailable\./)).toBeVisible();
+    await expect(page.getByText("1/3 sources responding")).toBeVisible();
+  });
+
+  test("sorts combined offers by price without mixing currencies", async ({ page }) => {
+    await page.route("**/api/ebay/search?**", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: [
+            { item_id: "ebay-1", title: "Headphones at eBay", price: 120, currency: "CAD" },
+            { item_id: "ebay-2", title: "Headphones in USD", price: 5, currency: "USD" },
+          ],
+        }),
+      }),
+    );
+    await page.route("**/api/amazon/search?**", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [] }) }),
+    );
+    await page.route("**/api/marketplace/catalogue-search?**", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: [{ id: "catalogue-1", retailer: "Retailer One", title: "Headphones at retailer", price: 80, currency: "CAD" }],
+        }),
+      }),
+    );
+
+    await page.goto("/");
+    await page.getByRole("textbox", { name: "Search Worthly products" }).fill("headphones");
+    await page.getByRole("button", { name: /^search$/i }).click();
+    const results = page.locator("article");
+    await expect(results).toHaveCount(3);
+
+    await page.getByRole("combobox", { name: "Sort combined results" }).click();
+    await page.getByRole("option", { name: "Price: low to high" }).click();
+
+    await expect(results.nth(0)).toContainText("Headphones at retailer");
+    await expect(results.nth(1)).toContainText("Headphones at eBay");
+    await expect(results.nth(2)).toContainText("Headphones in USD");
+  });
+
+  test("filters combined offers by retailer and resets the filter", async ({ page }) => {
+    await page.route("**/api/ebay/search?**", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ items: [{ item_id: "ebay-1", title: "eBay headphones", price: 90, currency: "CAD" }] }),
+      }),
+    );
+    await page.route("**/api/amazon/search?**", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ items: [{ asin: "amazon-1", title: "Amazon headphones", price: 95, currency: "CAD" }] }),
+      }),
+    );
+    await page.route("**/api/marketplace/catalogue-search?**", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ items: [] }),
+      }),
+    );
+
+    await page.goto("/");
+    await page.getByRole("textbox", { name: "Search Worthly products" }).fill("headphones");
+    await page.getByRole("button", { name: /^search$/i }).click();
+    const results = page.locator("article");
+    await expect(results).toHaveCount(2);
+
+    await page.getByRole("combobox", { name: "Retailer" }).click();
+    await page.getByRole("option", { name: "Amazon.ca" }).click();
+    await expect(results).toHaveCount(1);
+    await expect(results.first()).toContainText("Amazon headphones");
+
+    await page.getByRole("button", { name: "Reset filters" }).click();
+    await expect(results).toHaveCount(2);
+    await expect(page.getByText("Showing 2 of 2 offers")).toBeVisible();
+  });
 });
