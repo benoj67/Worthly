@@ -82,7 +82,7 @@ def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str)
                 )
             else:
                 message = (
-                    "Amazon OAuth rejected the credential request. Confirm the Credential ID, "
+                    "Amazon OAuth rejected the Credential ID/Secret pair. Confirm the Credential ID, "
                     "rotated Secret, version 3.1, and Creators API client registration."
                 )
             raise AmazonApiError(message, status_code=503) from None
