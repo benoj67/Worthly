@@ -55,8 +55,11 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
   }, [adminToken])
 
   useEffect(() => {
-    void loadHealth()
+    const timer = window.setTimeout(() => {
+      void loadHealth()
+    }, 0)
     return () => {
+      window.clearTimeout(timer)
       requestIdRef.current += 1
     }
   }, [adminToken, refreshKey, loadHealth])

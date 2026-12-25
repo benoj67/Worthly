@@ -51,8 +51,11 @@ export default function AffiliateClickAnalytics({ adminToken, refreshKey = 0 }: 
   }, [adminToken])
 
   useEffect(() => {
-    void loadSummary()
+    const timer = window.setTimeout(() => {
+      void loadSummary()
+    }, 0)
     return () => {
+      window.clearTimeout(timer)
       requestIdRef.current += 1
     }
   }, [adminToken, refreshKey, loadSummary])

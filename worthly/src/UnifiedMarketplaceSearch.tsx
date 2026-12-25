@@ -50,10 +50,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   useEffect(() => {
     const normalized = query.trim()
     if (normalized.length < 2) {
-      setOffers([])
-      setProviderState({ 'eBay Canada': 'loading', 'Amazon.ca': 'loading', 'Worthly catalogue': 'loading' })
-      setProviderErrors([])
-      setLoading(false)
+      window.setTimeout(() => {
+        setOffers([])
+        setProviderState({ 'eBay Canada': 'loading', 'Amazon.ca': 'loading', 'Worthly catalogue': 'loading' })
+        setProviderErrors([])
+        setLoading(false)
+      }, 0)
       return
     }
 
@@ -199,7 +201,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
 
   useEffect(() => {
     if (retailer !== 'all' && offers.length > 0 && !offers.some(offer => offer.retailer === retailer)) {
-      setRetailer('all')
+      window.setTimeout(() => setRetailer('all'), 0)
     }
   }, [offers, retailer])
 

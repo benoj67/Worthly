@@ -60,8 +60,11 @@ export default function CatalogueDuplicateReview({ adminToken, refreshKey = 0 }:
   }, [adminToken])
 
   useEffect(() => {
-    void loadCandidates()
+    const timer = window.setTimeout(() => {
+      void loadCandidates()
+    }, 0)
     return () => {
+      window.clearTimeout(timer)
       requestIdRef.current += 1
     }
   }, [adminToken, refreshKey, loadCandidates])

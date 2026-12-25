@@ -70,8 +70,11 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
   }, [adminToken])
 
   useEffect(() => {
-    void loadStatus()
+    const timer = window.setTimeout(() => {
+      void loadStatus()
+    }, 0)
     return () => {
+      window.clearTimeout(timer)
       requestIdRef.current += 1
     }
   }, [adminToken, loadStatus])
