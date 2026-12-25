@@ -395,7 +395,7 @@ if (selectedProduct) {
             <span className="text-[22px] font-semibold tracking-tight">Worthly<span className="text-primary">.</span></span>
           </a>
 
-          <nav className="hidden items-center gap-7 md:flex">
+          <nav aria-label="Primary navigation" className="hidden items-center gap-7 md:flex">
             {navigation.map((item) => (
               <a key={item.label} href={item.href} className="text-sm font-medium text-slate-300 transition-colors hover:text-white">
                 {item.label}
@@ -423,9 +423,12 @@ if (selectedProduct) {
               {darkMode ? <Sun size={18} /> : <Moon size={18} />}
             </button>
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
               className="rounded-lg border border-(--border) p-2"
-              aria-label="Toggle navigation menu"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-primary-navigation"
             >
               {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -433,7 +436,7 @@ if (selectedProduct) {
         </div>
 
         {mobileMenuOpen && (
-          <nav className="border-t border-white/10 bg-[#101c2c] px-5 py-4 text-white md:hidden">
+          <nav id="mobile-primary-navigation" aria-label="Mobile navigation" className="border-t border-white/10 bg-[#101c2c] px-5 py-4 text-white md:hidden">
             {navigation.map((item) => (
               <a
                 key={item.label}
@@ -528,7 +531,7 @@ if (selectedProduct) {
         <LiveEbaySearch key={searchRequestId} query={activeSearch} />
 
         
-<section id="products" className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
+<section id="products" className="scroll-mt-24 mx-auto max-w-7xl px-5 py-12 lg:px-8">
   <div className="mb-6">
     <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
       Worthly catalogue
@@ -685,7 +688,7 @@ if (selectedProduct) {
 )}
 </section>
 
-    <section id="admin" className="mx-auto max-w-7xl px-5 py-10 lg:px-8">
+    <section id="admin" className="scroll-mt-24 mx-auto max-w-7xl px-5 py-10 lg:px-8">
   <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Management</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">Worthly admin workspace</h2><p className="mt-1 text-sm text-muted-foreground">Manage the product catalogue, retailer offers, and incoming feeds.</p></div><Badge variant="outline">Private access</Badge></div>
   {!adminToken ? (
     <form onSubmit={unlockAdmin} className="rounded-2xl border border-border bg-card p-6 shadow-sm">
@@ -753,7 +756,7 @@ if (selectedProduct) {
   )}
     </section>
 
-        <section id="compare" className="border-y border-border bg-muted/40 px-5 py-12">
+        <section id="compare" className="scroll-mt-24 border-y border-border bg-muted/40 px-5 py-12">
           <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2 lg:px-8">
             <div className="overflow-hidden rounded-2xl bg-[#101c2c] p-6 text-white shadow-xl sm:p-8">
               <div className="flex items-center gap-3"><div className="rounded-xl bg-emerald-400/15 p-2.5 text-emerald-300"><TrendingDown size={24}/></div><div><p className="text-lg font-bold">Price intelligence</p><p className="text-sm text-slate-300">Understand the price before you buy.</p></div></div>
@@ -783,7 +786,7 @@ if (selectedProduct) {
           </div>
         </section>
 
-        <section id="explore" className="mx-auto max-w-7xl px-5 py-16 text-center lg:px-8">
+        <section id="explore" className="scroll-mt-24 mx-auto max-w-7xl px-5 py-16 text-center lg:px-8">
           <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-primary">The smarter way to shop</p>
           <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Buy with confidence.</h2>
           <p className="mx-auto mt-4 max-w-xl leading-7 text-(--muted)">
@@ -795,7 +798,7 @@ if (selectedProduct) {
 
       <PriceAlerts products={[...apiProducts, ...watchlistProducts.filter((saved) => !apiProducts.some((item) => item.id === saved.id))]} />
 
-<section id="watchlist" className="border-y border-border bg-muted/25">
+<section id="watchlist" className="scroll-mt-24 border-y border-border bg-muted/25">
   <div className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div>
