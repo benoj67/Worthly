@@ -13,11 +13,11 @@ type ProductCardProps = {
 
 function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps) {
   return (
-    <Card className="group flex h-full flex-col overflow-hidden rounded-xl border-border/80 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-xl hover:shadow-slate-950/[0.07]">
+    <Card className="group flex h-full flex-col overflow-hidden rounded-2xl border-border/80 bg-card shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-lg hover:shadow-slate-950/[0.06]">
       <button
         type="button"
         onClick={onView}
-        className="relative flex aspect-[5/4] w-full items-center justify-center overflow-hidden bg-muted/25 text-left"
+        className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-muted/40 text-left"
         aria-label={`View ${product.name} details`}
       >
         {product.image_url ? (
@@ -25,7 +25,7 @@ function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps
             src={product.image_url}
             alt={product.name}
             loading="lazy"
-            className="h-full w-full object-contain p-6 transition-transform duration-300 group-hover:scale-[1.04]"
+            className="h-full w-full object-contain p-7 transition-transform duration-300 group-hover:scale-[1.04] sm:p-8"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
@@ -44,7 +44,7 @@ function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
               {product.brand || 'Product'}
             </p>
-            <h3 className="mt-1.5 line-clamp-2 min-h-12 text-[15px] font-semibold leading-6 tracking-tight">
+            <h3 className="mt-1.5 line-clamp-2 min-h-12 text-[15px] font-semibold leading-6 tracking-tight sm:text-base">
               {product.name}
             </h3>
           </div>
@@ -65,7 +65,7 @@ function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps
           <p className="mt-2 truncate text-xs text-muted-foreground">Model: {product.model_number}</p>
         )}
 
-        <CardFooter className="mt-auto flex items-center justify-between gap-3 px-0 pb-0 pt-4">
+        <CardFooter className="mt-auto flex items-center justify-between gap-3 border-t border-border/70 px-0 pb-0 pt-4">
           <span className="text-xs text-muted-foreground">Worthly catalogue</span>
           <Button type="button" size="sm" onClick={onView}>
             View details <ArrowUpRight size={15} />
