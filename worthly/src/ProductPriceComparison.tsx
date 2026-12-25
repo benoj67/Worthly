@@ -31,6 +31,11 @@ function getAgeInDays(recordedAt: string) {
   return Math.max(0, Math.floor((Date.now() - timestamp) / 86_400_000))
 }
 
+function isOlderThanThirtyDays(recordedAt: string) {
+  const timestamp = new Date(recordedAt).getTime()
+  return !Number.isNaN(timestamp) && timestamp < Date.now() - 30 * 86_400_000
+}
+
 function ProductPriceComparison({ productId }: Props) {
   const [prices, setPrices] = useState<ProductPrice[]>([])
   const [loading, setLoading] = useState(true)
@@ -81,7 +86,7 @@ function ProductPriceComparison({ productId }: Props) {
           <div>
             <CardTitle>Compare retailers</CardTitle>
             <CardDescription className="mt-1">
-              Available offers, ranked by item price within each currency.
+              Recorded retailer prices, ranked within each currency. Confirm the current price and delivery cost at checkout.
             </CardDescription>
           </div>
           {!loading && !error && prices.length > 0 && (
@@ -113,7 +118,7 @@ function ProductPriceComparison({ productId }: Props) {
             )}
             {offers.map((item, index) => {
               const ageInDays = getAgeInDays(item.recorded_at)
-              const isOlderRecord = ageInDays !== null && ageInDays > 30
+              const isOlderRecord = isOlderThanThirtyDays(item.recorded_at)
               const recordedAt = new Date(item.recorded_at)
               const recordedLabel = Number.isNaN(recordedAt.getTime())
                 ? 'Date unavailable'
@@ -128,7 +133,7 @@ function ProductPriceComparison({ productId }: Props) {
                     <div className="min-w-0 flex-1 space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <h4 className="font-semibold">{item.retailer_name}</h4>
-                        {index === 0 && <Badge>Lowest item price</Badge>}
+                        {index === 0 && <Badge>Lowest recorded price</Badge>}
                         {item.availability && <Badge variant="outline">{item.availability}</Badge>}
                         {isOlderRecord && (
                           <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-300">
@@ -184,7 +189,7 @@ function ProductPriceComparison({ productId }: Props) {
 
         {!loading && !error && prices.length > 0 && (
           <p className="border-t border-border/70 pt-3 text-xs leading-5 text-muted-foreground">
-            Lowest-price labels compare item prices only within the same currency. Shipping and other checkout fees are not included in the ranking; check the retailer's checkout total before buying. Records older than 30 days are flagged for review. The recorded date is when Worthly stored the price, not necessarily a live retailer verification. Price and availability may change.
+            The lowest recorded price compares stored item prices only within the same currency; it is not a live price guarantee. Shipping and other checkout fees are not included in the ranking. Records more than 30 days old are flagged for review. The recorded date is when Worthly stored the price, not necessarily when the retailer last verified it. Confirm price, availability, and delivery cost at checkout.
           </p>
         )}
       </CardContent>
