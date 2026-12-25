@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ProductDetails from './ProductDetails'
 import ProductCard from './ProductCard'
 import { Button } from './components/ui/button'
@@ -45,6 +45,7 @@ function App() {
   const [apiSort, setApiSort] = useState('name')
   const [activeSearch, setActiveSearch] = useState('')
   const [searchRequestId, setSearchRequestId] = useState(0)
+  const catalogueRequestRef = useRef(0)
   const [apiProducts, setApiProducts] = useState<ApiProduct[]>([])
   const [apiLoading, setApiLoading] = useState(true)
   const [hasMoreProducts, setHasMoreProducts] = useState(false)
@@ -129,6 +130,7 @@ async function unlockAdmin(e: React.FormEvent<HTMLFormElement>) {
 
 
 async function refreshProducts() {
+  const requestId = ++catalogueRequestRef.current
   try {
     setApiLoading(true)
     setApiError('')
@@ -137,22 +139,26 @@ async function refreshProducts() {
       getProducts(activeSearch, 50, 0, selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory, apiSort),
       getProductCategories(),
     ])
+    if (requestId !== catalogueRequestRef.current) return
     setApiProducts(data)
     setHasMoreProducts(data.length === 50)
     setAvailableCategories(categories)
   } catch (error) {
-    setApiError(
-      error instanceof Error
-        ? error.message
-        : 'Unable to load products'
-    )
+    if (requestId === catalogueRequestRef.current) {
+      setApiError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to load products'
+      )
+    }
   } finally {
-    setApiLoading(false)
+    if (requestId === catalogueRequestRef.current) setApiLoading(false)
   }
 }
 
 useEffect(() => {
   let cancelled = false
+  const requestId = ++catalogueRequestRef.current
 
   async function loadProducts() {
     try {
@@ -161,13 +167,13 @@ useEffect(() => {
 
       const [data, categories] = await Promise.all([getProducts(), getProductCategories()])
 
-      if (!cancelled) {
+      if (!cancelled && requestId === catalogueRequestRef.current) {
         setApiProducts(data)
         setHasMoreProducts(data.length === 50)
         setAvailableCategories(categories)
       }
     } catch (error) {
-      if (!cancelled) {
+      if (!cancelled && requestId === catalogueRequestRef.current) {
         setApiError(
           error instanceof Error
             ? error.message
@@ -175,7 +181,7 @@ useEffect(() => {
         )
       }
     } finally {
-      if (!cancelled) {
+      if (!cancelled && requestId === catalogueRequestRef.current) {
         setApiLoading(false)
       }
     }
@@ -292,6 +298,7 @@ async function runSearch(
   category = selectedDatabaseCategory,
   sortBy = apiSort
 ) {
+  const requestId = ++catalogueRequestRef.current
   const normalizedQuery = query.trim()
   setActiveSearch(normalizedQuery)
   setSearchRequestId((current) => current + 1)
@@ -300,6 +307,7 @@ async function runSearch(
 
   try {
     const data = await getProducts(normalizedQuery, 50, 0, category === 'All' ? undefined : category, sortBy)
+    if (requestId !== catalogueRequestRef.current) return
     setApiProducts(data)
     setHasMoreProducts(data.length === 50)
     setActiveSearch(normalizedQuery)
@@ -311,9 +319,11 @@ async function runSearch(
         : 'Showing all products.'
     )
   } catch (error) {
-    setApiError(error instanceof Error ? error.message : 'Unable to search products')
+    if (requestId === catalogueRequestRef.current) {
+      setApiError(error instanceof Error ? error.message : 'Unable to search products')
+    }
   } finally {
-    setApiLoading(false)
+    if (requestId === catalogueRequestRef.current) setApiLoading(false)
   }
 }
 
@@ -325,16 +335,20 @@ function handleSearch(event: React.FormEvent<HTMLFormElement>) {
 async function loadMoreProducts() {
   if (apiLoading || !hasMoreProducts) return
 
+  const requestId = catalogueRequestRef.current
   setApiLoading(true)
   setApiError('')
   try {
     const nextPage = await getProducts(activeSearch, 50, apiProducts.length, selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory, apiSort)
+    if (requestId !== catalogueRequestRef.current) return
     setApiProducts((current) => [...current, ...nextPage])
     setHasMoreProducts(nextPage.length === 50)
   } catch (error) {
-    setApiError(error instanceof Error ? error.message : 'Unable to load more products')
+    if (requestId === catalogueRequestRef.current) {
+      setApiError(error instanceof Error ? error.message : 'Unable to load more products')
+    }
   } finally {
-    setApiLoading(false)
+    if (requestId === catalogueRequestRef.current) setApiLoading(false)
   }
 }
 
