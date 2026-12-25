@@ -220,7 +220,7 @@ test.describe("Worthly storefront", () => {
     await expect(
       page.getByText(/Amazon\.ca: Amazon catalogue access is unavailable\./),
     ).toBeVisible();
-    await expect(page.getByText("1/3 sources responding")).toBeVisible();
+    await expect(page.getByText("2/3 sources responding")).toBeVisible();
   });
 
   test("sorts combined offers by price without mixing currencies", async ({
