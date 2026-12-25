@@ -47,7 +47,14 @@ const EbaySearch = lazy(() => import('./EbaySearch'))
 
 function App() {
   const [darkMode, setDarkMode] = useState(() => {
-    return localStorage.getItem('worthly-theme') === 'dark'
+    try {
+      const savedTheme = localStorage.getItem('worthly-theme')
+      if (savedTheme === 'dark') return true
+      if (savedTheme === 'light') return false
+    } catch {
+      // Storage can be unavailable in private or restricted browsing contexts.
+    }
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
   })
   
   const initialCatalogueParams = new URLSearchParams(window.location.search)
@@ -317,8 +324,19 @@ useEffect(() => {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
-    localStorage.setItem('worthly-theme', darkMode ? 'dark' : 'light')
   }, [darkMode])
+
+  const toggleTheme = useCallback(() => {
+    setDarkMode((current) => {
+      const next = !current
+      try {
+        localStorage.setItem('worthly-theme', next ? 'dark' : 'light')
+      } catch {
+        // The selected theme still applies for this session without storage.
+      }
+      return next
+    })
+  }, [])
 
   
 const runSearch = useCallback(
@@ -452,9 +470,9 @@ if (selectedProduct) {
 
           <div className="hidden items-center gap-3 md:flex">
             <button
-              onClick={() => setDarkMode(!darkMode)}
+              onClick={toggleTheme}
               className="rounded-xl border border-(--border) p-2.5 transition hover:bg-(--background)"
-              aria-label="Toggle colour theme"
+              aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}\n              aria-pressed={darkMode}\n              title={darkMode ? "Switch to light mode" : "Switch to dark mode"}
             >
               {darkMode ? <Sun size={18} /> : <Moon size={18} />}
             </button>

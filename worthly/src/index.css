@@ -57,6 +57,7 @@
   color-scheme: light;
   --background: #f8fafc;
   --surface: #ffffff;
+  --surface-raised: #ffffff;
   --foreground: #101c2c;
   --muted: #64748b;
   --muted-surface: #f1f5f9;
@@ -82,20 +83,21 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #101c2c;
+  --sidebar-primary: #047857;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f5f9;
+  --sidebar-accent-foreground: #101c2c;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #059669;
 }
 
 .dark {
   color-scheme: dark;
   --background: #0b1220;
   --surface: #111c2c;
+  --surface-raised: #162337;
   --foreground: #f1f5f9;
   --muted: #94a3b8;
   --muted-surface: #1b293d;
@@ -103,7 +105,7 @@
   --accent: #17392f;
   --accent-soft: #17392f;
   --border: #334155;
-  --radius: 0.625rem;
+  --radius: 0.875rem;
   --card: #121d2e;
   --card-foreground: #f1f5f9;
   --popover: #121d2e;
@@ -121,14 +123,14 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #111c2c;
+  --sidebar-foreground: #f1f5f9;
+  --sidebar-primary: #34d399;
+  --sidebar-primary-foreground: #07150f;
+  --sidebar-accent: #1b293d;
+  --sidebar-accent-foreground: #f1f5f9;
+  --sidebar-border: #334155;
+  --sidebar-ring: #34d399;
 }
 
 * { box-sizing: border-box; border-color: var(--border); }
@@ -186,3 +188,18 @@ button, a, input, select, textarea {
 .dark body {
   background-image: radial-gradient(ellipse at 50% -20%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 55%);
 }
+
+
+/* Keep native controls, scrollbars and browser surfaces aligned with the active theme. */
+html { color-scheme: light; }
+html.dark { color-scheme: dark; }
+
+input, select, textarea {
+  color: var(--foreground);
+}
+input::placeholder, textarea::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.dark ::-webkit-calendar-picker-indicator { filter: invert(1); }
