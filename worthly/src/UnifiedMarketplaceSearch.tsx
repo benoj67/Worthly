@@ -12,6 +12,7 @@ type MarketplaceOffer = {
   productId?: number
   source?: string
   recordedAt?: string | null
+  sourceUpdatedAt?: string | null
   title: string
   price: number | null
   currency: string
@@ -164,6 +165,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             placement: 'product_comparison',
             source: item.source || 'Worthly retailer catalogue',
             recordedAt: item.recorded_at || null,
+            sourceUpdatedAt: item.source_updated_at || null,
           })
         }
       } else {
@@ -289,7 +291,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                     <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Item price</p>
                     <p className="text-xl font-bold tracking-tight">{money(offer.price, offer.currency)}</p>
                     {offer.shipping !== null ? <p className="mt-1 text-xs text-muted-foreground">Shipping estimate: {money(offer.shipping, offer.currency)}</p> : <p className="mt-1 text-xs text-muted-foreground">Shipping shown at retailer checkout</p>}
-                    {offer.source && <p className="mt-1 text-[11px] text-muted-foreground">{offer.source}{offer.recordedAt ? ` · Updated ${new Date(offer.recordedAt).toLocaleDateString('en-CA')}` : ''}</p>}
+                    {offer.source && <div className="mt-1 space-y-0.5 text-[11px] text-muted-foreground"><p>{offer.source}</p>{offer.sourceUpdatedAt && <p>Retailer verified {new Date(offer.sourceUpdatedAt).toLocaleDateString('en-CA')}</p>}{offer.recordedAt && <p>Price recorded {new Date(offer.recordedAt).toLocaleDateString('en-CA')}</p>}</div>}
                     {(offer.seller || offer.availability) && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{[offer.seller ? `Seller: ${offer.seller}` : null, offer.availability].filter(Boolean).join(' · ')}</p>}
                     {offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackAffiliateClick({ product_id: offer.productId, retailer: offer.retailer, placement: offer.placement })} className="mt-4 inline-flex min-h-10 items-center justify-center self-start rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">View at {offer.retailer} ↗</a> : <span className="mt-4 text-xs text-muted-foreground">Retailer link unavailable</span>}
                   </div>
