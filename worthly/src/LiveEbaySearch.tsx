@@ -38,6 +38,14 @@ export default function LiveEbaySearch({ query }: Props) {
   const [error, setError] = useState('')
   const [offset, setOffset] = useState(0)
   const [sort, setSort] = useState('bestMatch')
+  const [condition, setCondition] = useState('')
+  const [buyingOption, setBuyingOption] = useState('')
+  const [itemLocation, setItemLocation] = useState('')
+  const [minPrice, setMinPrice] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
+  const [freeShipping, setFreeShipping] = useState(false)
+  const activeFilterCount = [condition, buyingOption, itemLocation, minPrice, maxPrice, freeShipping ? 'free' : ''].filter(Boolean).length
+  const invalidPriceRange = minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice)
 
   useEffect(() => {
     setOffset(0)
@@ -47,7 +55,7 @@ export default function LiveEbaySearch({ query }: Props) {
 
   useEffect(() => {
     const normalizedQuery = query.trim()
-    if (normalizedQuery.length < 2) {
+    if (normalizedQuery.length < 2 || invalidPriceRange) {
       setResults(null)
       setError('')
       setLoading(false)
@@ -65,6 +73,12 @@ export default function LiveEbaySearch({ query }: Props) {
           offset: String(offset),
           sort,
         })
+        if (condition) params.set('condition', condition)
+        if (buyingOption) params.set('buying_option', buyingOption)
+        if (itemLocation) params.set('item_location', itemLocation)
+        if (minPrice.trim()) params.set('min_price', minPrice.trim())
+        if (maxPrice.trim()) params.set('max_price', maxPrice.trim())
+        if (freeShipping) params.set('free_shipping', 'true')
         const response = await fetch(`${API_URL}/api/ebay/search?${params.toString()}`, {
           signal: controller.signal,
         })
@@ -84,7 +98,7 @@ export default function LiveEbaySearch({ query }: Props) {
       window.clearTimeout(timeout)
       controller.abort()
     }
-  }, [query, offset, sort])
+  }, [query, offset, sort, condition, buyingOption, itemLocation, minPrice, maxPrice, freeShipping, invalidPriceRange])
 
   if (query.trim().length < 2) return null
 
@@ -92,6 +106,16 @@ export default function LiveEbaySearch({ query }: Props) {
   const lastResult = results ? Math.min(results.offset + results.items.length, results.total) : 0
   const hasPrevious = Boolean(results && results.offset > 0)
   const hasNext = Boolean(results && results.offset < 200 && results.offset + results.items.length < results.total)
+
+  function clearFilters() {
+    setCondition('')
+    setBuyingOption('')
+    setItemLocation('')
+    setMinPrice('')
+    setMaxPrice('')
+    setFreeShipping(false)
+    setOffset(0)
+  }
 
   return (
     <section className="mx-auto max-w-7xl px-5 pb-6 lg:px-8" aria-live="polite" aria-busy={loading}>
@@ -103,6 +127,41 @@ export default function LiveEbaySearch({ query }: Props) {
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Search current Canadian eBay listings alongside Worthly’s growing product catalogue.</p>
           </div>
           {results && <span className="text-xs text-muted-foreground">{results.total.toLocaleString()} results · {results.marketplace_id}</span>}
+        </div>
+
+
+        <div className="mt-4 rounded-xl border border-border bg-muted/20 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div><h3 className="text-sm font-semibold">Refine listings</h3><p className="text-xs text-muted-foreground">{activeFilterCount ? activeFilterCount + ' filters active' : 'Narrow results by price, condition, and delivery details.'}</p></div>
+            {activeFilterCount > 0 && <Button type="button" size="sm" variant="ghost" onClick={clearFilters}>Clear filters</Button>}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-1.5"><label htmlFor="ebay-condition" className="text-xs font-medium text-muted-foreground">Condition</label>
+              <Select value={condition || 'any'} onValueChange={(value) => { setCondition(value === 'any' ? '' : value ?? ''); setOffset(0) }}>
+                <SelectTrigger id="ebay-condition" aria-label="Filter by condition"><SelectValue placeholder="Any condition" /></SelectTrigger>
+                <SelectContent><SelectItem value="any">Any condition</SelectItem><SelectItem value="NEW">New</SelectItem><SelectItem value="USED">Used</SelectItem></SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5"><label htmlFor="ebay-format" className="text-xs font-medium text-muted-foreground">Buying format</label>
+              <Select value={buyingOption || 'any'} onValueChange={(value) => { setBuyingOption(value === 'any' ? '' : value ?? ''); setOffset(0) }}>
+                <SelectTrigger id="ebay-format" aria-label="Filter by buying format"><SelectValue placeholder="Any format" /></SelectTrigger>
+                <SelectContent><SelectItem value="any">Any format</SelectItem><SelectItem value="FIXED_PRICE">Buy It Now</SelectItem><SelectItem value="AUCTION">Auction</SelectItem></SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5"><label htmlFor="ebay-location" className="text-xs font-medium text-muted-foreground">Item location</label>
+              <Select value={itemLocation || 'any'} onValueChange={(value) => { setItemLocation(value === 'any' ? '' : value ?? ''); setOffset(0) }}>
+                <SelectTrigger id="ebay-location" aria-label="Filter by item location"><SelectValue placeholder="Any location" /></SelectTrigger>
+                <SelectContent><SelectItem value="any">Any location</SelectItem><SelectItem value="CA">Located in Canada</SelectItem></SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-end pb-2"><label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={freeShipping} onChange={(event) => { setFreeShipping(event.target.checked); setOffset(0) }} className="size-4 accent-primary" /> Free shipping</label></div>
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_2fr] sm:items-end">
+            <div className="space-y-1.5"><label htmlFor="ebay-min-price" className="text-xs font-medium text-muted-foreground">Minimum price (CAD)</label><input id="ebay-min-price" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" value={minPrice} onChange={(event) => { setMinPrice(event.target.value); setOffset(0) }} placeholder="No minimum" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
+            <div className="space-y-1.5"><label htmlFor="ebay-max-price" className="text-xs font-medium text-muted-foreground">Maximum price (CAD)</label><input id="ebay-max-price" type="number" min="0" max="1000000" step="0.01" inputMode="decimal" value={maxPrice} onChange={(event) => { setMaxPrice(event.target.value); setOffset(0) }} placeholder="No maximum" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div>
+            <p className="pb-2 text-xs text-muted-foreground">Price limits are applied in CAD by eBay. Shipping is separate unless you select free shipping.</p>
+          </div>
+          {invalidPriceRange && <p role="alert" className="mt-2 text-xs text-destructive">Minimum price must be less than or equal to maximum price.</p>}
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
