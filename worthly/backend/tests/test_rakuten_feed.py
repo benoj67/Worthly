@@ -64,22 +64,17 @@ def test_delta_catalog_rejects_unknown_modification():
 
 def test_feed_requires_header_before_trailer():
     with pytest.raises(ValueError, match="trailer appeared before header"):
-        parse_product_catalog("TRL|0\\nHDR|12345|Merchant|now\\n")
-
-
-def test_feed_rejects_header_after_trailer():
-    with pytest.raises(ValueError, match="header must be the first record"):
-        parse_product_catalog("TRL|0\\nHDR|12345|Merchant|now\\n")
+        parse_product_catalog("TRL|0\nHDR|12345|Merchant|now\n")
 
 
 def test_feed_rejects_records_after_trailer():
-    source = "HDR|12345|Merchant|now\\n" + _record() + "\\nTRL|1\\n" + _record()
+    source = "HDR|12345|Merchant|now\n" + _record() + "\nTRL|1\n" + _record()
     with pytest.raises(ValueError, match="after trailer"):
         parse_product_catalog(source)
 
 
 def test_feed_rejects_duplicate_product_ids():
-    source = "HDR|12345|Merchant|now\\n" + _record() + "\\n" + _record(upc="") + "\\nTRL|2\\n"
+    source = "HDR|12345|Merchant|now\n" + _record() + "\n" + _record(upc="") + "\nTRL|2\n"
     with pytest.raises(ValueError, match="duplicate product ID"):
         parse_product_catalog(source)
 
@@ -87,14 +82,14 @@ def test_feed_rejects_duplicate_product_ids():
 def test_feed_rejects_duplicate_skus():
     duplicate = _record().split("|")
     duplicate[0] = "different-product-id"
-    source = "HDR|12345|Merchant|now\\n" + _record() + "\\n" + "|".join(duplicate) + "\\nTRL|2\\n"
+    source = "HDR|12345|Merchant|now\n" + _record() + "\n" + "|".join(duplicate) + "\nTRL|2\n"
     with pytest.raises(ValueError, match="duplicate SKU"):
         parse_product_catalog(source)
 
 
 @pytest.mark.parametrize("price", ["1.999", "100000000", "-1", "NaN", "Infinity"])
 def test_feed_rejects_prices_outside_database_precision(price):
-    source = "HDR|12345|Merchant|now\\n" + _record(sale_price=price) + "\\nTRL|1\\n"
+    source = "HDR|12345|Merchant|now\n" + _record(sale_price=price) + "\nTRL|1\n"
     with pytest.raises(ValueError, match="sale price"):
         parse_product_catalog(source)
 
@@ -103,7 +98,7 @@ def test_feed_rejects_prices_outside_database_precision(price):
 def test_feed_rejects_malformed_currency_codes(currency):
     fields = _record().split("|")
     fields[25] = currency
-    source = "HDR|12345|Merchant|now\\n" + "|".join(fields) + "\\nTRL|1\\n"
+    source = "HDR|12345|Merchant|now\n" + "|".join(fields) + "\nTRL|1\n"
     with pytest.raises(ValueError, match="invalid currency"):
         parse_product_catalog(source)
 
@@ -112,13 +107,13 @@ def test_feed_rejects_product_without_any_listing_identity():
     fields = _record().split("|")
     fields[0] = ""
     fields[2] = ""
-    source = "HDR|12345|Merchant|now\\n" + "|".join(fields) + "\\nTRL|1\\n"
+    source = "HDR|12345|Merchant|now\n" + "|".join(fields) + "\nTRL|1\n"
     with pytest.raises(ValueError, match="product ID and SKU"):
         parse_product_catalog(source)
 
 
 
 def test_feed_accepts_prices_with_only_trailing_zeroes_beyond_cents():
-    source = "HDR|12345|Merchant|now\\n" + _record(sale_price="89.990") + "\\nTRL|1\\n"
+    source = "HDR|12345|Merchant|now\n" + _record(sale_price="89.990") + "\nTRL|1\n"
     catalog = parse_product_catalog(source)
     assert catalog.products[0].price == Decimal("89.99")
