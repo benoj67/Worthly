@@ -369,14 +369,14 @@ const handleSortChange = useCallback(
   (value: string | null) => {
     if (value !== null) void runSearch(activeSearch, selectedDatabaseCategory, value)
   },
-  [activeSearch, selectedDatabaseCategory]
+  [activeSearch, selectedDatabaseCategory, runSearch]
 )
 
 const handleCategoryChange = useCallback(
   (value: string | null) => {
     if (value !== null) void runSearch(activeSearch, value, apiSort)
   },
-  [activeSearch, apiSort]
+  [activeSearch, apiSort, runSearch]
 )
 
 function handleSearch(event: FormEvent<HTMLFormElement>) {
