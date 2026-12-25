@@ -4,7 +4,7 @@ import {
   getProductCategories,
   getProducts,
   trackAffiliateClick,
-} from './products'
+} from '../../src/api/products'
 
 afterEach(() => {
   vi.unstubAllGlobals()
