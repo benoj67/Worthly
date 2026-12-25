@@ -150,3 +150,32 @@ def test_auth_failures_identify_the_rejected_stage(monkeypatch, stage, expected)
     assert expected in str(error.value)
     assert error.value.status_code == 503
     assert "secret-value" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    ("stage", "status", "payload", "expected"),
+    [
+        ("oauth", 400, {"error": "invalid_client"}, "invalid_client"),
+        ("catalog", 400, {"type": "ValidationException", "reason": "InvalidAssociate"}, "not linked"),
+        ("catalog", 400, {"type": "ValidationException", "reason": "InvalidPartnerTag"}, "rejected Partner Tag"),
+        ("catalog", 403, {"type": "AccessDeniedException", "reason": "AssociateNotEligible"}, "10 qualified sales"),
+        ("catalog", 403, {"type": "AccessDeniedException", "reason": "AuthorizationFailed"}, "denied Creators API access"),
+    ],
+)
+def test_amazon_error_codes_are_translated_to_safe_actionable_messages(monkeypatch, stage, status, payload, expected):
+    import json
+    from io import BytesIO
+    from urllib.error import HTTPError
+
+    def reject_request(*args, **kwargs):
+        raise HTTPError(
+            "https://amazon.example", status, "Rejected", {},
+            BytesIO(json.dumps(payload).encode("utf-8")),
+        )
+
+    monkeypatch.setattr(amazon_api, "urlopen", reject_request)
+    with pytest.raises(amazon_api.AmazonApiError) as error:
+        amazon_api._request_json("https://amazon.example", {}, b"{}", stage=stage)
+    assert expected.casefold() in str(error.value).casefold()
+    assert error.value.status_code == 503
+    assert "client-secret" not in str(error.value)

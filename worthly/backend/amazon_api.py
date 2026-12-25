@@ -64,6 +64,55 @@ def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str)
             raise AmazonApiError("Amazon returned an unexpected response.")
         return decoded
     except HTTPError as exc:
+        # Amazon returns structured error codes. Read only the public diagnostic
+        # fields so we can distinguish bad credentials, store/tag mapping, and
+        # account eligibility without ever logging or returning request secrets.
+        try:
+            error_payload = json.loads(exc.read().decode("utf-8"))
+        except (AttributeError, UnicodeDecodeError, json.JSONDecodeError):
+            error_payload = {}
+        reason = error_payload.get("reason") if isinstance(error_payload, dict) else None
+        oauth_error = error_payload.get("error") if isinstance(error_payload, dict) else None
+
+        if stage == "oauth" and exc.code in (400, 401, 403):
+            if oauth_error == "invalid_client":
+                message = (
+                    "Amazon OAuth rejected the Credential ID/Secret pair (invalid_client). "
+                    "Confirm both values came from the same active Creators API credential."
+                )
+            else:
+                message = (
+                    "Amazon OAuth rejected the Credential ID/Secret pair. Confirm the Credential ID, "
+                    "rotated Secret, version 3.1, and Creators API client registration."
+                )
+            raise AmazonApiError(message, status_code=503) from None
+
+        if stage == "catalog" and reason == "AssociateNotEligible":
+            message = (
+                "Amazon authenticated Worthly, but the Associates account is not currently "
+                "eligible for Creators API catalogue access. Amazon's current documentation "
+                "lists 10 qualified sales in the trailing 30 days as the eligibility threshold."
+            )
+            raise AmazonApiError(message, status_code=503) from None
+        if stage == "catalog" and reason == "InvalidAssociate":
+            message = (
+                "Amazon authenticated Worthly, but this Creators API credential is not linked "
+                "to the Amazon.ca Associates store. Check that the credential was registered "
+                "under the primary Associates account and is linked to Partner Tag benoj07-20."
+            )
+            raise AmazonApiError(message, status_code=503) from None
+        if stage == "catalog" and reason == "InvalidPartnerTag":
+            message = (
+                "Amazon authenticated Worthly, but rejected Partner Tag benoj07-20. "
+                "Confirm the exact Amazon.ca tracking ID is active and mapped to this credential."
+            )
+            raise AmazonApiError(message, status_code=503) from None
+        if stage == "catalog" and reason == "AuthorizationFailed":
+            message = (
+                "Amazon authenticated Worthly, but denied Creators API access for Amazon.ca. "
+                "Check the application's marketplace access and Associates account permissions."
+            )
+            raise AmazonApiError(message, status_code=503) from None
         if exc.code in (401, 403):
             if stage == "oauth":
                 message = (
@@ -74,10 +123,17 @@ def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str)
             else:
                 message = (
                     "Amazon OAuth succeeded, but the Creators API denied the catalogue request. "
-                    "Check that the Partner Tag is valid and linked to the credential for "
-                    "Amazon.ca, and that the Associates account is eligible for Creators API access."
+                    "Check the Partner Tag mapping and Amazon.ca Creators API eligibility."
                 )
-            raise AmazonApiError(message, status_code=503) from None
+            detail = f" (Amazon reason: {reason})" if isinstance(reason, str) else ""
+            raise AmazonApiError(message + detail, status_code=503) from None
+        if exc.code == 400 and stage == "catalog":
+            detail = f" (Amazon reason: {reason})" if isinstance(reason, str) else ""
+            raise AmazonApiError(
+                "Amazon rejected the catalogue search request. Check the Creators API request parameters."
+                + detail,
+                status_code=503,
+            ) from None
         if exc.code == 429:
             raise AmazonApiError("Amazon's API rate limit was reached. Please try again later.", status_code=503) from None
         if exc.code >= 500:
