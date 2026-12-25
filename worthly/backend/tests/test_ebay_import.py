@@ -1,6 +1,7 @@
 import os
 import sys
 from pathlib import Path
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
@@ -69,9 +70,15 @@ def test_reimport_is_idempotent_and_records_only_changed_prices():
     assert db.query(models.RetailerOffer).count() == 1
     assert db.query(models.ProductPrice).count() == 1
 
+    offer = db.query(models.RetailerOffer).one()
+    offer.source_updated_at = datetime.now(timezone.utc) - timedelta(days=2)
+    db.commit()
+
     third = crud.import_ebay_listing(db, listing(price="849.99"))
     assert third["price_recorded"] is True
     assert db.query(models.ProductPrice).count() == 2
+    assert offer.source_updated_at is not None
+    assert offer.source_updated_at > datetime.now(timezone.utc) - timedelta(minutes=1)
     db.close()
 
 
