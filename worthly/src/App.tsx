@@ -555,7 +555,6 @@ if (selectedProduct) {
     <p className="mt-2 text-sm text-muted-foreground">
       Compare products from Worthly's growing retailer catalogue.
     </p>
-  </div>
 
   {apiLoading && (
     <p className="text-sm text-(--muted)">
