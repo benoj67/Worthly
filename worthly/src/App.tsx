@@ -14,7 +14,6 @@ import {
 } from './components/ui/select'
 import { getProducts, getProductById, getProductCategories } from './api/products'
 import type { ApiProduct } from './api/products'
-import LiveEbaySearch from './LiveEbaySearch'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -32,7 +31,7 @@ import {
   Bookmark,
 } from 'lucide-react'
 
-const LiveAmazonSearch = lazy(() => import('./LiveAmazonSearch'))
+const UnifiedMarketplaceSearch = lazy(() => import('./UnifiedMarketplaceSearch'))
 const ProductDetails = lazy(() => import('./ProductDetails'))
 const PriceAlerts = lazy(() => import('./PriceAlerts'))
 const AddProduct = lazy(() => import('./AddProduct'))
@@ -558,7 +557,7 @@ if (selectedProduct) {
                 ))}
                 {apiProducts.length === 0 && (
                   <div className="col-span-2 flex min-h-64 items-center justify-center rounded-3xl border border-white/70 bg-white/90 p-8 text-center text-slate-900 shadow-xl dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-100">
-                    <div><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Search size={30}/></div><p className="mt-4 text-lg font-semibold">Find your next great deal</p><p className="mt-2 max-w-xs text-sm text-muted-foreground">Search current eBay Canada listings and Worthly’s growing catalogue.</p></div>
+                    <div><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Search size={30}/></div><p className="mt-4 text-lg font-semibold">Find your next great deal</p><p className="mt-2 max-w-xs text-sm text-muted-foreground">Search live offers across connected Canadian retailers and Worthly’s growing catalogue.</p></div>
                   </div>
                 )}
                 <div className="col-span-2 flex items-center gap-3 rounded-2xl bg-[#0b1c2e] p-4 text-white shadow-xl">
@@ -596,9 +595,8 @@ if (selectedProduct) {
             </div>
           </div>
         </section>
-        <LiveEbaySearch key={searchRequestId} query={activeSearch} />
-        <Suspense fallback={<div className="mx-auto max-w-7xl px-5 pb-6 text-sm text-muted-foreground" role="status">Loading Amazon.ca results…</div>}>
-          <LiveAmazonSearch key={searchRequestId} query={activeSearch} />
+        <Suspense fallback={<div className="mx-auto max-w-7xl px-5 pb-6 text-sm text-muted-foreground" role="status">Loading unified marketplace search…</div>}>
+          <UnifiedMarketplaceSearch key={searchRequestId} query={activeSearch} />
         </Suspense>
 
         
@@ -659,7 +657,7 @@ if (selectedProduct) {
 
   {!apiLoading && !apiError && sortedApiProducts.length === 0 && (
     <p className="rounded-xl border border-(--border) p-6 text-sm text-(--muted)">
-      No Worthly catalogue matches yet. Live eBay Canada listings for your search appear above.
+      No Worthly catalogue matches yet. Live offers from connected retailers appear above.
     </p>
   )}
 
