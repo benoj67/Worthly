@@ -27,36 +27,33 @@ export default function AffiliateClickAnalytics({ adminToken, refreshKey = 0 }: 
   const [summary, setSummary] = useState<ClickSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const cancelledRef = useRef(false)
+  const requestIdRef = useRef(0)
 
   const loadSummary = useCallback(async () => {
-    if (cancelledRef.current) return
+      const requestId = ++requestIdRef.current
     setLoading(true)
     setError('')
     try {
       const response = await fetch(`${API_URL}/api/admin/affiliate-clicks/summary`, {
         headers: { Authorization: `Bearer ${adminToken}` },
       })
-      if (cancelledRef.current) return
+      if (requestId !== requestIdRef.current) return
       const data = await response.json().catch(() => null)
-      if (cancelledRef.current) return
+      if (requestId !== requestIdRef.current) return
       if (!response.ok) throw new Error(data?.detail || 'Unable to load affiliate click analytics.')
       setSummary(data as ClickSummary)
     } catch (err) {
-      if (cancelledRef.current) return
+      if (requestId !== requestIdRef.current) return
       setError(err instanceof Error ? err.message : 'Unable to load affiliate click analytics.')
     } finally {
-      if (!cancelledRef.current) setLoading(false)
+      if (requestId === requestIdRef.current) setLoading(false)
     }
   }, [adminToken])
 
   useEffect(() => {
-    cancelledRef.current = false
-    void (async () => {
-      await loadSummary()
-    })()
+    void loadSummary()
     return () => {
-      cancelledRef.current = true
+      requestIdRef.current += 1
     }
   }, [adminToken, refreshKey, loadSummary])
 
