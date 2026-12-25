@@ -254,3 +254,73 @@ def test_mpn_match_accepts_same_brand_case_insensitively(db, retailer):
     assert result["matched_products"] == 1
     assert db.query(models.Product).count() == 1
     assert db.query(models.RetailerOffer).one().product_id == existing.id
+
+
+
+def test_ambiguous_cross_type_upc_match_creates_separate_product(db, retailer):
+    first = _add_mpn_product(db, name="Product with UPC", brand="Brand A", mpn="MPN-A")
+    second = _add_mpn_product(db, name="Product with EAN", brand="Brand A", mpn="MPN-B")
+    db.add_all([
+        models.ProductIdentifier(
+            product_id=first.id,
+            identifier_type="UPC",
+            identifier_value="012345678905",
+            normalized_value="012345678905",
+            source="test",
+        ),
+        models.ProductIdentifier(
+            product_id=second.id,
+            identifier_type="EAN",
+            identifier_value="012345678905",
+            normalized_value="012345678905",
+            source="test",
+        ),
+    ])
+    db.commit()
+
+    result = import_rakuten_catalog(
+        db,
+        catalog(product_record(
+            product_id="merchant-product-ambiguous-upc",
+            sku="SKU-AMBIGUOUS",
+            upc="012345678905",
+            manufacturer_part_number=None,
+        )),
+        retailer.id,
+    )
+
+    offer = db.query(models.RetailerOffer).filter_by(
+        external_product_id="merchant-product-ambiguous-upc"
+    ).one()
+    assert result["created_products"] == 1
+    assert result["matched_products"] == 0
+    assert offer.product_id not in {first.id, second.id}
+
+
+def test_ambiguous_same_brand_mpn_match_creates_separate_product(db, retailer):
+    first = _add_mpn_product(
+        db, name="First Brand Laptop", brand="Brand A", mpn="SHARED-MPN"
+    )
+    second = _add_mpn_product(
+        db, name="Second Brand Laptop", brand="Brand A", mpn="SHARED-MPN"
+    )
+
+    result = import_rakuten_catalog(
+        db,
+        catalog(product_record(
+            product_id="merchant-product-ambiguous-mpn",
+            sku="SKU-AMBIGUOUS-MPN",
+            name="Incoming Brand Laptop",
+            brand="Brand A",
+            upc=None,
+            manufacturer_part_number="SHARED-MPN",
+        )),
+        retailer.id,
+    )
+
+    offer = db.query(models.RetailerOffer).filter_by(
+        external_product_id="merchant-product-ambiguous-mpn"
+    ).one()
+    assert result["created_products"] == 1
+    assert result["matched_products"] == 0
+    assert offer.product_id not in {first.id, second.id}
