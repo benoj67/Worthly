@@ -20,6 +20,7 @@ import RetailerManager from './RetailerManager'
 import AddProductPrice from './AddProductPrice'
 import RakutenFeedImport from './RakutenFeedImport'
 import CatalogueHealth from './CatalogueHealth'
+import CatalogueDuplicateReview from './CatalogueDuplicateReview'
 import AffiliateClickAnalytics from './AffiliateClickAnalytics'
 import EbaySearch from './EbaySearch'
 import LiveEbaySearch from './LiveEbaySearch'
@@ -472,10 +473,10 @@ if (selectedProduct) {
               <p className="mt-5 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">
                 Compare prices across Canadian retailers, track deals, and find the best value — all in one place.
               </p>
-              <form onSubmit={handleSearch} className="mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-white/15 bg-white p-2 text-slate-900 shadow-xl shadow-slate-950/20 sm:flex-row">
-                <div className="flex min-w-0 flex-1 items-center gap-3 px-3">
-                  <Search size={21} className="shrink-0 text-slate-500" />
-                  <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products (e.g. RTX 5070, iPhone 16...)" className="h-12 min-w-0 border-0 bg-transparent px-0 text-center placeholder:text-center shadow-none focus-visible:ring-0" aria-label="Search Worthly products" />
+              <form onSubmit={handleSearch} className="group mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-emerald-300/30 bg-[#0b1c2e] p-2 text-white shadow-xl shadow-slate-950/30 ring-1 ring-white/5 transition-all duration-200 focus-within:border-emerald-300/70 focus-within:ring-4 focus-within:ring-emerald-400/15 sm:flex-row">
+                <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3">
+                  <Search size={21} className="shrink-0 text-emerald-300" />
+                  <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products (e.g. RTX 5070, iPhone 16...)" className="h-12 min-w-0 border-0 bg-transparent px-0 text-center text-base font-medium text-white placeholder:text-center placeholder:text-slate-400 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0" aria-label="Search Worthly products" />
                   {search && (
                     <button
                       type="button"
@@ -483,20 +484,20 @@ if (selectedProduct) {
                         setSearch('')
                         void runSearch('')
                       }}
-                      className="shrink-0 rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
                       aria-label="Clear search and show all products"
                     >
                       <X size={16} />
                     </button>
                   )}
                 </div>
-                <Button type="submit" size="lg" className="h-12 rounded-xl px-8">Search <ArrowRight size={17} /></Button>
+                <Button type="submit" size="lg" className="h-12 rounded-xl bg-emerald-400 px-8 font-semibold text-[#06251b] shadow-md shadow-emerald-950/20 transition hover:bg-emerald-300 hover:text-[#06251b]">Search <ArrowRight size={17} /></Button>
               </form>
-              {searchMessage && <p className="mt-3 text-sm text-muted-foreground" role="status">{searchMessage}</p>}
-              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span className="mr-1 font-semibold">Popular:</span>
+              {searchMessage && <p className="mt-3 text-sm text-slate-300" role="status">{searchMessage}</p>}
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                <span className="mr-1 font-semibold text-slate-200">Popular:</span>
                 {['RTX 5070', 'iPhone 16', 'PS5', 'Wireless headphones'].map((term) => (
-                  <button key={term} onClick={() => { setSearch(term); void runSearch(term) }} className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 font-medium text-slate-100 transition hover:border-emerald-300/60 hover:bg-white/15 hover:text-white">{term}</button>
+                  <button key={term} onClick={() => { setSearch(term); void runSearch(term) }} className="rounded-full border border-emerald-200/20 bg-[#0b1c2e]/65 px-3 py-1.5 font-medium text-slate-200 transition hover:border-emerald-300/70 hover:bg-emerald-400/15 hover:text-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">{term}</button>
                 ))}
               </div>
             </div>
@@ -850,6 +851,7 @@ if (selectedProduct) {
         <button onClick={() => setAdminToken('')} className="text-sm font-semibold text-(--muted) hover:text-red-500">Lock admin tools</button>
       </div>
   <CatalogueHealth adminToken={adminToken} refreshKey={healthRefreshKey} />
+  <CatalogueDuplicateReview adminToken={adminToken} refreshKey={healthRefreshKey} />
   <AffiliateClickAnalytics adminToken={adminToken} refreshKey={healthRefreshKey} />
   <EbaySearch
     adminToken={adminToken}
