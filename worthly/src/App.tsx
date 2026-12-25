@@ -656,8 +656,8 @@ if (selectedProduct) {
           <label htmlFor="catalogue-category" className="text-xs font-medium text-muted-foreground">Category</label>
           <Select
             value={selectedDatabaseCategory}
-            onValueChange={(value) => {
-              if (value) void runSearch(activeSearch, value, apiSort)
+            onValueChange={(value: string | null) => {
+              if (value !== null) void runSearch(activeSearch, value, apiSort)
             }}
           >
             <SelectTrigger id="catalogue-category" className="h-10 w-full min-w-0 rounded-xl bg-background sm:min-w-[190px] lg:w-[210px]">
@@ -677,8 +677,8 @@ if (selectedProduct) {
           <label htmlFor="catalogue-sort" className="text-xs font-medium text-muted-foreground">Sort by</label>
           <Select
             value={apiSort}
-            onValueChange={(value) => {
-              if (value) void runSearch(activeSearch, selectedDatabaseCategory, value)
+            onValueChange={(value: string | null) => {
+              if (value !== null) void runSearch(activeSearch, selectedDatabaseCategory, value)
             }}
           >
             <SelectTrigger id="catalogue-sort" className="h-10 w-full min-w-0 rounded-xl bg-background sm:min-w-[170px] lg:w-[190px]">
