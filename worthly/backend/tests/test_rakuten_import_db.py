@@ -295,3 +295,40 @@ def test_ambiguous_cross_type_upc_match_creates_separate_product(db, retailer):
     assert result["created_products"] == 1
     assert result["matched_products"] == 0
     assert offer.product_id not in {first.id, second.id}
+
+
+def test_invalid_upc_is_never_used_for_matching_or_saved(db, retailer):
+    existing = models.Product(
+        name="Existing Product", brand="Example Brand", category="Computers"
+    )
+    db.add(existing)
+    db.flush()
+    db.add(models.ProductIdentifier(
+        product_id=existing.id,
+        identifier_type="UPC",
+        identifier_value="012345678905",
+        normalized_value="012345678905",
+        source="test",
+    ))
+    db.commit()
+
+    result = import_rakuten_catalog(
+        db,
+        catalog(product_record(
+            product_id="merchant-product-invalid-upc",
+            sku="SKU-INVALID",
+            upc="012345678904",
+            manufacturer_part_number=None,
+        )),
+        retailer.id,
+    )
+
+    offer = db.query(models.RetailerOffer).filter_by(
+        external_product_id="merchant-product-invalid-upc"
+    ).one()
+    assert result["created_products"] == 1
+    assert result["matched_products"] == 0
+    assert offer.product_id != existing.id
+    assert db.query(models.ProductIdentifier).filter_by(
+        normalized_value="012345678904"
+    ).count() == 0
