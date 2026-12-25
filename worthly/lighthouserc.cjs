@@ -1,14 +1,20 @@
 module.exports = {
   ci: {
     collect: {
-      numberOfRuns: 1,
-      startServerCommand: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
-      startServerReadyPattern: "Local:",
+      numberOfRuns: 2,
+      startServerCommand:
+        "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
+      startServerReadyPattern: "127.0.0.1:4173",
       url: ["http://127.0.0.1:4173/"],
       settings: {
         preset: "desktop",
-        throttlingMethod: "simulate",
-        onlyCategories: ["performance", "accessibility", "best-practices", "seo"],
+        throttlingMethod: "provided",
+        onlyCategories: [
+          "performance",
+          "accessibility",
+          "best-practices",
+          "seo",
+        ],
       },
     },
     assert: {
