@@ -746,7 +746,7 @@ if (selectedProduct) {
           type="button"
           variant="ghost"
           size="sm"
-          className="ml-auto h-8 text-muted-foreground hover:text-foreground"
+          className="ml-auto h-8 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
           onClick={() => {
             setSearch('')
             void runSearch('', 'All', apiSort)
