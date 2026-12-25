@@ -61,8 +61,8 @@ def _price(value: str, field_name: str) -> Decimal | None:
     if (
         not result.is_finite()
         or result < 0
-        or result != result.quantize(Decimal("0.01"))
         or result >= Decimal("100000000")
+        or result != result.quantize(Decimal("0.01"))
     ):
         raise ValueError(f"Invalid {field_name} value in Rakuten feed")
     return result
