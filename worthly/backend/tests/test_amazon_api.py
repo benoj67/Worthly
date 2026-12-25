@@ -44,7 +44,7 @@ def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch):
     monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "client-secret")
     calls = []
 
-    def fake_request(url, headers, body):
+    def fake_request(url, headers, body, **kwargs):
         import json
         payload = json.loads(body)
         calls.append((url, headers, payload))
