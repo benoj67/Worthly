@@ -313,6 +313,7 @@ async function runSearch(
   setActiveSearch(normalizedQuery)
   setSearchRequestId((current) => current + 1)
   setApiLoading(true)
+  setLoadingMoreProducts(false)
   setApiError('')
 
   try {
@@ -351,14 +352,18 @@ async function loadMoreProducts() {
   try {
     const nextPage = await getProducts(activeSearch, 50, apiProducts.length, selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory, apiSort)
     if (requestId !== catalogueRequestRef.current) return
-    setApiProducts((current) => [...current, ...nextPage])
+    setApiProducts((current) => {
+      const existingIds = new Set(current.map((product) => product.id))
+      const uniqueNextPage = nextPage.filter((product) => !existingIds.has(product.id))
+      return [...current, ...uniqueNextPage]
+    })
     setHasMoreProducts(nextPage.length === 50)
   } catch (error) {
     if (requestId === catalogueRequestRef.current) {
       setApiError(error instanceof Error ? error.message : 'Unable to load more products')
     }
   } finally {
-    setLoadingMoreProducts(false)
+    if (requestId === catalogueRequestRef.current) setLoadingMoreProducts(false)
   }
 }
 
