@@ -61,10 +61,10 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
     const timer = window.setTimeout(async () => {
       setLoading(true)
       setProviderErrors([])
-      setProviderState({ 'eBay Canada': 'loading', 'Amazon.ca': 'loading' })
+      setProviderState({ 'eBay Canada': 'loading', 'Amazon.ca': 'loading', 'Worthly catalogue': 'loading' })
 
-      const ebayParams = new URLSearchParams({ q: normalized, limit: '20', offset: '0', sort: sort === 'price' ? 'price' : sort === 'newest' ? 'newlyListed' : 'bestMatch' })
-      const amazonParams = new URLSearchParams({ q: normalized, limit: '10', offset: '0', sort: sort === 'price' ? 'price' : sort === 'newest' ? 'newest' : 'bestMatch' })
+      const ebayParams = new URLSearchParams({ q: normalized, limit: '20', offset: '0', sort: sort === 'price' ? 'price' : 'bestMatch' })
+      const amazonParams = new URLSearchParams({ q: normalized, limit: '10', offset: '0', sort: sort === 'price' ? 'price' : 'bestMatch' })
       const catalogueParams = new URLSearchParams({ q: normalized, limit: '50', offset: '0', sort: sort === 'price' ? 'price' : sort === 'newest' ? 'newest' : 'bestMatch' })
 
       const requests = await Promise.allSettled([
@@ -191,7 +191,6 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       }
       return (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY)
     })
-    if (sort === 'newest') return filtered
     return filtered
   }, [offers, retailer, sort])
 
@@ -207,11 +206,11 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-primary">Unified live marketplace</p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight">Marketplace results for “{query.trim()}”</h2>
-            <p className="mt-2 text-sm text-muted-foreground">One combined list, with live offers grouped across connected retailers.</p>
+            <p className="mt-2 text-sm text-muted-foreground">One combined list of live marketplace results and the latest available offers from retailer feeds.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Badge variant="secondary">{offers.length} offers</Badge>
-            <Badge variant="outline">{readyCount}/{totalProviders} retailers responding</Badge>
+            <Badge variant="outline">{readyCount}/{totalProviders} sources responding</Badge>
           </div>
         </div>
 
@@ -232,8 +231,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
               <SelectTrigger id="marketplace-sort"><SelectValue placeholder="Best match" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="bestMatch">Best match</SelectItem>
-                <SelectItem value="price">Lowest item price</SelectItem>
-                <SelectItem value="newest">Newest listings</SelectItem>
+                <SelectItem value="price">Price (within currency)</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -255,7 +253,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         {visibleOffers.length > 0 && (
           <>
             <div className="mt-4 flex items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">Showing {visibleOffers.length} combined offers · CAD is grouped first; other currencies are sorted separately.</p>
+              <p className="text-xs text-muted-foreground">Showing {visibleOffers.length} combined offers · CAD is grouped first; other currencies are sorted separately, not converted.</p>
               <Button size="sm" variant="ghost" onClick={() => { setRetailer('all'); setSort('bestMatch') }}>Reset</Button>
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
