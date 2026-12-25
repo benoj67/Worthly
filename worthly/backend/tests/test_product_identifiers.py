@@ -68,3 +68,103 @@ def test_accepts_formatted_upc_with_spaces_and_hyphens():
         identifier_value="0123 4567-8905",
     )
     assert identifier.identifier_value == "0123 4567-8905"
+
+
+def test_product_identifier_is_idempotent_for_same_product():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    import crud
+    import models
+    from database import Base
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+    try:
+        product = models.Product(name="Example GPU", category="Graphics Cards")
+        session.add(product)
+        session.commit()
+
+        payload = ProductIdentifierCreate(
+            identifier_type="GTIN",
+            identifier_value="4006381333931",
+        )
+        first = crud.create_product_identifier(session, product.id, payload)
+        second = crud.create_product_identifier(session, product.id, payload)
+
+        assert first is not None
+        assert second is not None
+        assert first.id == second.id
+        assert session.query(models.ProductIdentifier).count() == 1
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_globally_unique_identifier_cannot_be_assigned_to_two_products():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    import crud
+    import models
+    from database import Base
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+    try:
+        first_product = models.Product(name="Product One", category="Electronics")
+        second_product = models.Product(name="Product Two", category="Electronics")
+        session.add_all([first_product, second_product])
+        session.commit()
+
+        payload = ProductIdentifierCreate(
+            identifier_type="EAN",
+            identifier_value="4006381333931",
+        )
+        first = crud.create_product_identifier(session, first_product.id, payload)
+        collision = crud.create_product_identifier(session, second_product.id, payload)
+
+        assert first is not None
+        assert collision is None
+        assert session.query(models.ProductIdentifier).count() == 1
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_mpn_can_be_reused_by_different_products():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    import crud
+    import models
+    from database import Base
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+    try:
+        products = [
+            models.Product(name="Component A", category="Components"),
+            models.Product(name="Component B", category="Components"),
+        ]
+        session.add_all(products)
+        session.commit()
+
+        payload = ProductIdentifierCreate(
+            identifier_type="MPN",
+            identifier_value="RTX-4090",
+        )
+        created = [
+            crud.create_product_identifier(session, product.id, payload)
+            for product in products
+        ]
+
+        assert all(identifier is not None for identifier in created)
+        assert created[0].product_id != created[1].product_id
+        assert session.query(models.ProductIdentifier).count() == 2
+    finally:
+        session.close()
+        engine.dispose()
