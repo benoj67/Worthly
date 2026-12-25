@@ -515,9 +515,20 @@ if (selectedProduct) {
             <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold tracking-tight">Explore categories</h2><a href="#products" className="text-xs font-semibold text-primary hover:underline">Browse catalogue <ArrowRight size={13} className="inline"/></a></div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
               {availableCategories.slice(0, 8).map((category) => (
-                <button key={category} type="button" onClick={() => { void runSearch('', category) }} className="group flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-border/80 bg-background px-3 py-4 text-center transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/[0.04] hover:shadow-sm">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground"><Package size={19}/></span>
+                <button
+                  key={category}
+                  type="button"
+                  aria-pressed={selectedDatabaseCategory === category}
+                  onClick={() => {
+                    setSearch('')
+                    void runSearch('', category)
+                    document.getElementById('products')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }}
+                  className={`group flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border px-3 py-4 text-center transition hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${selectedDatabaseCategory === category ? 'border-primary bg-primary/[0.08] shadow-sm' : 'border-border/80 bg-background hover:border-primary/40 hover:bg-primary/[0.04]'}`}
+                >
+                  <span className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${selectedDatabaseCategory === category ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground'}`}><Package size={19}/></span>
                   <span className="text-xs font-semibold leading-4">{category}</span>
+                  {selectedDatabaseCategory === category && <span className="text-[10px] font-medium text-primary">Selected</span>}
                 </button>
               ))}
               {availableCategories.length === 0 && <p className="col-span-full rounded-xl border border-dashed border-border bg-background p-5 text-sm text-muted-foreground">Categories will appear here as products are added to Worthly’s catalogue.</p>}
