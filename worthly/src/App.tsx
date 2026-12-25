@@ -700,7 +700,7 @@ if (selectedProduct) {
         <div className="grid min-w-0 gap-1.5">
           <label htmlFor="catalogue-category" className="text-xs font-medium text-muted-foreground">Category</label>
           <Select value={selectedDatabaseCategory} onValueChange={handleCategoryChange}>
-            <SelectTrigger id="catalogue-category" className="h-10 w-full min-w-0 rounded-xl bg-background sm:min-w-[190px] lg:w-[210px]">
+            <SelectTrigger id="catalogue-category" aria-label="Filter products by category" className="h-10 w-full min-w-0 rounded-xl bg-background sm:min-w-[190px] lg:w-[210px]">
               <SelectValue placeholder="All categories" />
             </SelectTrigger>
             <SelectContent>
@@ -716,7 +716,7 @@ if (selectedProduct) {
         <div className="grid min-w-0 gap-1.5">
           <label htmlFor="catalogue-sort" className="text-xs font-medium text-muted-foreground">Sort by</label>
           <Select value={apiSort} onValueChange={handleSortChange}>
-            <SelectTrigger id="catalogue-sort" className="h-10 w-full min-w-0 rounded-xl bg-background sm:min-w-[170px] lg:w-[190px]">
+            <SelectTrigger id="catalogue-sort" aria-label="Sort catalogue products" className="h-10 w-full min-w-0 rounded-xl bg-background sm:min-w-[170px] lg:w-[190px]">
               <SelectValue placeholder="Sort products" />
             </SelectTrigger>
             <SelectContent>
