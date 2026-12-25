@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import ProductDetails from './ProductDetails'
 import ProductCard from './ProductCard'
@@ -358,6 +358,13 @@ async function runSearch(
   }
 }
 
+const handleSortChange = useCallback(
+  (value: string | null) => {
+    if (value !== null) void runSearch(activeSearch, selectedDatabaseCategory, value)
+  },
+  [activeSearch, selectedDatabaseCategory]
+)
+
 function handleSearch(event: FormEvent<HTMLFormElement>) {
   event.preventDefault()
   void runSearch(search)
@@ -675,12 +682,7 @@ if (selectedProduct) {
 
         <div className="grid min-w-0 gap-1.5">
           <label htmlFor="catalogue-sort" className="text-xs font-medium text-muted-foreground">Sort by</label>
-          <Select
-            value={apiSort}
-            onValueChange={(value: string | null) => {
-              if (value !== null) void runSearch(activeSearch, selectedDatabaseCategory, value)
-            }}
-          >
+          <Select value={apiSort} onValueChange={handleSortChange}>
             <SelectTrigger id="catalogue-sort" className="h-10 w-full min-w-0 rounded-xl bg-background sm:min-w-[170px] lg:w-[190px]">
               <SelectValue placeholder="Sort products" />
             </SelectTrigger>
