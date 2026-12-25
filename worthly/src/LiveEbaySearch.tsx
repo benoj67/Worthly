@@ -95,7 +95,7 @@ export default function LiveEbaySearch({ query }: Props) {
   const hasNext = Boolean(results && results.offset < 200 && results.offset + results.items.length < results.total)
 
   return (
-    <section className="mx-auto max-w-7xl px-5 pb-6 lg:px-8" aria-live="polite">
+    <section className="mx-auto max-w-7xl px-5 pb-6 lg:px-8" aria-live="polite" aria-busy={loading}>
       <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -128,10 +128,31 @@ export default function LiveEbaySearch({ query }: Props) {
           </p>
         )}
 
-        {loading && <p className="mt-5 text-sm text-muted-foreground">Searching current eBay Canada listings…</p>}
+        {loading && (
+          <div role="status" className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
+            <span className="size-2 animate-pulse rounded-full bg-primary" aria-hidden="true" />
+            Searching current eBay Canada listings…
+          </div>
+        )}
         {error && <p role="status" className="mt-5 rounded-xl bg-muted p-4 text-sm text-muted-foreground">{error}</p>}
         {!loading && !error && results?.items.length === 0 && (
           <p className="mt-5 rounded-xl border border-border p-4 text-sm text-muted-foreground">No current eBay listings matched this search.</p>
+        )}
+
+        {!results && loading && (
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} className="overflow-hidden rounded-2xl border border-border/80">
+                <div className="h-44 animate-pulse bg-muted/60" />
+                <div className="space-y-3 p-4">
+                  <div className="h-4 w-4/5 animate-pulse rounded bg-muted" />
+                  <div className="h-6 w-1/3 animate-pulse rounded bg-muted" />
+                  <div className="h-3 w-2/3 animate-pulse rounded bg-muted" />
+                  <div className="h-9 w-28 animate-pulse rounded-lg bg-muted" />
+                </div>
+              </div>
+            ))}
+          </div>
         )}
 
         {results && results.items.length > 0 && (
@@ -147,8 +168,8 @@ export default function LiveEbaySearch({ query }: Props) {
                   ) : (
                     <div className="flex h-44 w-full items-center justify-center bg-muted/40 text-muted-foreground" aria-hidden="true"><span className="text-xs">Image unavailable</span></div>
                   )}
-                  <div className="min-w-0">
-                    <h3 className="line-clamp-2 text-sm font-semibold">{item.title || 'Untitled listing'}</h3>
+                  <div className="min-w-0 flex flex-1 flex-col p-4">
+                    <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5">{item.title || 'Untitled listing'}</h3>
                     <div className="mt-2">
                     <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Item price</p>
                     <p className="mt-0.5 text-lg font-bold tracking-tight text-foreground">
@@ -168,7 +189,7 @@ export default function LiveEbaySearch({ query }: Props) {
                       {[item.condition, item.seller ? `Seller: ${item.seller}` : null, item.item_location].filter(Boolean).join(' · ')}
                     </p>
                     {item.item_url && (
-                      <a href={item.item_url} onClick={() => trackAffiliateClick({ retailer: 'eBay Canada', placement: 'ebay_search' })} target="_blank" rel="noopener noreferrer sponsored" className="mt-3 inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90">
+                      <a href={item.item_url} onClick={() => trackAffiliateClick({ retailer: 'eBay Canada', placement: 'ebay_search' })} target="_blank" rel="noopener noreferrer sponsored" className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                         View on eBay <span aria-hidden="true">↗</span>
                       </a>
                     )}
