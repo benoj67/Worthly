@@ -5,6 +5,13 @@ import ProductCard from './ProductCard'
 import { Button } from './components/ui/button'
 import { Badge } from './components/ui/badge'
 import { Input } from './components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './components/ui/select'
 import { getProducts, getProductById, getProductCategories } from './api/products'
 import type { ApiProduct } from './api/products'
 import PriceAlerts from './PriceAlerts'
@@ -25,6 +32,7 @@ import {
   Package,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Sun,
   TrendingDown,
   X,
@@ -567,51 +575,93 @@ if (selectedProduct) {
     </p>
   )}
 
-<div className="mb-5">
- <select
-  value={selectedDatabaseCategory}
-  onChange={(event) => void runSearch(activeSearch, event.target.value, apiSort)}
-    className="h-10 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-  >
-    {databaseCategories.map((category) => (
-      <option key={category} value={category}>
-        {category === 'All' ? 'All categories' : category}
-      </option>
-    ))}
-  </select>
-</div>
+<div className="mb-6 rounded-2xl border border-border/80 bg-card p-4 shadow-sm sm:p-5">
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal size={17} className="text-primary" />
+          <h3 className="text-sm font-semibold tracking-tight">Refine catalogue</h3>
+        </div>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          {sortedApiProducts.length} {sortedApiProducts.length === 1 ? 'product' : 'products'} loaded
+          {hasMoreProducts ? ' · More available' : ''}
+        </p>
+      </div>
 
-  <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-  <div className="flex items-center gap-3">
-  <p className="text-sm text-(--muted)">
-    Showing {sortedApiProducts.length} products
-  </p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:items-end">
+        <div className="grid min-w-0 gap-1.5">
+          <label htmlFor="catalogue-category" className="text-xs font-medium text-muted-foreground">Category</label>
+          <Select
+            value={selectedDatabaseCategory}
+            onValueChange={(value) => {
+              if (value) void runSearch(activeSearch, value, apiSort)
+            }}
+          >
+            <SelectTrigger id="catalogue-category" className="h-10 w-full min-w-0 rounded-xl bg-background sm:min-w-[190px] lg:w-[210px]">
+              <SelectValue placeholder="All categories" />
+            </SelectTrigger>
+            <SelectContent>
+              {databaseCategories.map((category) => (
+                <SelectItem key={category} value={category}>
+                  {category === 'All' ? 'All categories' : category}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-  {activeSearch && (
-    <button
-      onClick={() => {
-        setSearch('')
-        void runSearch('')
-      }}
-      className="text-sm font-semibold text-primary hover:underline"
-    >
-      Clear search
-    </button>
-  )}
-</div>
+        <div className="grid min-w-0 gap-1.5">
+          <label htmlFor="catalogue-sort" className="text-xs font-medium text-muted-foreground">Sort by</label>
+          <Select
+            value={apiSort}
+            onValueChange={(value) => {
+              if (value) void runSearch(activeSearch, selectedDatabaseCategory, value)
+            }}
+          >
+            <SelectTrigger id="catalogue-sort" className="h-10 w-full min-w-0 rounded-xl bg-background sm:min-w-[170px] lg:w-[190px]">
+              <SelectValue placeholder="Sort products" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="name">Alphabetical (A–Z)</SelectItem>
+              <SelectItem value="category">Category</SelectItem>
+              <SelectItem value="newest">Newest first</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+    </div>
 
-  <select
-    value={apiSort}
-    onChange={(event) => void runSearch(activeSearch, selectedDatabaseCategory, event.target.value)}
-    className="rounded-xl border border-(--border) bg-(--surface) px-4 py-2 text-sm outline-none"
-  >
-    <option value="name">Alphabetical</option>
-    <option value="category">Category</option>
-    <option value="newest">Newest first</option>
-  </select>
-</div>
+    {(activeSearch || selectedDatabaseCategory !== 'All') && (
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
+        <span className="mr-1 text-xs font-medium text-muted-foreground">Active filters</span>
+        {activeSearch && (
+          <Badge variant="secondary" className="max-w-full rounded-full px-3 py-1">
+            <span className="truncate">Search: {activeSearch}</span>
+          </Badge>
+        )}
+        {selectedDatabaseCategory !== 'All' && (
+          <Badge variant="secondary" className="rounded-full px-3 py-1">
+            Category: {selectedDatabaseCategory}
+          </Badge>
+        )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="ml-auto h-8 text-muted-foreground hover:text-foreground"
+          onClick={() => {
+            setSearch('')
+            void runSearch('', 'All', apiSort)
+          }}
+        >
+          Clear filters
+          <X size={14} />
+        </Button>
+      </div>
+    )}
+  </div>
 
-<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
   {sortedApiProducts.map((product) => (
     <ProductCard
       key={product.id}
