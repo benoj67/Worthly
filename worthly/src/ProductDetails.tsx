@@ -26,8 +26,12 @@ function ProductDetails({ product, onBack }: ProductDetailsProps) {
     canonicalLink.href = pageUrl.toString()
     if (!canonical) document.head.appendChild(canonicalLink)
 
+    const metaSnapshots = new Map<string, { element: HTMLMetaElement; content: string } | null>()
     const setMeta = (selector: string, attribute: 'name' | 'property', key: string, content: string) => {
       let element = document.querySelector<HTMLMetaElement>(selector)
+      if (!metaSnapshots.has(selector)) {
+        metaSnapshots.set(selector, element ? { element, content: element.content } : null)
+      }
       if (!element) {
         element = document.createElement('meta')
         element.setAttribute(attribute, key)
@@ -61,9 +65,11 @@ function ProductDetails({ product, onBack }: ProductDetailsProps) {
 
     return () => {
       document.title = previousTitle
-      document.querySelector('meta[name="description"]')?.remove()
-      document.querySelector('meta[property^="og:"]')?.remove()
-      document.querySelector('script[data-worthly-product-schema]')?.remove()
+      for (const [selector, snapshot] of metaSnapshots) {
+        if (snapshot) snapshot.element.content = snapshot.content
+        else document.querySelector(selector)?.remove()
+      }
+      structuredData.remove()
       if (previousCanonical) canonicalLink.href = previousCanonical
       else canonicalLink.remove()
     }
