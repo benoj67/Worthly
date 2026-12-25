@@ -88,7 +88,10 @@ def search_public_items(
             raise EbayApiError("Enter a valid price in CAD.", status_code=400) from None
         if not amount.is_finite() or amount < 0 or amount > Decimal("1000000"):
             raise EbayApiError("Price filters must be between $0 and $1,000,000 CAD.", status_code=400)
-        return format(amount.quantize(Decimal("0.01")), "f")
+        try:
+            return format(amount.quantize(Decimal("0.01")), "f")
+        except InvalidOperation:
+            raise EbayApiError("Enter a valid price in CAD.", status_code=400) from None
 
     clean_min = clean_price(min_price)
     clean_max = clean_price(max_price)
