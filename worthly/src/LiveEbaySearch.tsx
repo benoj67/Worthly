@@ -74,7 +74,6 @@ export default function LiveEbaySearch({ query }: Props) {
       } catch (err) {
         if (!controller.signal.aborted) {
           setError(err instanceof Error ? err.message : 'Live eBay search is temporarily unavailable.')
-          setResults(null)
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false)
@@ -129,12 +128,16 @@ export default function LiveEbaySearch({ query }: Props) {
         )}
 
         {loading && (
-          <div role="status" className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
+          <div role="status" aria-live="polite" className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
             <span className="size-2 animate-pulse rounded-full bg-primary" aria-hidden="true" />
-            Searching current eBay Canada listings…
+            {results ? 'Updating listings — keeping the previous results visible…' : 'Searching current eBay Canada listings…'}
           </div>
         )}
-        {error && <p role="status" className="mt-5 rounded-xl bg-muted p-4 text-sm text-muted-foreground">{error}</p>}
+        {error && (
+          <p role="alert" className="mt-5 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+            {error}{results ? ' Showing the last successfully loaded listings.' : ''}
+          </p>
+        )}
         {!loading && !error && results?.items.length === 0 && (
           <p className="mt-5 rounded-xl border border-border p-4 text-sm text-muted-foreground">No current eBay listings matched this search.</p>
         )}
