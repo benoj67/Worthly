@@ -31,9 +31,27 @@ function getAgeInDays(recordedAt: string) {
   return Math.max(0, Math.floor((Date.now() - timestamp) / 86_400_000))
 }
 
-function isOlderThanThirtyDays(recordedAt: string) {
+function getFreshness(recordedAt: string) {
   const timestamp = new Date(recordedAt).getTime()
-  return !Number.isNaN(timestamp) && timestamp < Date.now() - 30 * 86_400_000
+  if (Number.isNaN(timestamp)) return { label: 'Date unavailable', className: 'border-border text-muted-foreground' }
+
+  const ageInDays = Math.max(0, Math.floor((Date.now() - timestamp) / 86_400_000))
+  if (ageInDays <= 7) {
+    return {
+      label: ageInDays === 0 ? 'Recorded today' : `Recorded ${ageInDays}d ago`,
+      className: 'border-emerald-500/35 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300',
+    }
+  }
+  if (ageInDays <= 30) {
+    return {
+      label: `Recorded ${ageInDays}d ago`,
+      className: 'border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+    }
+  }
+  return {
+    label: 'Older price record',
+    className: 'border-destructive/35 bg-destructive/5 text-destructive',
+  }
 }
 
 function ProductPriceComparison({ productId }: Props) {
@@ -118,7 +136,7 @@ function ProductPriceComparison({ productId }: Props) {
             )}
             {offers.map((item, index) => {
               const ageInDays = getAgeInDays(item.recorded_at)
-              const isOlderRecord = isOlderThanThirtyDays(item.recorded_at)
+              const freshness = getFreshness(item.recorded_at)
               const recordedAt = new Date(item.recorded_at)
               const recordedLabel = Number.isNaN(recordedAt.getTime())
                 ? 'Date unavailable'
@@ -135,11 +153,9 @@ function ProductPriceComparison({ productId }: Props) {
                         <h4 className="font-semibold">{item.retailer_name}</h4>
                         {index === 0 && <Badge>Lowest recorded price</Badge>}
                         {item.availability && <Badge variant="outline">{item.availability}</Badge>}
-                        {isOlderRecord && (
-                          <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-300">
-                            Older price record
-                          </Badge>
-                        )}
+                        <Badge variant="outline" className={freshness.className}>
+                          {freshness.label}
+                        </Badge>
                       </div>
                       <p className="flex items-start gap-1.5 text-sm leading-5 text-muted-foreground">
                         <Truck size={15} className="mt-0.5 shrink-0" />
