@@ -311,7 +311,6 @@ async function runSearch(
 ) {
   const requestId = ++catalogueRequestRef.current
   const normalizedQuery = query.trim()
-  setActiveSearch(normalizedQuery)
   setSearchRequestId((current) => current + 1)
   setApiLoading(true)
   setLoadingMoreProducts(false)
