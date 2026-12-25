@@ -58,11 +58,15 @@ def _price(value: str, field_name: str) -> Decimal | None:
         result = Decimal(normalized)
     except InvalidOperation as exc:
         raise ValueError(f"Invalid {field_name} value in Rakuten feed") from exc
+    try:
+        has_subcent_precision = result != result.quantize(Decimal("0.01"))
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid {field_name} value in Rakuten feed") from exc
     if (
         not result.is_finite()
         or result < 0
         or result >= Decimal("100000000")
-        or result != result.quantize(Decimal("0.01"))
+        or has_subcent_precision
     ):
         raise ValueError(f"Invalid {field_name} value in Rakuten feed")
     return result
@@ -153,7 +157,7 @@ def parse_product_catalog(
             raise ValueError("Rakuten product record is missing retail price")
         price = sale if sale is not None and sale > 0 else retail
         currency = fields[25].upper()
-        if len(currency) != 3 or not currency.isalpha():
+        if len(currency) != 3 or not currency.isascii() or not currency.isalpha():
             raise ValueError("Rakuten product record has an invalid currency")
         if modification != "D" and not fields[1]:
             raise ValueError("Rakuten product record is missing its product name")
