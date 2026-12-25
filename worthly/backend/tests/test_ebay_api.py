@@ -175,3 +175,63 @@ def test_search_uses_gtin_parameter_without_keyword_query(monkeypatch):
     assert result["total"] == 0
     assert "gtin=012345678905" in calls[1][0]
     assert "q=" not in calls[1][0]
+
+
+def test_public_search_passes_supported_marketplace_filters(monkeypatch):
+    ebay_api.clear_public_search_cache()
+    captured = []
+
+    def fake_search(query, **kwargs):
+        captured.append((query, kwargs))
+        return {"total": 0, "items": []}
+
+    monkeypatch.setattr(ebay_api, "search_items", fake_search)
+    ebay_api.search_public_items(
+        "laptop", client_key="filter-test", condition="NEW",
+        buying_option="FIXED_PRICE", item_location="CA",
+        min_price="100", max_price="900.5", free_shipping=True,
+    )
+
+    assert captured[0][0] == "laptop"
+    assert captured[0][1]["filters"] == [
+        "conditions:{NEW}",
+        "buyingOptions:{FIXED_PRICE}",
+        "itemLocationCountry:CA",
+        "price:[100.00..900.50]",
+        "priceCurrency:CAD",
+        "maxDeliveryCost:0",
+    ]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"condition": "BROKEN"},
+        {"buying_option": "BEST_OFFER"},
+        {"item_location": "US"},
+        {"min_price": "-1"},
+        {"max_price": "1000001"},
+        {"min_price": "not-a-price"},
+        {"min_price": "500", "max_price": "100"},
+    ],
+)
+def test_public_search_rejects_invalid_marketplace_filters(kwargs):
+    with pytest.raises(ebay_api.EbayApiError) as error:
+        ebay_api.search_public_items("laptop", client_key="invalid-filter-test", **kwargs)
+    assert error.value.status_code == 400
+
+
+def test_public_search_cache_separates_filter_combinations(monkeypatch):
+    ebay_api.clear_public_search_cache()
+    calls = []
+
+    def fake_search(query, **kwargs):
+        calls.append(kwargs.get("filters"))
+        return {"total": 0, "items": []}
+
+    monkeypatch.setattr(ebay_api, "search_items", fake_search)
+    ebay_api.search_public_items("laptop", client_key="cache-filter-test")
+    ebay_api.search_public_items("laptop", client_key="cache-filter-test", condition="NEW")
+    ebay_api.search_public_items("laptop", client_key="cache-filter-test", condition="NEW")
+
+    assert calls == [[], ["conditions:{NEW}"]]
