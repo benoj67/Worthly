@@ -1,0 +1,243 @@
+import { useEffect, useMemo, useState } from 'react'
+import { trackAffiliateClick } from './api/products'
+import { Badge } from './components/ui/badge'
+import { Button } from './components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select'
+
+const API_URL = 'https://worthly-api.onrender.com'
+
+type MarketplaceOffer = {
+  id: string
+  retailer: 'eBay Canada' | 'Amazon.ca'
+  title: string
+  price: number | null
+  currency: string
+  imageUrl: string | null
+  url: string | null
+  condition: string | null
+  seller: string | null
+  shipping: number | null
+  availability: string | null
+  placement: 'ebay_search' | 'amazon_search'
+}
+
+type ProviderState = 'loading' | 'ready' | 'error'
+
+function money(value: number | null, currency: string) {
+  if (value === null || !Number.isFinite(value)) return 'Price unavailable'
+  try {
+    return new Intl.NumberFormat('en-CA', { style: 'currency', currency }).format(value)
+  } catch {
+    return `${value.toFixed(2)} ${currency}`
+  }
+}
+
+export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
+  const [offers, setOffers] = useState<MarketplaceOffer[]>([])
+  const [providerState, setProviderState] = useState<Record<string, ProviderState>>({
+    'eBay Canada': 'loading',
+    'Amazon.ca': 'loading',
+  })
+  const [providerErrors, setProviderErrors] = useState<string[]>([])
+  const [loading, setLoading] = useState(false)
+  const [sort, setSort] = useState('bestMatch')
+  const [retailer, setRetailer] = useState('all')
+
+  useEffect(() => {
+    const normalized = query.trim()
+    if (normalized.length < 2) {
+      setOffers([])
+      setProviderState({ 'eBay Canada': 'loading', 'Amazon.ca': 'loading' })
+      setProviderErrors([])
+      setLoading(false)
+      return
+    }
+
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      setLoading(true)
+      setProviderErrors([])
+      setProviderState({ 'eBay Canada': 'loading', 'Amazon.ca': 'loading' })
+
+      const ebayParams = new URLSearchParams({ q: normalized, limit: '20', offset: '0', sort: sort === 'price' ? 'price' : sort === 'newest' ? 'newlyListed' : 'bestMatch' })
+      const amazonParams = new URLSearchParams({ q: normalized, limit: '10', offset: '0', sort: sort === 'price' ? 'price' : sort === 'newest' ? 'newest' : 'bestMatch' })
+
+      const requests = await Promise.allSettled([
+        fetch(`${API_URL}/api/ebay/search?${ebayParams}`, { signal: controller.signal }).then(async response => {
+          const data = await response.json().catch(() => null)
+          if (!response.ok) throw new Error(data?.detail || 'eBay Canada search is unavailable.')
+          return data
+        }),
+        fetch(`${API_URL}/api/amazon/search?${amazonParams}`, { signal: controller.signal }).then(async response => {
+          const data = await response.json().catch(() => null)
+          if (!response.ok) throw new Error(data?.detail || 'Amazon.ca search is unavailable.')
+          return data
+        }),
+      ])
+
+      if (controller.signal.aborted) return
+
+      const merged: MarketplaceOffer[] = []
+      const errors: string[] = []
+      const nextState: Record<string, ProviderState> = {}
+
+      const ebay = requests[0]
+      if (ebay.status === 'fulfilled') {
+        nextState['eBay Canada'] = 'ready'
+        for (const [index, item] of (ebay.value.items || []).entries()) {
+          const amount = item.price === null || item.price === undefined ? null : Number(item.price)
+          merged.push({
+            id: `ebay:${item.item_id || index}`,
+            retailer: 'eBay Canada',
+            title: item.title || 'Untitled listing',
+            price: amount !== null && Number.isFinite(amount) ? amount : null,
+            currency: item.currency || 'CAD',
+            imageUrl: item.image_url || null,
+            url: item.item_url || null,
+            condition: item.condition || null,
+            seller: item.seller || null,
+            shipping: item.shipping_cost === null || item.shipping_cost === undefined ? null : Number(item.shipping_cost),
+            availability: item.item_location ? `Item location: ${item.item_location}` : null,
+            placement: 'ebay_search',
+          })
+        }
+      } else {
+        nextState['eBay Canada'] = 'error'
+        if (ebay.reason?.name !== 'AbortError') errors.push(`eBay Canada: ${ebay.reason instanceof Error ? ebay.reason.message : 'Search unavailable'}`)
+      }
+
+      const amazon = requests[1]
+      if (amazon.status === 'fulfilled') {
+        nextState['Amazon.ca'] = 'ready'
+        for (const [index, item] of (amazon.value.items || []).entries()) {
+          const amount = item.price === null || item.price === undefined ? null : Number(item.price)
+          merged.push({
+            id: `amazon:${item.asin || index}`,
+            retailer: 'Amazon.ca',
+            title: item.title || 'Untitled listing',
+            price: amount !== null && Number.isFinite(amount) ? amount : null,
+            currency: item.currency || 'CAD',
+            imageUrl: item.image_url || null,
+            url: item.item_url || null,
+            condition: item.condition || null,
+            seller: item.seller || null,
+            shipping: null,
+            availability: item.availability || (item.in_stock ? 'In stock' : 'Availability not confirmed'),
+            placement: 'amazon_search',
+          })
+        }
+      } else {
+        nextState['Amazon.ca'] = 'error'
+        if (amazon.reason?.name !== 'AbortError') errors.push(`Amazon.ca: ${amazon.reason instanceof Error ? amazon.reason.message : 'Search unavailable'}`)
+      }
+
+      setOffers(merged)
+      setProviderState(nextState)
+      setProviderErrors(errors)
+      setLoading(false)
+    }, 300)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query, sort])
+
+  const visibleOffers = useMemo(() => {
+    const filtered = retailer === 'all' ? offers : offers.filter(offer => offer.retailer === retailer)
+    if (sort === 'price') return [...filtered].sort((a, b) => (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY))
+    if (sort === 'newest') return filtered
+    return filtered
+  }, [offers, retailer, sort])
+
+  if (query.trim().length < 2) return null
+
+  const readyCount = Object.values(providerState).filter(value => value === 'ready').length
+  const totalProviders = Object.keys(providerState).length
+
+  return (
+    <section className="mx-auto max-w-7xl px-5 pb-8 lg:px-8" aria-live="polite" aria-busy={loading}>
+      <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Unified live marketplace</p>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight">Marketplace results for “{query.trim()}”</h2>
+            <p className="mt-2 text-sm text-muted-foreground">One combined list, with live offers grouped across connected retailers.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="secondary">{offers.length} offers</Badge>
+            <Badge variant="outline">{readyCount}/{totalProviders} retailers responding</Badge>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-col gap-3 border-y border-border/70 py-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="grid flex-1 gap-1.5 sm:max-w-xs">
+            <label htmlFor="marketplace-retailer" className="text-xs font-medium text-muted-foreground">Retailer</label>
+            <Select value={retailer} onValueChange={(value: string | null) => setRetailer(value || 'all')}>
+              <SelectTrigger id="marketplace-retailer"><SelectValue placeholder="All retailers" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All retailers</SelectItem>
+                <SelectItem value="eBay Canada">eBay Canada</SelectItem>
+                <SelectItem value="Amazon.ca">Amazon.ca</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5 sm:w-56">
+            <label htmlFor="marketplace-sort" className="text-xs font-medium text-muted-foreground">Sort combined results</label>
+            <Select value={sort} onValueChange={(value: string | null) => setSort(value || 'bestMatch')}>
+              <SelectTrigger id="marketplace-sort"><SelectValue placeholder="Best match" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="bestMatch">Best match</SelectItem>
+                <SelectItem value="price">Lowest item price</SelectItem>
+                <SelectItem value="newest">Newest listings</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {loading && <p role="status" className="mt-4 text-sm text-muted-foreground">Searching connected retailers in parallel…</p>}
+        {providerErrors.length > 0 && (
+          <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+            <p className="font-medium">Some retailers did not return results.</p>
+            {providerErrors.map(error => <p key={error} className="mt-1 text-muted-foreground">{error}</p>)}
+            <p className="mt-2 text-xs text-muted-foreground">Available retailer results remain visible while unavailable sources are retried on your next search.</p>
+          </div>
+        )}
+
+        {!loading && offers.length === 0 && providerErrors.length === 0 && (
+          <p className="mt-5 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">No live offers matched this search yet.</p>
+        )}
+
+        {visibleOffers.length > 0 && (
+          <>
+            <div className="mt-4 flex items-center justify-between gap-3">
+              <p className="text-xs text-muted-foreground">Showing {visibleOffers.length} combined offers · Prices shown in each retailer’s listed currency.</p>
+              <Button size="sm" variant="ghost" onClick={() => { setRetailer('all'); setSort('bestMatch') }}>Reset</Button>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {visibleOffers.map(offer => (
+                <article key={offer.id} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-background transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
+                  {offer.imageUrl ? <img src={offer.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-44 w-full bg-muted/30 object-contain p-5" /> : <div className="flex h-44 items-center justify-center bg-muted/30 text-xs text-muted-foreground">Image unavailable</div>}
+                  <div className="flex flex-1 flex-col p-4">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <Badge variant="secondary">{offer.retailer}</Badge>
+                      {offer.condition && <span className="truncate text-[11px] text-muted-foreground">{offer.condition}</span>}
+                    </div>
+                    <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5">{offer.title}</h3>
+                    <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Item price</p>
+                    <p className="text-xl font-bold tracking-tight">{money(offer.price, offer.currency)}</p>
+                    {offer.shipping !== null ? <p className="mt-1 text-xs text-muted-foreground">Shipping estimate: {money(offer.shipping, offer.currency)}</p> : <p className="mt-1 text-xs text-muted-foreground">Shipping shown at retailer checkout</p>}
+                    {(offer.seller || offer.availability) && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{[offer.seller ? `Seller: ${offer.seller}` : null, offer.availability].filter(Boolean).join(' · ')}</p>}
+                    {offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackAffiliateClick({ retailer: offer.retailer, placement: offer.placement })} className="mt-4 inline-flex min-h-10 items-center justify-center self-start rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">View at {offer.retailer} ↗</a> : <span className="mt-4 text-xs text-muted-foreground">Retailer link unavailable</span>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+
+        <p className="mt-5 border-t border-border/70 pt-4 text-xs text-muted-foreground">Retailer prices and availability can change. Shipping and taxes are not consistently available across sources, so the lowest item price is not necessarily the lowest delivered price. Worthly may earn a commission from eligible purchases.</p>
+      </div>
+    </section>
+  )
+}
