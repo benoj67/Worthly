@@ -347,6 +347,13 @@ def test_sku_only_offer_is_enriched_with_external_product_id(db, retailer):
         external_product_id=None,
     )
     db.add(offer)
+    db.add(models.ProductIdentifier(
+        product_id=product.id,
+        identifier_type="UPC",
+        identifier_value="012345678905",
+        normalized_value="012345678905",
+        source="test",
+    ))
     db.commit()
 
     result = import_rakuten_catalog(db, catalog(product_record()), retailer.id)
