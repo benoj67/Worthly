@@ -281,6 +281,102 @@ def get_products(
     return query.offset(offset).limit(limit).all()
 
 
+
+def search_catalogue_offers(
+    db: Session,
+    search: str,
+    limit: int = 50,
+    offset: int = 0,
+    sort_by: str = "bestMatch",
+):
+    """Search current in-stock offers already imported from connected retailer feeds."""
+    query_text = " ".join(search.split())
+    if len(query_text) < 2:
+        return []
+
+    price = models.ProductPrice
+    newer_price = aliased(models.ProductPrice)
+    same_listing = or_(
+        and_(price.offer_id.isnot(None), newer_price.offer_id == price.offer_id),
+        and_(
+            price.offer_id.is_(None),
+            newer_price.offer_id.is_(None),
+            newer_price.product_id == price.product_id,
+            newer_price.retailer_id == price.retailer_id,
+        ),
+    )
+    newer_exists = db.query(newer_price.id).filter(
+        same_listing,
+        or_(
+            newer_price.recorded_at > price.recorded_at,
+            and_(
+                newer_price.recorded_at == price.recorded_at,
+                newer_price.id > price.id,
+            ),
+        ),
+    ).exists()
+
+    query = db.query(
+        price.id.label("price_id"),
+        price.product_id,
+        price.price,
+        price.currency,
+        price.recorded_at,
+        models.Product.name.label("product_name"),
+        models.Product.brand,
+        models.Retailer.name.label("retailer_name"),
+        models.RetailerOffer.buy_url,
+        models.RetailerOffer.product_url.label("offer_product_url"),
+        models.RetailerOffer.image_url.label("offer_image_url"),
+        models.RetailerOffer.shipping_information,
+        models.RetailerOffer.availability,
+        models.Product.image_url.label("product_image_url"),
+    ).join(
+        models.Product, models.Product.id == price.product_id,
+    ).join(
+        models.Retailer, models.Retailer.id == price.retailer_id,
+    ).outerjoin(
+        models.RetailerOffer, models.RetailerOffer.id == price.offer_id,
+    ).filter(
+        or_(
+            models.Product.name.ilike(f"%{query_text}%"),
+            models.Product.brand.ilike(f"%{query_text}%"),
+            models.Product.model_number.ilike(f"%{query_text}%"),
+            models.Product.category.ilike(f"%{query_text}%"),
+        ),
+        price.in_stock.is_(True),
+        or_(price.offer_id.is_(None), models.RetailerOffer.is_active.is_(True)),
+        ~newer_exists,
+    )
+
+    if sort_by == "price":
+        query = query.order_by(price.currency.asc(), price.price.asc(), price.id.asc())
+    elif sort_by == "newest":
+        query = query.order_by(price.recorded_at.desc(), price.id.desc())
+    else:
+        query = query.order_by(models.Product.name.asc(), models.Retailer.name.asc(), price.price.asc())
+
+    rows = query.offset(offset).limit(limit).all()
+    return [
+        {
+            "id": row.price_id,
+            "product_id": row.product_id,
+            "title": row.product_name,
+            "brand": row.brand,
+            "retailer": row.retailer_name,
+            "price": float(row.price),
+            "currency": row.currency,
+            "image_url": row.offer_image_url or row.product_image_url,
+            "item_url": row.buy_url or row.offer_product_url,
+            "shipping_information": row.shipping_information,
+            "availability": row.availability,
+            "recorded_at": row.recorded_at.isoformat() if row.recorded_at else None,
+            "source": "Worthly retailer catalogue",
+        }
+        for row in rows
+    ]
+
+
 def get_product_categories(db: Session):
     return [
         row[0]
