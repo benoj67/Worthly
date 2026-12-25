@@ -78,7 +78,7 @@ def test_reimport_is_idempotent_and_records_only_changed_prices():
     assert third["price_recorded"] is True
     assert db.query(models.ProductPrice).count() == 2
     assert offer.source_updated_at is not None
-    assert offer.source_updated_at > datetime.now(timezone.utc) - timedelta(minutes=1)
+    assert offer.source_updated_at > datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=1)
     db.close()
 
 
