@@ -126,6 +126,16 @@ def read_products(
     )
 
 
+@app.get("/api/admin/catalogue-duplicate-candidates")
+def read_catalogue_duplicate_candidates(
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+    _: bool = Depends(require_admin),
+):
+    """Return possible duplicate products for manual admin review."""
+    return crud.get_catalogue_duplicate_candidates(db, limit=limit)
+
+
 @app.get("/api/admin/catalogue-health")
 def read_catalogue_health(
     db: Session = Depends(get_db),
