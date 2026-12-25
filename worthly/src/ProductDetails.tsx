@@ -105,8 +105,8 @@ function ProductDetails({ product, onBack }: ProductDetailsProps) {
 
   return (
     <main className="min-h-screen bg-background">
-      <div className="mx-auto max-w-7xl px-5 py-6 lg:px-8 lg:py-9">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-10">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
           <Button type="button" variant="ghost" onClick={onBack} className="-ml-3 gap-2 text-muted-foreground hover:text-foreground">
             <ArrowLeft size={17} /> Back to search
           </Button>
@@ -118,11 +118,11 @@ function ProductDetails({ product, onBack }: ProductDetailsProps) {
           </div>
         </div>
 
-        <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span>Worthly</span><span aria-hidden="true">/</span><span>Products</span><span aria-hidden="true">/</span><span aria-current="page" className="font-medium text-foreground">{product.category}</span>
         </nav>
 
-        <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,.9fr)]">
+        <section className="grid items-start gap-5 sm:gap-7 lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,.95fr)] lg:gap-9">
           <Card className="overflow-hidden border-border/80 shadow-sm">
             <CardContent className="flex min-h-[300px] items-center justify-center bg-muted/30 p-6 sm:min-h-[420px] sm:p-8">
               {product.image_url ? (
@@ -153,7 +153,7 @@ function ProductDetails({ product, onBack }: ProductDetailsProps) {
           </div>
         </section>
 
-        <section className="mt-8">
+        <section className="mt-10 border-t border-border/70 pt-8 sm:mt-12 sm:pt-10">
           <div className="mb-5"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Make an informed decision</p><h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Price & value overview</h2></div>
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="border-border/80 shadow-sm"><CardContent className="p-5 sm:p-6"><ProductPriceComparison productId={product.id} /></CardContent></Card>
