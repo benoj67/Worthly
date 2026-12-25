@@ -35,12 +35,14 @@ jobs:
           cache-dependency-path: worthly/package-lock.json
       - name: Install frontend dependencies
         run: npm ci
+      - name: Install Playwright test runner
+        run: npm install --no-save --package-lock=false @playwright/test
       - name: Build Worthly for browser testing
         run: npm run build
         env:
           VITE_BASE_PATH: /
       - name: Install Playwright Chromium
-        run: npx --yes --package=@playwright/test playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium
       - name: Run end-to-end tests
         run: npm run test:e2e
         env:
