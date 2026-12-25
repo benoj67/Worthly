@@ -48,17 +48,21 @@ export default function LiveEbaySearch({ query }: Props) {
   const invalidPriceRange = minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice)
 
   useEffect(() => {
-    setOffset(0)
-    setResults(null)
-    setError('')
+    queueMicrotask(() => {
+      setOffset(0)
+      setResults(null)
+      setError('')
+    })
   }, [query])
 
   useEffect(() => {
     const normalizedQuery = query.trim()
     if (normalizedQuery.length < 2 || invalidPriceRange) {
-      setResults(null)
-      setError('')
-      setLoading(false)
+      queueMicrotask(() => {
+        setResults(null)
+        setError('')
+        setLoading(false)
+      })
       return
     }
 
@@ -137,19 +141,19 @@ export default function LiveEbaySearch({ query }: Props) {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5"><label htmlFor="ebay-condition" className="text-xs font-medium text-muted-foreground">Condition</label>
-              <Select value={condition || 'any'} onValueChange={(value) => { setCondition(value === 'any' ? '' : value ?? ''); setOffset(0) }}>
+              <Select value={condition || 'any'} onValueChange={(value: string | null) => { setCondition(value === 'any' ? '' : value ?? ''); setOffset(0) }}>
                 <SelectTrigger id="ebay-condition" aria-label="Filter by condition"><SelectValue placeholder="Any condition" /></SelectTrigger>
                 <SelectContent><SelectItem value="any">Any condition</SelectItem><SelectItem value="NEW">New</SelectItem><SelectItem value="USED">Used</SelectItem></SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5"><label htmlFor="ebay-format" className="text-xs font-medium text-muted-foreground">Buying format</label>
-              <Select value={buyingOption || 'any'} onValueChange={(value) => { setBuyingOption(value === 'any' ? '' : value ?? ''); setOffset(0) }}>
+              <Select value={buyingOption || 'any'} onValueChange={(value: string | null) => { setBuyingOption(value === 'any' ? '' : value ?? ''); setOffset(0) }}>
                 <SelectTrigger id="ebay-format" aria-label="Filter by buying format"><SelectValue placeholder="Any format" /></SelectTrigger>
                 <SelectContent><SelectItem value="any">Any format</SelectItem><SelectItem value="FIXED_PRICE">Buy It Now</SelectItem><SelectItem value="AUCTION">Auction</SelectItem></SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5"><label htmlFor="ebay-location" className="text-xs font-medium text-muted-foreground">Item location</label>
-              <Select value={itemLocation || 'any'} onValueChange={(value) => { setItemLocation(value === 'any' ? '' : value ?? ''); setOffset(0) }}>
+              <Select value={itemLocation || 'any'} onValueChange={(value: string | null) => { setItemLocation(value === 'any' ? '' : value ?? ''); setOffset(0) }}>
                 <SelectTrigger id="ebay-location" aria-label="Filter by item location"><SelectValue placeholder="Any location" /></SelectTrigger>
                 <SelectContent><SelectItem value="any">Any location</SelectItem><SelectItem value="CA">Located in Canada</SelectItem></SelectContent>
               </Select>
@@ -166,7 +170,7 @@ export default function LiveEbaySearch({ query }: Props) {
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <label className="text-sm text-muted-foreground" htmlFor="ebay-sort">Sort listings</label>
-          <Select value={sort} onValueChange={(value) => {
+          <Select value={sort} onValueChange={(value: string | null) => {
             setSort(value ?? 'bestMatch')
             setOffset(0)
           }}>

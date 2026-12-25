@@ -87,7 +87,7 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
           className="rounded-lg border border-input bg-background px-3 py-2.5"
         />
 
-        <Select value={category} onValueChange={(value) => setCategory(value ?? 'Computers')}>
+        <Select value={category} onValueChange={(value: string | null) => setCategory(value ?? 'Computers')}>
           <SelectTrigger aria-label="Product category" className="w-full rounded-lg border border-input bg-background px-3 py-2.5">
             <SelectValue placeholder="Select a category" />
           </SelectTrigger>

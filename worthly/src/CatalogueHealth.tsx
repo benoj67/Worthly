@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from './components/ui/button'
 
 type CatalogueHealthData = {
@@ -31,27 +31,38 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
   const [health, setHealth] = useState<CatalogueHealthData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const cancelledRef = useRef(false)
 
-  async function loadHealth() {
+  const loadHealth = useCallback(async () => {
+    if (cancelledRef.current) return
     setLoading(true)
     setError('')
     try {
       const response = await fetch(`${API_URL}/api/admin/catalogue-health`, {
         headers: { Authorization: `Bearer ${adminToken}` },
       })
+      if (cancelledRef.current) return
       const data = await response.json().catch(() => null)
+      if (cancelledRef.current) return
       if (!response.ok) throw new Error(data?.detail || 'Unable to load catalogue health.')
       setHealth(data as CatalogueHealthData)
     } catch (err) {
+      if (cancelledRef.current) return
       setError(err instanceof Error ? err.message : 'Unable to load catalogue health.')
     } finally {
-      setLoading(false)
+      if (!cancelledRef.current) setLoading(false)
     }
-  }
+  }, [adminToken])
 
   useEffect(() => {
-    void loadHealth()
-  }, [adminToken, refreshKey])
+    cancelledRef.current = false
+    void (async () => {
+      await loadHealth()
+    })()
+    return () => {
+      cancelledRef.current = true
+    }
+  }, [adminToken, refreshKey, loadHealth])
 
   const metrics = health ? [
     ['Products', health.products],

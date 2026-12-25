@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
 import { RefreshCw, ShieldAlert } from 'lucide-react'
@@ -36,27 +36,38 @@ export default function CatalogueDuplicateReview({ adminToken, refreshKey = 0 }:
   const [data, setData] = useState<DuplicateResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const cancelledRef = useRef(false)
 
-  async function loadCandidates() {
+  const loadCandidates = useCallback(async () => {
+    if (cancelledRef.current) return
     setLoading(true)
     setError('')
     try {
       const response = await fetch(`${API_URL}/api/admin/catalogue-duplicate-candidates?limit=100`, {
         headers: { Authorization: `Bearer ${adminToken}` },
       })
+      if (cancelledRef.current) return
       const result = await response.json().catch(() => null)
+      if (cancelledRef.current) return
       if (!response.ok) throw new Error(result?.detail || 'Unable to load duplicate candidates.')
       setData(result as DuplicateResponse)
     } catch (err) {
+      if (cancelledRef.current) return
       setError(err instanceof Error ? err.message : 'Unable to load duplicate candidates.')
     } finally {
-      setLoading(false)
+      if (!cancelledRef.current) setLoading(false)
     }
-  }
+  }, [adminToken])
 
   useEffect(() => {
-    void loadCandidates()
-  }, [adminToken, refreshKey])
+    cancelledRef.current = false
+    void (async () => {
+      await loadCandidates()
+    })()
+    return () => {
+      cancelledRef.current = true
+    }
+  }, [adminToken, refreshKey, loadCandidates])
 
   return (
     <section className="mb-8 rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6">

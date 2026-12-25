@@ -47,7 +47,7 @@ function PriceAlerts({ products }: PriceAlertsProps) {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <label className="text-sm font-medium">Product</label>
-              <Select value={selectedProduct || null} onValueChange={(value) => setSelectedProduct(value ?? '')}>
+              <Select value={selectedProduct || null} onValueChange={(value: string | null) => setSelectedProduct(value ?? '')}>
                 <SelectTrigger className="w-full"><SelectValue placeholder="Choose a product"/></SelectTrigger>
                 <SelectContent>{products.map((product) => <SelectItem key={product.id} value={product.name}>{product.name}</SelectItem>)}</SelectContent>
               </Select>

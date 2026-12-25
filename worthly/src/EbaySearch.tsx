@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 
@@ -47,26 +47,37 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
   const [importingId, setImportingId] = useState<string | null>(null)
   const [savedIds, setSavedIds] = useState<string[]>([])
   const [importMessage, setImportMessage] = useState('')
+  const cancelledRef = useRef(false)
 
-  async function loadStatus() {
+  const loadStatus = useCallback(async () => {
+    if (cancelledRef.current) return
     setStatusLoading(true)
     try {
       const response = await fetch(`${API_URL}/api/admin/ebay/status`, {
         headers: { Authorization: `Bearer ${adminToken}` },
       })
+      if (cancelledRef.current) return
       const data = await response.json().catch(() => null)
+      if (cancelledRef.current) return
       if (!response.ok) throw new Error(data?.detail || 'Unable to check eBay configuration.')
       setStatus(data as EbayStatus)
     } catch (err) {
+      if (cancelledRef.current) return
       setError(err instanceof Error ? err.message : 'Unable to check eBay configuration.')
     } finally {
-      setStatusLoading(false)
+      if (!cancelledRef.current) setStatusLoading(false)
     }
-  }
+  }, [adminToken])
 
   useEffect(() => {
-    void loadStatus()
-  }, [adminToken])
+    cancelledRef.current = false
+    void (async () => {
+      await loadStatus()
+    })()
+    return () => {
+      cancelledRef.current = true
+    }
+  }, [adminToken, loadStatus])
 
   async function saveListing(item: EbayItem) {
     if (!item.item_id || !item.title || !item.price || !item.currency || !item.item_url || !item.buying_options?.includes('FIXED_PRICE')) {

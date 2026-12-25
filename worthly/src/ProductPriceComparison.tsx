@@ -132,7 +132,7 @@ function ProductPriceComparison({ productId }: Props) {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground" htmlFor="comparison-retailer">Retailer</label>
-                <Select value={retailerFilter} onValueChange={(value) => setRetailerFilter(value ?? 'all')}>
+                <Select value={retailerFilter} onValueChange={(value: string | null) => setRetailerFilter(value ?? 'all')}>
                   <SelectTrigger id="comparison-retailer" className="h-10 w-full"><SelectValue placeholder="All retailers" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All retailers</SelectItem>
@@ -142,7 +142,7 @@ function ProductPriceComparison({ productId }: Props) {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground" htmlFor="comparison-sort">Sort offers</label>
-                <Select value={sortMode} onValueChange={(value) => setSortMode((value as SortMode) || 'lowest')}>
+                <Select value={sortMode} onValueChange={(value: string | null) => setSortMode((value as SortMode) || 'lowest')}>
                   <SelectTrigger id="comparison-sort" className="h-10 w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="lowest">Lowest item price first</SelectItem>

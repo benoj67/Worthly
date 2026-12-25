@@ -139,7 +139,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         <label className="block text-sm font-medium">
           Worthly retailer
-          <Select value={retailerId || null} onValueChange={(value) => { setRetailerId(value ?? ''); setPreview(null) }} required>
+          <Select value={retailerId || null} onValueChange={(value: string | null) => { setRetailerId(value ?? ''); setPreview(null) }} required>
             <SelectTrigger aria-label="Worthly retailer" className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2.5">
               <SelectValue placeholder="Select the retailer represented by this feed" />
             </SelectTrigger>
@@ -188,7 +188,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
         <label className="flex items-start gap-3 text-sm">
           <Checkbox
             checked={isDelta}
-            onCheckedChange={(checked) => { setIsDelta(checked === true); setPreview(null) }}
+            onCheckedChange={(checked: boolean) => { setIsDelta(checked === true); setPreview(null) }}
             className="mt-1"
           />
           <span>

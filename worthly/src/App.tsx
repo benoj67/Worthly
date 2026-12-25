@@ -215,7 +215,7 @@ useEffect(() => {
   return () => {
     cancelled = true
   }
-}, [])
+}, [initialSearch, initialCategory, initialSort])
 
 
 function openProduct(product: ApiProduct) {
@@ -243,8 +243,10 @@ function toggleWatchlist(productId: number) {
 useEffect(() => {
   if (legacyMigrationAttempted) return
   if (legacyWatchlist.length === 0) {
-    setWatchlistReady(true)
-    setLegacyMigrationAttempted(true)
+    queueMicrotask(() => {
+      setWatchlistReady(true)
+      setLegacyMigrationAttempted(true)
+    })
     return
   }
 
@@ -266,8 +268,10 @@ useEffect(() => {
       }
     } finally {
       if (!cancelled) {
-        setWatchlistReady(true)
-        setLegacyMigrationAttempted(true)
+        queueMicrotask(() => {
+          setWatchlistReady(true)
+          setLegacyMigrationAttempted(true)
+        })
       }
     }
   }
@@ -316,11 +320,12 @@ useEffect(() => {
   }, [darkMode])
 
   
-async function runSearch(
-  query: string,
-  category = selectedDatabaseCategory,
-  sortBy = apiSort
-) {
+const runSearch = useCallback(
+  async (
+    query: string,
+    category = selectedDatabaseCategory,
+    sortBy = apiSort
+  ) => {
   const requestId = ++catalogueRequestRef.current
   const normalizedQuery = query.trim()
   setSearchRequestId((current) => current + 1)
@@ -356,13 +361,15 @@ async function runSearch(
   } finally {
     if (requestId === catalogueRequestRef.current) setApiLoading(false)
   }
-}
+  },
+  [apiSort, selectedDatabaseCategory]
+)
 
 const handleSortChange = useCallback(
   (value: string | null) => {
     if (value !== null) void runSearch(activeSearch, selectedDatabaseCategory, value)
   },
-  [activeSearch, selectedDatabaseCategory]
+  [activeSearch, selectedDatabaseCategory, runSearch]
 )
 
 function handleSearch(event: FormEvent<HTMLFormElement>) {

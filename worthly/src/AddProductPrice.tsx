@@ -100,7 +100,7 @@ export default function AddProductPrice({ adminToken }: Props) {
             Product
           </label>
 
-          <Select value={productId || null} onValueChange={(value) => setProductId(value ?? '')} required>
+          <Select value={productId || null} onValueChange={(value: string | null) => setProductId(value ?? '')} required>
             <SelectTrigger aria-label="Product" className="w-full rounded-lg border border-input bg-background px-3 py-2.5">
               <SelectValue placeholder="Select a product" />
             </SelectTrigger>
@@ -119,7 +119,7 @@ export default function AddProductPrice({ adminToken }: Props) {
             Retailer
           </label>
 
-          <Select value={retailerId || null} onValueChange={(value) => setRetailerId(value ?? '')} required>
+          <Select value={retailerId || null} onValueChange={(value: string | null) => setRetailerId(value ?? '')} required>
             <SelectTrigger aria-label="Retailer" className="w-full rounded-lg border border-input bg-background px-3 py-2.5">
               <SelectValue placeholder="Select a retailer" />
             </SelectTrigger>
@@ -167,7 +167,7 @@ export default function AddProductPrice({ adminToken }: Props) {
         <label className="flex items-center gap-3 text-sm">
           <Checkbox
             checked={inStock}
-            onCheckedChange={(checked) => setInStock(checked === true)}
+            onCheckedChange={(checked: boolean) => setInStock(checked === true)}
           />
           Currently in stock
         </label>
