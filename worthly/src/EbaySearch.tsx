@@ -47,35 +47,32 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
   const [importingId, setImportingId] = useState<string | null>(null)
   const [savedIds, setSavedIds] = useState<string[]>([])
   const [importMessage, setImportMessage] = useState('')
-  const cancelledRef = useRef(false)
+  const requestIdRef = useRef(0)
 
   const loadStatus = useCallback(async () => {
-    if (cancelledRef.current) return
+      const requestId = ++requestIdRef.current
     setStatusLoading(true)
     try {
       const response = await fetch(`${API_URL}/api/admin/ebay/status`, {
         headers: { Authorization: `Bearer ${adminToken}` },
       })
-      if (cancelledRef.current) return
+      if (requestId !== requestIdRef.current) return
       const data = await response.json().catch(() => null)
-      if (cancelledRef.current) return
+      if (requestId !== requestIdRef.current) return
       if (!response.ok) throw new Error(data?.detail || 'Unable to check eBay configuration.')
       setStatus(data as EbayStatus)
     } catch (err) {
-      if (cancelledRef.current) return
+      if (requestId !== requestIdRef.current) return
       setError(err instanceof Error ? err.message : 'Unable to check eBay configuration.')
     } finally {
-      if (!cancelledRef.current) setStatusLoading(false)
+      if (requestId === requestIdRef.current) setStatusLoading(false)
     }
   }, [adminToken])
 
   useEffect(() => {
-    cancelledRef.current = false
-    void (async () => {
-      await loadStatus()
-    })()
+    void loadStatus()
     return () => {
-      cancelledRef.current = true
+      requestIdRef.current += 1
     }
   }, [adminToken, loadStatus])
 
