@@ -27,6 +27,16 @@ type MarketplaceOffer = {
 
 type ProviderState = 'loading' | 'ready' | 'error'
 
+function verificationFreshness(value: string | null | undefined) {
+  if (!value) return { label: 'Verification date unavailable', tone: 'muted' as const }
+  const timestamp = Date.parse(value)
+  if (!Number.isFinite(timestamp)) return { label: 'Verification date unavailable', tone: 'muted' as const }
+  const ageHours = Math.max(0, Date.now() - timestamp) / (60 * 60 * 1000)
+  if (ageHours <= 24) return { label: 'Recently verified', tone: 'fresh' as const }
+  if (ageHours <= 24 * 7) return { label: 'Verified within 7 days', tone: 'recent' as const }
+  return { label: 'Verification may be out of date', tone: 'stale' as const }
+}
+
 function money(value: number | null, currency: string) {
   if (value === null || !Number.isFinite(value)) return 'Price unavailable'
   try {
@@ -291,7 +301,22 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                     <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Item price</p>
                     <p className="text-xl font-bold tracking-tight">{money(offer.price, offer.currency)}</p>
                     {offer.shipping !== null ? <p className="mt-1 text-xs text-muted-foreground">Shipping estimate: {money(offer.shipping, offer.currency)}</p> : <p className="mt-1 text-xs text-muted-foreground">Shipping shown at retailer checkout</p>}
-                    {offer.source && <div className="mt-1 space-y-0.5 text-[11px] text-muted-foreground"><p>{offer.source}</p>{offer.sourceUpdatedAt && <p>Retailer verified {new Date(offer.sourceUpdatedAt).toLocaleDateString('en-CA')}</p>}{offer.recordedAt && <p>Price recorded {new Date(offer.recordedAt).toLocaleDateString('en-CA')}</p>}</div>}
+                    {offer.source && <div className="mt-1 space-y-1 text-[11px] text-muted-foreground">
+                      <p>{offer.source}</p>
+                      {(() => {
+                        const freshness = verificationFreshness(offer.sourceUpdatedAt)
+                        const toneClass = freshness.tone === 'fresh'
+                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                          : freshness.tone === 'recent'
+                            ? 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                            : freshness.tone === 'stale'
+                              ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+                              : 'border-border bg-muted text-muted-foreground'
+                        return <span className={`inline-flex rounded-full border px-2 py-0.5 font-medium ${toneClass}`}>{freshness.label}</span>
+                      })()}
+                      {offer.sourceUpdatedAt && <p>Retailer verified {new Date(offer.sourceUpdatedAt).toLocaleDateString('en-CA')}</p>}
+                      {offer.recordedAt && <p>Price recorded {new Date(offer.recordedAt).toLocaleDateString('en-CA')}</p>}
+                    </div>}
                     {(offer.seller || offer.availability) && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{[offer.seller ? `Seller: ${offer.seller}` : null, offer.availability].filter(Boolean).join(' · ')}</p>}
                     {offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackAffiliateClick({ product_id: offer.productId, retailer: offer.retailer, placement: offer.placement })} className="mt-4 inline-flex min-h-10 items-center justify-center self-start rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">View at {offer.retailer} ↗</a> : <span className="mt-4 text-xs text-muted-foreground">Retailer link unavailable</span>}
                   </div>
