@@ -11,6 +11,7 @@ import json
 import os
 import threading
 import time
+from decimal import Decimal, InvalidOperation
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, quote
 from urllib.request import Request, urlopen
@@ -55,8 +56,14 @@ def search_public_items(
     limit: int = 20,
     offset: int = 0,
     sort: str = "bestMatch",
+    condition: str | None = None,
+    buying_option: str | None = None,
+    item_location: str | None = None,
+    min_price: str | None = None,
+    max_price: str | None = None,
+    free_shipping: bool = False,
 ) -> dict:
-    """Search eBay with pagination, sorting, a short cache, and a conservative rate limit."""
+    """Search eBay with validated marketplace filters, caching, and rate limits."""
     normalized_query = " ".join(query.casefold().split())
     if len(normalized_query) < 2 or len(normalized_query) > 80:
         raise EbayApiError("Search must be between 2 and 80 characters.", status_code=400)
@@ -65,6 +72,29 @@ def search_public_items(
     if sort not in {"bestMatch", "price", "newlyListed"}:
         raise EbayApiError("Unsupported sort order.", status_code=400)
 
+    if condition not in {None, "NEW", "USED"}:
+        raise EbayApiError("Unsupported condition filter.", status_code=400)
+    if buying_option not in {None, "FIXED_PRICE", "AUCTION"}:
+        raise EbayApiError("Unsupported buying format.", status_code=400)
+    if item_location not in {None, "CA"}:
+        raise EbayApiError("Unsupported item location filter.", status_code=400)
+
+    def clean_price(value: str | None) -> str | None:
+        if value is None or value == "":
+            return None
+        try:
+            amount = Decimal(value)
+        except (InvalidOperation, TypeError):
+            raise EbayApiError("Enter a valid price in CAD.", status_code=400) from None
+        if not amount.is_finite() or amount < 0 or amount > Decimal("1000000"):
+            raise EbayApiError("Price filters must be between $0 and $1,000,000 CAD.", status_code=400)
+        return format(amount.quantize(Decimal("0.01")), "f")
+
+    clean_min = clean_price(min_price)
+    clean_max = clean_price(max_price)
+    if clean_min is not None and clean_max is not None and Decimal(clean_min) > Decimal(clean_max):
+        raise EbayApiError("Minimum price cannot exceed maximum price.", status_code=400)
+
     compact_query = normalize_identifier(query)
     gtin_query = (
         compact_query
@@ -72,7 +102,8 @@ def search_public_items(
         else None
     )
     search_key = f"gtin:{gtin_query}" if gtin_query else f"query:{normalized_query}"
-    cache_key = f"{search_key}:limit:{limit}:offset:{offset}:sort:{sort}"
+    filter_key = f"{condition}:{buying_option}:{item_location}:{clean_min}:{clean_max}:{free_shipping}"
+    cache_key = f"{search_key}:limit:{limit}:offset:{offset}:sort:{sort}:filters:{filter_key}"
 
     now = time.monotonic()
     with _public_search_lock:
@@ -89,10 +120,22 @@ def search_public_items(
         if cached:
             _public_search_cache.pop(cache_key, None)
 
+    filters: list[str] = []
+    if condition:
+        filters.append(f"conditions:{{{condition}}}")
+    if buying_option:
+        filters.append(f"buyingOptions:{{{buying_option}}}")
+    if item_location:
+        filters.append(f"itemLocationCountry:{item_location}")
+    if clean_min is not None or clean_max is not None:
+        filters.extend([f"price:[{clean_min or ''}..{clean_max or ''}]", "priceCurrency:CAD"])
+    if free_shipping:
+        filters.append("maxDeliveryCost:0")
+
     if gtin_query:
-        result = search_items("", limit=limit, offset=offset, gtin=gtin_query, sort=sort)
+        result = search_items("", limit=limit, offset=offset, gtin=gtin_query, sort=sort, filters=filters)
     else:
-        result = search_items(normalized_query, limit=limit, offset=offset, sort=sort)
+        result = search_items(normalized_query, limit=limit, offset=offset, sort=sort, filters=filters)
     with _public_search_lock:
         _public_search_cache[cache_key] = (time.monotonic(), result)
         if len(_public_search_cache) > 200:
@@ -239,8 +282,9 @@ def search_items(
     offset: int = 0,
     gtin: str | None = None,
     sort: str = "bestMatch",
+    filters: list[str] | None = None,
 ) -> dict:
-    """Search fixed-price listings by keywords or an exact GTIN."""
+    """Search listings by keywords or GTIN with optional Browse API field filters."""
     token = get_application_token()
     marketplace = os.getenv("EBAY_MARKETPLACE_ID", "EBAY_CA").strip() or "EBAY_CA"
     if sort not in {"bestMatch", "price", "newlyListed"}:
@@ -250,6 +294,8 @@ def search_items(
     }
     if sort != "bestMatch":
         search_params["sort"] = sort
+    if filters:
+        search_params["filter"] = ",".join(filters)
     params = urlencode(search_params)
     headers = {
         "Authorization": f"Bearer {token}",
