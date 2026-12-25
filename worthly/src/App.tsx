@@ -369,7 +369,14 @@ const handleSortChange = useCallback(
   (value: string | null) => {
     if (value !== null) void runSearch(activeSearch, selectedDatabaseCategory, value)
   },
-  [activeSearch, selectedDatabaseCategory, runSearch]
+  [activeSearch, selectedDatabaseCategory]
+)
+
+const handleCategoryChange = useCallback(
+  (value: string | null) => {
+    if (value !== null) void runSearch(activeSearch, value, apiSort)
+  },
+  [activeSearch, apiSort]
 )
 
 function handleSearch(event: FormEvent<HTMLFormElement>) {
@@ -668,12 +675,7 @@ if (selectedProduct) {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:items-end">
         <div className="grid min-w-0 gap-1.5">
           <label htmlFor="catalogue-category" className="text-xs font-medium text-muted-foreground">Category</label>
-          <Select
-            value={selectedDatabaseCategory}
-            onValueChange={(value: string | null) => {
-              if (value !== null) void runSearch(activeSearch, value, apiSort)
-            }}
-          >
+          <Select value={selectedDatabaseCategory} onValueChange={handleCategoryChange}>
             <SelectTrigger id="catalogue-category" className="h-10 w-full min-w-0 rounded-xl bg-background sm:min-w-[190px] lg:w-[210px]">
               <SelectValue placeholder="All categories" />
             </SelectTrigger>
