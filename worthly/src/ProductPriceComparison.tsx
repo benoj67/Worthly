@@ -147,7 +147,7 @@ function ProductPriceComparison({ productId }: Props) {
                   key={item.id}
                   className={`rounded-xl border p-3.5 transition-colors sm:p-4 ${index === 0 ? 'border-primary/35 bg-primary/[0.035]' : 'border-border/80 bg-card hover:border-primary/25'}`}
                 >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start justify-between gap-2.5 sm:gap-4">
                     <div className="min-w-0 flex-1 space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <h4 className="font-semibold">{item.retailer_name}</h4>
@@ -173,10 +173,10 @@ function ProductPriceComparison({ productId }: Props) {
                       </p>
                     </div>
 
-                    <div className="flex shrink-0 items-center justify-between gap-4 border-t border-border/70 pt-3 sm:min-w-32 sm:flex-col sm:items-end sm:justify-center sm:border-0 sm:pt-0">
-                      <div className="sm:text-right">
-                        <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Item price</p>
-                        <p className="mt-0.5 text-xl font-bold tabular-nums tracking-tight">{formatPrice(item.price, item.currency)}</p>
+                    <div className="flex w-[116px] shrink-0 flex-col items-end justify-start gap-2 border-l border-border/70 pl-2.5 sm:w-auto sm:min-w-32 sm:justify-center sm:border-0 sm:pl-0">
+                      <div className="text-right">
+                        <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Item price</p>
+                        <p className="mt-0.5 text-lg font-bold tabular-nums tracking-tight sm:text-xl">{formatPrice(item.price, item.currency)}</p>
                       </div>
                       {item.product_url ? (
                         <a
@@ -185,7 +185,7 @@ function ProductPriceComparison({ productId }: Props) {
                           target="_blank"
                           rel="noopener noreferrer sponsored"
                           aria-label={`View ${item.retailer_name} offer`}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          className="inline-flex w-full shrink-0 items-center justify-center gap-1 rounded-lg bg-primary px-2.5 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto sm:px-3 sm:text-sm"
                         >
                           View offer <ArrowUpRight size={15} />
                         </a>
