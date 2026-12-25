@@ -61,7 +61,7 @@ def _price(value: str, field_name: str) -> Decimal | None:
     if (
         not result.is_finite()
         or result < 0
-        or result.as_tuple().exponent < -2
+        or result != result.quantize(Decimal("0.01"))
         or result >= Decimal("100000000")
     ):
         raise ValueError(f"Invalid {field_name} value in Rakuten feed")
@@ -117,8 +117,6 @@ def parse_product_catalog(
             raise ValueError("Rakuten product record appeared before header")
         if trailer_seen:
             raise ValueError("Rakuten product record appeared after trailer")
-        if record_type != row[0].strip() or record_type in {"HDR", "TRL"}:
-            raise ValueError("Rakuten feed contains an invalid record type")
         if len(row) < 38:
             raise ValueError("Rakuten product record has fewer than 38 fields")
 
