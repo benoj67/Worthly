@@ -36,36 +36,33 @@ export default function CatalogueDuplicateReview({ adminToken, refreshKey = 0 }:
   const [data, setData] = useState<DuplicateResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const cancelledRef = useRef(false)
+  const requestIdRef = useRef(0)
 
   const loadCandidates = useCallback(async () => {
-    if (cancelledRef.current) return
+      const requestId = ++requestIdRef.current
     setLoading(true)
     setError('')
     try {
       const response = await fetch(`${API_URL}/api/admin/catalogue-duplicate-candidates?limit=100`, {
         headers: { Authorization: `Bearer ${adminToken}` },
       })
-      if (cancelledRef.current) return
+      if (requestId !== requestIdRef.current) return
       const result = await response.json().catch(() => null)
-      if (cancelledRef.current) return
+      if (requestId !== requestIdRef.current) return
       if (!response.ok) throw new Error(result?.detail || 'Unable to load duplicate candidates.')
       setData(result as DuplicateResponse)
     } catch (err) {
-      if (cancelledRef.current) return
+      if (requestId !== requestIdRef.current) return
       setError(err instanceof Error ? err.message : 'Unable to load duplicate candidates.')
     } finally {
-      if (!cancelledRef.current) setLoading(false)
+      if (requestId === requestIdRef.current) setLoading(false)
     }
   }, [adminToken])
 
   useEffect(() => {
-    cancelledRef.current = false
-    void (async () => {
-      await loadCandidates()
-    })()
+    void loadCandidates()
     return () => {
-      cancelledRef.current = true
+      requestIdRef.current += 1
     }
   }, [adminToken, refreshKey, loadCandidates])
 
