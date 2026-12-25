@@ -183,6 +183,8 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
     offer.shipping_information = (
         f"Shipping: {listing.shipping_cost}" if listing.shipping_cost else None
     )
+    # Track the latest successful retailer verification separately from price changes.
+    offer.source_updated_at = datetime.now(timezone.utc)
 
     latest_price = db.query(models.ProductPrice).filter(
         models.ProductPrice.offer_id == offer.id
@@ -330,6 +332,7 @@ def search_catalogue_offers(
         models.RetailerOffer.image_url.label("offer_image_url"),
         models.RetailerOffer.shipping_information,
         models.RetailerOffer.availability,
+        models.RetailerOffer.source_updated_at,
         models.Product.image_url.label("product_image_url"),
     ).join(
         models.Product, models.Product.id == price.product_id,
@@ -371,6 +374,9 @@ def search_catalogue_offers(
             "shipping_information": row.shipping_information,
             "availability": row.availability,
             "recorded_at": row.recorded_at.isoformat() if row.recorded_at else None,
+            "source_updated_at": (
+                row.source_updated_at.isoformat() if row.source_updated_at else None
+            ),
             "source": "Worthly retailer catalogue",
         }
         for row in rows
