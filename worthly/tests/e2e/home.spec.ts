@@ -176,7 +176,9 @@ test.describe("Worthly storefront", () => {
       route.fulfill({
         status: 503,
         contentType: "application/json",
-        body: JSON.stringify({ detail: "Amazon catalogue access is unavailable." }),
+        body: JSON.stringify({
+          detail: "Amazon catalogue access is unavailable.",
+        }),
       }),
     );
     await page.route("**/api/marketplace/catalogue-search?**", (route) =>
@@ -212,22 +214,36 @@ test.describe("Worthly storefront", () => {
       }),
     ).toBeVisible();
     await expect(page.getByText("Wireless headphones - eBay")).toBeVisible();
-    await expect(page.getByText("Wireless headphones - retailer")).toBeVisible();
+    await expect(
+      page.getByText("Wireless headphones - retailer"),
+    ).toBeVisible();
     await expect(
       page.getByText(/Amazon\.ca: Amazon catalogue access is unavailable\./),
     ).toBeVisible();
     await expect(page.getByText("1/3 sources responding")).toBeVisible();
   });
 
-  test("sorts combined offers by price without mixing currencies", async ({ page }) => {
+  test("sorts combined offers by price without mixing currencies", async ({
+    page,
+  }) => {
     await page.route("**/api/ebay/search?**", (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
           items: [
-            { item_id: "ebay-1", title: "Headphones at eBay", price: 120, currency: "CAD" },
-            { item_id: "ebay-2", title: "Headphones in USD", price: 5, currency: "USD" },
+            {
+              item_id: "ebay-1",
+              title: "Headphones at eBay",
+              price: 120,
+              currency: "CAD",
+            },
+            {
+              item_id: "ebay-2",
+              title: "Headphones in USD",
+              price: 5,
+              currency: "USD",
+            },
           ],
         }),
       }),
@@ -273,7 +289,9 @@ test.describe("Worthly storefront", () => {
     await expect(results.nth(2)).toContainText("Headphones in USD");
   });
 
-  test("filters combined offers by retailer and resets the filter", async ({ page }) => {
+  test("filters combined offers by retailer and resets the filter", async ({
+    page,
+  }) => {
     await page.route("**/api/ebay/search?**", (route) =>
       route.fulfill({
         status: 200,
@@ -315,7 +333,9 @@ test.describe("Worthly storefront", () => {
     );
 
     await page.goto("/");
-    await page.getByRole("textbox", { name: "Search Worthly products" }).fill("headphones");
+    await page
+      .getByRole("textbox", { name: "Search Worthly products" })
+      .fill("headphones");
     await page.getByRole("button", { name: /^search$/i }).click();
     const results = page.locator("article");
     await expect(results).toHaveCount(2);
