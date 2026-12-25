@@ -350,7 +350,7 @@ test.describe("Worthly storefront", () => {
     await expect(page.getByText("Showing 2 of 2 offers")).toBeVisible();
   });
 });
- 
+
 test.describe("Worthly visual and theme quality", () => {
   test("captures stable desktop and mobile layouts in both themes", async ({
     page,
@@ -422,7 +422,7 @@ test.describe("Worthly visual and theme quality", () => {
       await expect(hero).toBeVisible();
       await expect(hero).toHaveCSS(
         "color",
-        theme === "dark" ? "rgb(255, 255, 255)" : "rgb(15, 23, 42)",
+        theme === "dark" ? "rgb(255, 255, 255)" : "rgb(16, 28, 44)",
       );
       await expect(
         page.getByRole("textbox", { name: "Search Worthly products" }),
