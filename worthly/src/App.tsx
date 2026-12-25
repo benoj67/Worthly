@@ -485,19 +485,19 @@ if (selectedProduct) {
             <div className="relative mx-auto w-full max-w-xl">
               <div className="absolute inset-4 rounded-[3rem] bg-emerald-300/30 blur-3xl" />
               <div className="relative grid grid-cols-2 gap-3 sm:gap-4">
-                <div className="col-span-2 flex items-center justify-between rounded-2xl border border-white/70 bg-white/75 px-4 py-3 shadow-lg backdrop-blur dark:border-white/10 dark:bg-slate-900/70">
+                <div className="col-span-2 flex items-center justify-between rounded-2xl border border-white/70 bg-white/90 px-4 py-3 text-slate-900 shadow-lg backdrop-blur dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-100">
                   <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Worthly marketplace</p><p className="mt-1 text-sm font-semibold">One place to compare value</p></div>
                   <Badge className="rounded-full">CAD · Canada</Badge>
                 </div>
                 {apiProducts.slice(0, 3).map((product, index) => (
-                  <button key={product.id} type="button" onClick={() => openProduct(product)} className={`group relative flex min-h-40 flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/70 bg-white/85 p-4 text-center shadow-xl shadow-slate-900/[0.07] transition hover:-translate-y-1 dark:border-white/10 dark:bg-slate-900/80 ${index === 0 ? 'row-span-2 min-h-72' : ''}`}>
+                  <button key={product.id} type="button" onClick={() => openProduct(product)} className={`group relative flex min-h-40 flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/70 bg-white/90 p-4 text-center text-slate-900 shadow-xl shadow-slate-900/[0.07] transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-100 ${index === 0 ? 'row-span-2 min-h-72' : ''}`}>
                     {product.image_url ? <img src={product.image_url} alt={product.name} className="h-32 w-full object-contain transition-transform group-hover:scale-105" /> : <Package size={42} className="text-primary/60" />}
                     <span className="mt-3 line-clamp-2 text-xs font-semibold">{product.name}</span>
                     <span className="mt-1 text-[11px] text-muted-foreground">Explore product <ArrowUpRight size={12} className="inline" /></span>
                   </button>
                 ))}
                 {apiProducts.length === 0 && (
-                  <div className="col-span-2 flex min-h-64 items-center justify-center rounded-3xl border border-white/70 bg-white/70 p-8 text-center shadow-xl dark:border-white/10 dark:bg-slate-900/70">
+                  <div className="col-span-2 flex min-h-64 items-center justify-center rounded-3xl border border-white/70 bg-white/90 p-8 text-center text-slate-900 shadow-xl dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-100">
                     <div><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Search size={30}/></div><p className="mt-4 text-lg font-semibold">Find your next great deal</p><p className="mt-2 max-w-xs text-sm text-muted-foreground">Search current eBay Canada listings and Worthly’s growing catalogue.</p></div>
                   </div>
                 )}
