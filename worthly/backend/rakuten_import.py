@@ -76,21 +76,48 @@ def _save_identifier(
     ))
 
 
-def _upsert_offer(
-    db: Session, retailer_id: int, product: models.Product, item: RakutenProduct,
-) -> models.RetailerOffer:
-    offer = None
+
+def _find_offer(
+    db: Session, retailer_id: int, item: RakutenProduct,
+) -> models.RetailerOffer | None:
+    """Resolve a retailer listing only when its external ID/SKU identity is consistent."""
+    by_external_id = []
     if item.product_id:
-        offer = db.query(models.RetailerOffer).filter(
+        by_external_id = db.query(models.RetailerOffer).filter(
             models.RetailerOffer.retailer_id == retailer_id,
             models.RetailerOffer.external_product_id == item.product_id,
-        ).first()
-    if offer is None and item.sku:
-        offer = db.query(models.RetailerOffer).filter(
+        ).all()
+    if len(by_external_id) > 1:
+        raise ValueError("Retailer external product ID maps to multiple offers.")
+
+    by_sku = []
+    if item.sku:
+        by_sku = db.query(models.RetailerOffer).filter(
             models.RetailerOffer.retailer_id == retailer_id,
             models.RetailerOffer.retailer_sku == item.sku,
-        ).first()
+        ).all()
+    if len(by_sku) > 1:
+        raise ValueError("Retailer SKU maps to multiple offers; resolve the duplicate listings first.")
 
+    external_offer = by_external_id[0] if by_external_id else None
+    sku_offer = by_sku[0] if by_sku else None
+    if external_offer and sku_offer and external_offer.id != sku_offer.id:
+        raise ValueError("Retailer external product ID and SKU point to different offers.")
+    offer = external_offer or sku_offer
+    if (
+        offer
+        and item.product_id
+        and offer.external_product_id
+        and offer.external_product_id != item.product_id
+    ):
+        raise ValueError("Retailer SKU is already assigned to a different external product ID.")
+    return offer
+
+
+def _upsert_offer(
+    db: Session, retailer_id: int, product: models.Product, item: RakutenProduct,
+    offer: models.RetailerOffer | None = None,
+) -> models.RetailerOffer:
     if offer is None:
         offer = models.RetailerOffer(
             retailer_id=retailer_id,
@@ -99,6 +126,9 @@ def _upsert_offer(
             retailer_sku=item.sku or None,
         )
         db.add(offer)
+    elif not offer.external_product_id and item.product_id:
+        # Enrich an SKU-only legacy listing once the feed supplies its stable ID.
+        offer.external_product_id = item.product_id
 
     offer.product_id = product.id
     offer.retailer_sku = item.sku or None
@@ -159,18 +189,7 @@ def import_rakuten_catalog(
 
     try:
         for item in catalog.products:
-            offer = None
-            if item.product_id:
-                offer = db.query(models.RetailerOffer).filter(
-                    models.RetailerOffer.retailer_id == retailer_id,
-                    models.RetailerOffer.external_product_id == item.product_id,
-                ).first()
-
-            if offer is None and item.sku:
-                offer = db.query(models.RetailerOffer).filter(
-                    models.RetailerOffer.retailer_id == retailer_id,
-                    models.RetailerOffer.retailer_sku == item.sku,
-                ).first()
+            offer = _find_offer(db, retailer_id, item)
 
             if catalog.is_delta and item.modification == "D":
                 if offer and offer.is_active:
@@ -204,7 +223,7 @@ def import_rakuten_catalog(
                     "Retailer offer identity conflicts with its matched product; "
                     "review the UPC/MPN mapping before importing."
                 )
-            offer = _upsert_offer(db, retailer_id, product, item)
+            offer = _upsert_offer(db, retailer_id, product, item, before_offer)
             db.flush()
             if before_offer is None:
                 counts["created_offers"] += 1
