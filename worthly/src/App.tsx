@@ -33,6 +33,7 @@ import {
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  RefreshCw,
   Sun,
   TrendingDown,
   X,
@@ -537,18 +538,17 @@ if (selectedProduct) {
     Explore the catalogue
   </h2>
 
-  <div className="flex items-center gap-3">
-    <button
+  <Button
+      type="button"
+      variant="outline"
+      size="sm"
       onClick={refreshProducts}
       disabled={apiLoading}
-      className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium transition hover:border-primary disabled:opacity-50"
+      className="h-9 rounded-xl"
     >
-      {apiLoading ? 'Refreshing...' : 'Refresh products'}
-    </button>
-
-    <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
-      {apiProducts.length} loaded
-    </span>
+      <RefreshCw size={14} className={apiLoading ? 'animate-spin' : ''} />
+      {apiLoading ? 'Refreshing' : 'Refresh'}
+    </Button>
   </div>
 </div>
 
