@@ -213,6 +213,13 @@ test.describe("Worthly storefront", () => {
         name: /marketplace results for “wireless headphones”/i,
       }),
     ).toBeVisible();
+    const marketplaceResults = page.locator("#marketplace-results");
+    const categories = page.locator("main > section").nth(2);
+    const resultsPosition = await marketplaceResults.boundingBox();
+    const categoriesPosition = await categories.boundingBox();
+    expect(resultsPosition).not.toBeNull();
+    expect(categoriesPosition).not.toBeNull();
+    expect(categoriesPosition!.y).toBeGreaterThan(resultsPosition!.y);
     await expect(page.getByText("Wireless headphones - eBay")).toBeVisible();
     await expect(
       page.getByText("Wireless headphones - retailer"),
