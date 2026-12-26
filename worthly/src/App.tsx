@@ -572,14 +572,36 @@ if (selectedProduct) {
                 </div>
                 {apiProducts.slice(0, 3).map((product, index) => (
                   <button key={product.id} type="button" onClick={() => openProduct(product)} className={`group relative flex min-h-40 flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/70 bg-white/90 p-4 text-center text-slate-900 shadow-xl shadow-slate-900/[0.07] transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-100 ${index === 0 ? 'row-span-2 min-h-72' : ''}`}>
-                    {product.image_url ? <img src={product.image_url} alt={product.name} className="h-32 w-full object-contain transition-transform group-hover:scale-105" /> : <Package size={42} className="text-primary/60" />}
+                    {product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" decoding="async" className="h-32 w-full object-contain transition-transform group-hover:scale-105" /> : <Package size={42} className="text-primary/60" />}
                     <span className="mt-3 line-clamp-2 text-xs font-semibold">{product.name}</span>
                     <span className="mt-1 text-[11px] text-muted-foreground">Explore product <ArrowUpRight size={12} className="inline" /></span>
                   </button>
                 ))}
-                {apiProducts.length === 0 && (
+                {apiLoading && apiProducts.length === 0 && (
+                  <div className="col-span-2 grid grid-cols-2 gap-3" role="status" aria-label="Loading featured products">
+                    <span className="sr-only">Loading featured products…</span>
+                    <div className="row-span-2 flex min-h-72 animate-pulse flex-col items-center justify-center gap-4 rounded-3xl border border-white/70 bg-white/75 p-5 shadow-xl dark:border-white/10 dark:bg-slate-900/75">
+                      <div className="h-36 w-full rounded-2xl bg-slate-200/80 dark:bg-slate-700/70" />
+                      <div className="h-3 w-3/4 rounded-full bg-slate-200/80 dark:bg-slate-700/70" />
+                      <div className="h-3 w-1/2 rounded-full bg-slate-200/80 dark:bg-slate-700/70" />
+                    </div>
+                    <div className="flex min-h-40 animate-pulse flex-col items-center justify-center gap-3 rounded-3xl border border-white/70 bg-white/75 p-4 shadow-xl dark:border-white/10 dark:bg-slate-900/75">
+                      <div className="h-20 w-full rounded-xl bg-slate-200/80 dark:bg-slate-700/70" />
+                      <div className="h-3 w-4/5 rounded-full bg-slate-200/80 dark:bg-slate-700/70" />
+                    </div>
+                    <div className="flex min-h-40 animate-pulse flex-col items-center justify-center gap-3 rounded-3xl border border-white/70 bg-white/75 p-4 shadow-xl dark:border-white/10 dark:bg-slate-900/75">
+                      <div className="h-20 w-full rounded-xl bg-slate-200/80 dark:bg-slate-700/70" />
+                      <div className="h-3 w-3/4 rounded-full bg-slate-200/80 dark:bg-slate-700/70" />
+                    </div>
+                  </div>
+                )}
+                {!apiLoading && apiProducts.length === 0 && (
                   <div className="col-span-2 flex min-h-64 items-center justify-center rounded-3xl border border-white/70 bg-white/90 p-8 text-center text-slate-900 shadow-xl dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-100">
-                    <div><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Search size={30}/></div><p className="mt-4 text-lg font-semibold">Find your next great deal</p><p className="mt-2 max-w-xs text-sm text-muted-foreground">Search live offers across connected Canadian retailers and Worthly’s growing catalogue.</p></div>
+                    <div>
+                      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Search size={30}/></div>
+                      <p className="mt-4 text-lg font-semibold">{apiError ? 'Catalogue preview unavailable' : 'Find your next great deal'}</p>
+                      <p className="mt-2 max-w-xs text-sm text-muted-foreground">{apiError ? 'The catalogue could not be reached right now. You can still search connected retailers above.' : 'Search live offers across connected Canadian retailers and Worthly’s growing catalogue.'}</p>
+                    </div>
                   </div>
                 )}
                 <div className="col-span-2 flex items-center gap-3 rounded-2xl border border-emerald-900/10 bg-white/90 p-4 text-slate-900 shadow-xl shadow-slate-900/10 dark:border-0 dark:bg-[#0b1c2e] dark:text-white dark:shadow-xl">
