@@ -30,8 +30,6 @@ type ProviderState = 'loading' | 'ready' | 'error'
 function OfferImage({ src, title }: { src: string | null; title: string }) {
   const [failed, setFailed] = useState(false)
 
-  useEffect(() => setFailed(false), [src])
-
   if (!src || failed) {
     return <div className="flex h-44 items-center justify-center bg-muted/30 px-4 text-center text-xs text-muted-foreground" role="img" aria-label={`Image unavailable for ${title}`}>Image unavailable</div>
   }
@@ -317,7 +315,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {visibleOffers.map(offer => (
                 <article key={offer.id} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-background transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
-                  <OfferImage src={offer.imageUrl} title={offer.title} />
+                  <OfferImage key={offer.imageUrl || offer.id} src={offer.imageUrl} title={offer.title} />
                   <div className="flex flex-1 flex-col p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <Badge variant="secondary">{offer.retailer}</Badge>
