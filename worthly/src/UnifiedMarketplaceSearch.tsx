@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { trackAffiliateClick } from './api/products'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
@@ -26,6 +26,8 @@ type MarketplaceOffer = {
 }
 
 type ProviderState = 'loading' | 'ready' | 'error'
+
+type PreviousSearch = { query: string; offers: MarketplaceOffer[] }
 
 function OfferImage({ src, title }: { src: string | null; title: string }) {
   const [failed, setFailed] = useState(false)
@@ -68,6 +70,7 @@ function money(value: number | null, currency: string) {
 
 export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   const [offers, setOffers] = useState<MarketplaceOffer[]>([])
+  const lastSuccessfulSearch = useRef<PreviousSearch>({ query: '', offers: [] })
   const [providerState, setProviderState] = useState<Record<string, ProviderState>>({
     'eBay Canada': 'loading',
     'Amazon.ca': 'loading',
@@ -147,6 +150,9 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         }
       } else {
         nextState['eBay Canada'] = 'error'
+        if (lastSuccessfulSearch.current.query === normalized) {
+          merged.push(...lastSuccessfulSearch.current.offers.filter(offer => offer.placement === 'ebay_search'))
+        }
         if (ebay.reason?.name !== 'AbortError') errors.push(`eBay Canada: ${ebay.reason instanceof Error ? ebay.reason.message : 'Search unavailable'}`)
       }
 
@@ -172,6 +178,9 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         }
       } else {
         nextState['Amazon.ca'] = 'error'
+        if (lastSuccessfulSearch.current.query === normalized) {
+          merged.push(...lastSuccessfulSearch.current.offers.filter(offer => offer.placement === 'amazon_search'))
+        }
         if (amazon.reason?.name !== 'AbortError') errors.push(`Amazon.ca: ${amazon.reason instanceof Error ? amazon.reason.message : 'Search unavailable'}`)
       }
 
@@ -201,10 +210,14 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         }
       } else {
         nextState['Worthly catalogue'] = 'error'
+        if (lastSuccessfulSearch.current.query === normalized) {
+          merged.push(...lastSuccessfulSearch.current.offers.filter(offer => offer.placement === 'product_comparison'))
+        }
         if (catalogue.reason?.name !== 'AbortError') errors.push(`Worthly catalogue: ${catalogue.reason instanceof Error ? catalogue.reason.message : 'Search unavailable'}`)
       }
 
       setOffers(merged)
+      lastSuccessfulSearch.current = { query: normalized, offers: merged }
       setProviderState(nextState)
       setProviderErrors(errors)
       setLoading(false)
