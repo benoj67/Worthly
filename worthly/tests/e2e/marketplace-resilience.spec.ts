@@ -512,3 +512,63 @@ test('clears condition filters when refreshed offers no longer contain that cond
   await expect(cards).toHaveCount(1)
   expect(ebayAttempts).toBe(2)
 })
+
+
+test('changes marketplace sorting without repeating retailer searches', async ({ page }) => {
+  const requests = { ebay: 0, amazon: 0, catalogue: 0 }
+
+  await page.route('https://worthly-api.onrender.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  )
+  await page.route('**/api/ebay/search?**', (route) => {
+    requests.ebay += 1
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        items: [
+          { item_id: 'sort-expensive', title: 'Expensive headphones', price: 120, currency: 'CAD' },
+          { item_id: 'sort-cheap', title: 'Affordable headphones', price: 60, currency: 'CAD' },
+        ],
+      }),
+    })
+  })
+  await page.route('**/api/amazon/search?**', (route) => {
+    requests.amazon += 1
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    })
+  })
+  await page.route('**/api/marketplace/catalogue-search?**', (route) => {
+    requests.catalogue += 1
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    })
+  })
+
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('headphones')
+  await page.getByRole('button', { name: /^search$/i }).click()
+
+  await expect(page.getByText('Expensive headphones')).toBeVisible()
+  await expect(page.getByText('Affordable headphones')).toBeVisible()
+  expect(requests).toEqual({ ebay: 1, amazon: 1, catalogue: 1 })
+
+  const sortControl = page.locator('#marketplace-sort')
+  await sortControl.click()
+  await page.getByRole('option', { name: 'Price: low to high' }).click()
+  await expect(
+    page.locator('#marketplace-results article').first(),
+  ).toContainText('Affordable headphones')
+
+  await sortControl.click()
+  await page.getByRole('option', { name: 'Recently verified / recorded' }).click()
+  await sortControl.click()
+  await page.getByRole('option', { name: 'Retailer: A to Z' }).click()
+
+  expect(requests).toEqual({ ebay: 1, amazon: 1, catalogue: 1 })
+})

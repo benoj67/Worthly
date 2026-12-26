@@ -129,19 +129,19 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         q: normalized,
         limit: '20',
         offset: '0',
-        sort: sort === 'price' ? 'price' : 'bestMatch',
+        sort: 'bestMatch',
       })
       const amazonParams = new URLSearchParams({
         q: normalized,
         limit: '10',
         offset: '0',
-        sort: sort === 'price' ? 'price' : 'bestMatch',
+        sort: 'bestMatch',
       })
       const catalogueParams = new URLSearchParams({
         q: normalized,
         limit: '50',
         offset: '0',
-        sort: sort === 'price' ? 'price' : sort === 'newest' ? 'newest' : 'bestMatch',
+        sort: 'bestMatch',
       })
 
       const requests = await Promise.allSettled([
@@ -296,7 +296,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [query, sort, retryCount])
+  }, [query, retryCount])
 
   const selectedOffers = useMemo(
     () =>
