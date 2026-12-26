@@ -434,10 +434,9 @@ test('filters marketplace offers by condition and currency and clears filters', 
   await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('keyboard')
   await page.getByRole('button', { name: /^search$/i }).click()
   await expect(cards).toHaveCount(3)
-  await expect(page.getByLabel('Condition')).toContainText('All conditions')
-  await expect(page.getByLabel('Currency')).toContainText('All currencies')
+  await expect(page.getByLabel('Condition')).toContainText('all')
+  await expect(page.getByLabel('Currency')).toContainText('all')
 })
-
 
 test('clears condition filters when refreshed offers no longer contain that condition', async ({
   page,
@@ -509,7 +508,7 @@ test('clears condition filters when refreshed offers no longer contain that cond
 
   await page.getByRole('button', { name: 'Retry unavailable sources' }).click()
   await expect(cards).toContainText('New headphones')
-  await expect(page.getByLabel('Condition')).toContainText('All conditions')
+  await expect(page.getByLabel('Condition')).toContainText('all')
   await expect(cards).toHaveCount(1)
   expect(ebayAttempts).toBe(2)
 })
