@@ -223,7 +223,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   const totalProviders = Object.keys(providerState).length
 
   return (
-    <section className="mx-auto max-w-7xl px-5 pb-8 lg:px-8" aria-live="polite" aria-busy={loading}>
+    <section id="marketplace-results" className="mx-auto max-w-7xl px-5 pb-8 pt-5 lg:px-8" aria-live="polite" aria-busy={loading}>
       <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

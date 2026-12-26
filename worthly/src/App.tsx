@@ -592,6 +592,10 @@ if (selectedProduct) {
           </div>
         </section>
 
+        <Suspense fallback={<div className="mx-auto max-w-7xl px-5 pb-6 text-sm text-muted-foreground" role="status">Loading unified marketplace search…</div>}>
+          <UnifiedMarketplaceSearch key={searchRequestId} query={activeSearch} />
+        </Suspense>
+
         <section className="border-b border-border bg-card">
           <div className="mx-auto max-w-7xl px-5 py-6 lg:px-8">
             <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold tracking-tight">Explore categories</h2><a href="#products" className="text-xs font-semibold text-primary hover:underline">Browse catalogue <ArrowRight size={13} className="inline"/></a></div>
@@ -617,10 +621,6 @@ if (selectedProduct) {
             </div>
           </div>
         </section>
-        <Suspense fallback={<div className="mx-auto max-w-7xl px-5 pb-6 text-sm text-muted-foreground" role="status">Loading unified marketplace search…</div>}>
-          <UnifiedMarketplaceSearch key={searchRequestId} query={activeSearch} />
-        </Suspense>
-
         
 <section id="products" aria-busy={apiLoading} className="scroll-mt-24 mx-auto max-w-7xl px-5 py-12 lg:px-8">
   <div className="mb-6">
