@@ -20,7 +20,8 @@ export function verificationFreshness(
 }
 
 export function parseMarketplaceAmount(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null
+  if (typeof value !== 'number' && typeof value !== 'string') return null
+  if (typeof value === 'string' && value.trim() === '') return null
   const amount = typeof value === 'number' ? value : Number(value)
   return Number.isFinite(amount) && amount >= 0 ? amount : null
 }
