@@ -351,67 +351,88 @@ test.describe("Worthly storefront", () => {
   });
 });
 
-  test("labels retailer verification freshness separately from price recording", async ({ page }) => {
-    const now = Date.now()
-    const daysAgo = (days: number) => new Date(now - days * 24 * 60 * 60 * 1000).toISOString()
+test("labels retailer verification freshness separately from price recording", async ({
+  page,
+}) => {
+  const now = Date.now();
+  const daysAgo = (days: number) =>
+    new Date(now - days * 24 * 60 * 60 * 1000).toISOString();
 
-    await page.route("**/api/ebay/search?**", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [] }) }),
-    )
-    await page.route("**/api/amazon/search?**", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [] }) }),
-    )
-    await page.route("**/api/marketplace/catalogue-search?**", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          items: [
-            {
-              id: "fresh-offer",
-              retailer: "Fresh Retailer",
-              title: "Recently verified headphones",
-              price: 89.99,
-              currency: "CAD",
-              source: "Retailer feed",
-              source_updated_at: daysAgo(0.25),
-              recorded_at: daysAgo(10),
-            },
-            {
-              id: "stale-offer",
-              retailer: "Stale Retailer",
-              title: "Older verified headphones",
-              price: 79.99,
-              currency: "CAD",
-              source: "Retailer feed",
-              source_updated_at: daysAgo(10),
-              recorded_at: daysAgo(10),
-            },
-            {
-              id: "unknown-offer",
-              retailer: "Unknown Retailer",
-              title: "Unverified headphones",
-              price: 69.99,
-              currency: "CAD",
-              source: "Retailer feed",
-              recorded_at: daysAgo(2),
-            },
-          ],
-        }),
+  await page.route("**/api/ebay/search?**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ items: [] }),
+    }),
+  );
+  await page.route("**/api/amazon/search?**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ items: [] }),
+    }),
+  );
+  await page.route("**/api/marketplace/catalogue-search?**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        items: [
+          {
+            id: "fresh-offer",
+            retailer: "Fresh Retailer",
+            title: "Recently verified headphones",
+            price: 89.99,
+            currency: "CAD",
+            source: "Retailer feed",
+            source_updated_at: daysAgo(0.25),
+            recorded_at: daysAgo(10),
+          },
+          {
+            id: "stale-offer",
+            retailer: "Stale Retailer",
+            title: "Older verified headphones",
+            price: 79.99,
+            currency: "CAD",
+            source: "Retailer feed",
+            source_updated_at: daysAgo(10),
+            recorded_at: daysAgo(10),
+          },
+          {
+            id: "unknown-offer",
+            retailer: "Unknown Retailer",
+            title: "Unverified headphones",
+            price: 69.99,
+            currency: "CAD",
+            source: "Retailer feed",
+            recorded_at: daysAgo(2),
+          },
+        ],
       }),
-    )
+    }),
+  );
 
-    await page.goto("/")
-    await page.getByRole("textbox", { name: "Search Worthly products" }).fill("headphones")
-    await page.getByRole("button", { name: /^search$/i }).click()
+  await page.goto("/");
+  await page
+    .getByRole("textbox", { name: "Search Worthly products" })
+    .fill("headphones");
+  await page.getByRole("button", { name: /^search$/i }).click();
 
-    await expect(page.getByText("Recently verified")).toBeVisible()
-    await expect(page.getByText("Verification may be out of date")).toBeVisible()
-    await expect(page.getByText("Verification date unavailable")).toBeVisible()
-    const freshCard = page.locator("article").filter({ hasText: "Recently verified headphones" })
-    await expect(freshCard).toContainText("Price recorded")
-    await expect(freshCard).toContainText("Retailer verified")
-  })
+  await expect(
+    page.getByText("Recently verified", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Verification may be out of date", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Verification date unavailable", { exact: true }),
+  ).toBeVisible();
+  const freshCard = page
+    .locator("article")
+    .filter({ hasText: "Recently verified headphones" });
+  await expect(freshCard).toContainText("Price recorded");
+  await expect(freshCard).toContainText("Retailer verified");
+});
 
 test.describe("Worthly visual and theme quality", () => {
   test("captures stable desktop and mobile layouts in both themes", async ({
