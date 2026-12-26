@@ -29,6 +29,7 @@ describe('marketplace display helpers', () => {
     expect(parseMarketplaceAmount('12.5')).toBe(12.5)
     expect(parseMarketplaceAmount(null)).toBeNull()
     expect(parseMarketplaceAmount('')).toBeNull()
+    expect(parseMarketplaceAmount(true)).toBeNull()
     expect(parseMarketplaceAmount('not-a-price')).toBeNull()
     expect(parseMarketplaceAmount(-1)).toBeNull()
     expect(parseMarketplaceAmount(Number.POSITIVE_INFINITY)).toBeNull()
