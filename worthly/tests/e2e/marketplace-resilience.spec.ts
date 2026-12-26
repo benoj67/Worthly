@@ -424,4 +424,16 @@ test('filters marketplace offers by condition and currency and clears filters', 
 
   await page.locator('#marketplace-results').getByRole('button', { name: 'Clear filters' }).click()
   await expect(cards).toHaveCount(3)
+
+  await page.getByLabel('Condition').click()
+  await page.getByRole('option', { name: 'New', exact: true }).click()
+  await page.getByLabel('Currency').click()
+  await page.getByRole('option', { name: 'USD', exact: true }).click()
+  await expect(cards).toHaveCount(1)
+
+  await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('keyboard')
+  await page.getByRole('button', { name: /^search$/i }).click()
+  await expect(cards).toHaveCount(3)
+  await expect(page.getByLabel('Condition')).toContainText('All conditions')
+  await expect(page.getByLabel('Currency')).toContainText('All currencies')
 })
