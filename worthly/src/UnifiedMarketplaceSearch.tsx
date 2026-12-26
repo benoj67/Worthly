@@ -364,7 +364,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                       <article key={offer.id} className="min-w-0 rounded-lg border border-border bg-background p-3">
                         <div className="flex items-start justify-between gap-2">
                           <Badge variant="secondary">{offer.retailer}</Badge>
-                          <Button size="xs" variant="ghost" aria-label={`Remove ${offer.title} from comparison`} onClick={() => setSelectedOfferIds(ids => ids.filter(id => id !== offer.id))}>Remove</Button>
+                          <Button size="sm" variant="ghost" aria-label={`Remove ${offer.title} from comparison`} onClick={() => setSelectedOfferIds(ids => ids.filter(id => id !== offer.id))}>Remove</Button>
                         </div>
                         <h4 className="mt-2 line-clamp-2 text-sm font-semibold">{offer.title}</h4>
                         <dl className="mt-3 space-y-2 text-xs">
