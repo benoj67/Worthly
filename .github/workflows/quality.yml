@@ -39,13 +39,13 @@ jobs:
             bun install
           fi
       - name: Install QA tools
-        run: bun add --no-save vitest prettier
+        run: bun add --no-save prettier
       - name: Run ESLint
         run: bun run lint
       - name: Run Vitest unit tests
         run: bun run test:unit
       - name: Check formatting of QA configuration and tests
-        run: bunx prettier --check package.json playwright.config.ts vitest.config.ts tests/unit/products.test.ts tests/e2e/home.spec.ts lighthouserc.cjs ../.github/workflows/playwright.yml ../.github/workflows/quality.yml ../.github/workflows/lighthouse.yml ../.github/workflows/security.yml
+        run: bunx prettier --check package.json playwright.config.ts vitest.config.ts tests/unit/products.test.ts tests/e2e/home.spec.ts lighthouserc.cjs ../.github/workflows/bun-lockfile.yml ../.github/workflows/playwright.yml ../.github/workflows/quality.yml ../.github/workflows/lighthouse.yml ../.github/workflows/security.yml
       - name: Build and type-check frontend
         run: bun run build
         env:
