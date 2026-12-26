@@ -3,6 +3,7 @@ import { trackAffiliateClick } from './api/products'
 import {
   formatMarketplaceDate,
   formatMarketplaceMoney,
+  parseMarketplaceAmount,
   safeRetailerUrl,
   verificationFreshness,
 } from './lib/marketplace'
@@ -167,21 +168,18 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       if (ebay.status === 'fulfilled') {
         nextState['eBay Canada'] = 'ready'
         for (const [index, item] of (ebay.value.items || []).entries()) {
-          const amount = item.price === null || item.price === undefined ? null : Number(item.price)
+          const amount = parseMarketplaceAmount(item.price)
           merged.push({
             id: `ebay:${item.item_id || index}`,
             retailer: 'eBay Canada',
             title: item.title || 'Untitled listing',
-            price: amount !== null && Number.isFinite(amount) ? amount : null,
+            price: amount,
             currency: item.currency || 'CAD',
             imageUrl: item.image_url || null,
             url: item.item_url || null,
             condition: item.condition || null,
             seller: item.seller || null,
-            shipping:
-              item.shipping_cost === null || item.shipping_cost === undefined
-                ? null
-                : Number(item.shipping_cost),
+            shipping: parseMarketplaceAmount(item.shipping_cost),
             availability: item.item_location ? `Item location: ${item.item_location}` : null,
             placement: 'ebay_search',
           })
