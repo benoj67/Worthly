@@ -84,10 +84,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   const [retailer, setRetailer] = useState('all')
   const [retryCount, setRetryCount] = useState(0)
   const [selectedOfferIds, setSelectedOfferIds] = useState<string[]>([])
+  const [previousQuery, setPreviousQuery] = useState(query)
 
-  useEffect(() => {
+  if (previousQuery !== query) {
+    setPreviousQuery(query)
     setSelectedOfferIds([])
-  }, [query])
+  }
 
   useEffect(() => {
     const normalized = query.trim()
