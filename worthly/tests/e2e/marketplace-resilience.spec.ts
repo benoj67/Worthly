@@ -14,7 +14,8 @@ test('shows marketplace loading skeletons while retailer searches are pending', 
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ items: [] }),
-      })
+        },
+)
     })
   }
 
@@ -287,16 +288,25 @@ test('compares up to three offers without hiding unknown shipping or converting 
   ).toBeEnabled()
 })
 
-
-test('sorts verified catalogue offers by freshness and clears comparisons for a new search', async ({ page }) => {
+test(
+  'sorts verified catalogue offers by freshness and clears comparisons for a new search',
+  async ({ page }) => {
   await page.route('https://worthly-api.onrender.com/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
   )
   await page.route('**/api/ebay/search?**', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [] }) }),
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    }),
   )
   await page.route('**/api/amazon/search?**', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [] }) }),
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    }),
   )
   await page.route('**/api/marketplace/catalogue-search?**', (route) =>
     route.fulfill({
@@ -304,8 +314,22 @@ test('sorts verified catalogue offers by freshness and clears comparisons for a 
       contentType: 'application/json',
       body: JSON.stringify({
         items: [
-          { id: 'older', retailer: 'Retailer A', title: 'Older verified headphones', price: 80, currency: 'CAD', source_updated_at: '2026-12-20T12:00:00.000Z' },
-          { id: 'newer', retailer: 'Retailer B', title: 'Recently verified headphones', price: 90, currency: 'CAD', source_updated_at: '2026-12-26T12:00:00.000Z' },
+          {
+            id: 'older',
+            retailer: 'Retailer A',
+            title: 'Older verified headphones',
+            price: 80,
+            currency: 'CAD',
+            source_updated_at: '2026-12-20T12:00:00.000Z',
+          },
+          {
+            id: 'newer',
+            retailer: 'Retailer B',
+            title: 'Recently verified headphones',
+            price: 90,
+            currency: 'CAD',
+            source_updated_at: '2026-12-26T12:00:00.000Z',
+          },
         ],
       }),
     }),
@@ -319,7 +343,9 @@ test('sorts verified catalogue offers by freshness and clears comparisons for a 
   await page.getByRole('option', { name: 'Recently verified / recorded' }).click()
   const cards = page.locator('#marketplace-results article.group')
   await expect(cards.first()).toContainText('Recently verified headphones')
-  await page.getByRole('button', { name: 'Add to comparison: Recently verified headphones' }).click()
+  await page
+    .getByRole('button', { name: 'Add to comparison: Recently verified headphones' })
+    .click()
   await expect(page.getByRole('heading', { name: 'Compare selected offers' })).toBeVisible()
   await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('keyboard')
   await page.getByRole('button', { name: /^search$/i }).click()
