@@ -218,19 +218,18 @@ test("compares up to three offers without hiding unknown shipping or converting 
   await page.getByRole("button", { name: /^search$/i }).click();
 
   await expect(page.getByText("Wireless mouse CAD")).toBeVisible();
-  const compareButtons = page.getByRole("button", { name: "Compare offer" });
-  await compareButtons.nth(0).click();
-  await compareButtons.nth(1).click();
-  await compareButtons.nth(2).click();
+  await page.getByRole("button", { name: "Add to comparison: Wireless mouse CAD" }).click();
+  await page.getByRole("button", { name: "Add to comparison: Wireless mouse USD" }).click();
+  await page.getByRole("button", { name: "Add to comparison: Wireless mouse used" }).click();
 
   await expect(page.getByRole("heading", { name: "Compare selected offers" })).toBeVisible();
   await expect(page.getByText("Item + known shipping")).toBeVisible();
   await expect(page.getByText("Cannot calculate")).toBeVisible();
   await expect(page.getByText("Final delivered cost is unknown. Taxes and checkout fees may also apply.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Comparison full" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Add to comparison: Wireless mouse fourth" })).toBeDisabled();
   await expect(page.getByText("CAD", { exact: true })).toBeVisible();
   await expect(page.getByText("USD", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Remove Wireless mouse USD from comparison" }).click();
-  await expect(page.getByRole("button", { name: "Compare offer" }).last()).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Add to comparison: Wireless mouse fourth" })).toBeEnabled();
 });
