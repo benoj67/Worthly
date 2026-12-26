@@ -86,6 +86,10 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   const [selectedOfferIds, setSelectedOfferIds] = useState<string[]>([])
 
   useEffect(() => {
+    setSelectedOfferIds([])
+  }, [query])
+
+  useEffect(() => {
     const normalized = query.trim()
     const controller = new AbortController()
     if (normalized.length < 2) {
@@ -309,6 +313,16 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         if (b.price === null) return -1
         return sort === 'price-asc' ? a.price - b.price : b.price - a.price
       })
+    if (sort === 'newest')
+      return [...filtered].sort((a, b) => {
+        const aDate = Date.parse(a.sourceUpdatedAt || a.recordedAt || '')
+        const bDate = Date.parse(b.sourceUpdatedAt || b.recordedAt || '')
+        const aValid = Number.isFinite(aDate)
+        const bValid = Number.isFinite(bDate)
+        if (!aValid) return bValid ? 1 : 0
+        if (!bValid) return -1
+        return bDate - aDate || a.title.localeCompare(b.title)
+      })
     if (sort === 'retailer')
       return [...filtered].sort(
         (a, b) => a.retailer.localeCompare(b.retailer) || a.title.localeCompare(b.title),
@@ -402,6 +416,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                 <SelectItem value="bestMatch">Best match</SelectItem>
                 <SelectItem value="price-asc">Price: low to high</SelectItem>
                 <SelectItem value="price-desc">Price: high to low</SelectItem>
+                <SelectItem value="newest">Recently verified / recorded</SelectItem>
                 <SelectItem value="retailer">Retailer: A to Z</SelectItem>
               </SelectContent>
             </Select>
