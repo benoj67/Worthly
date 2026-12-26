@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { Checkbox } from './components/ui/checkbox'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './components/ui/select'
 import { getRetailers, type ApiRetailer } from './api/retailers'
 
 const API_URL = 'https://worthly-api.onrender.com'
@@ -71,11 +77,17 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
         expected_merchant_id: expectedMerchantId.trim(),
         is_delta: String(isDelta),
       })
-      const response = await fetch(`${API_URL}/api/admin/imports/rakuten/preview?${query.toString()}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/octet-stream' },
-        body: file,
-      })
+      const response = await fetch(
+        `${API_URL}/api/admin/imports/rakuten/preview?${query.toString()}`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${adminToken}`,
+            'Content-Type': 'application/octet-stream',
+          },
+          body: file,
+        },
+      )
       const data = await response.json().catch(() => null)
       if (!response.ok) throw new Error(data?.detail || 'Feed preview failed.')
       setPreview(data)
@@ -100,17 +112,14 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
         expected_merchant_id: expectedMerchantId.trim(),
         is_delta: String(isDelta),
       })
-      const response = await fetch(
-        `${API_URL}/api/admin/imports/rakuten?${query.toString()}`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${adminToken}`,
-            'Content-Type': 'application/octet-stream',
-          },
-          body: file,
+      const response = await fetch(`${API_URL}/api/admin/imports/rakuten?${query.toString()}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          'Content-Type': 'application/octet-stream',
         },
-      )
+        body: file,
+      })
 
       const data = await response.json().catch(() => null)
       if (!response.ok) {
@@ -130,17 +139,28 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
   }
 
   return (
-    <div className="rounded-xl border border-border/80 bg-card p-5 shadow-sm">
+    <div className="border-border/80 bg-card rounded-xl border p-5 shadow-sm">
       <h3 className="text-base font-semibold tracking-tight">Rakuten product feed import</h3>
       <p className="mt-1 text-sm text-(--muted)">
-        Upload an approved advertiser's TXT or gzip feed. Imports are validated and saved as one database transaction.
+        Upload an approved advertiser's TXT or gzip feed. Imports are validated and saved as one
+        database transaction.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         <label className="block text-sm font-medium">
           Worthly retailer
-          <Select value={retailerId || null} onValueChange={(value: string | null) => { setRetailerId(value ?? ''); setPreview(null) }} required>
-            <SelectTrigger aria-label="Worthly retailer" className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2.5">
+          <Select
+            value={retailerId || null}
+            onValueChange={(value: string | null) => {
+              setRetailerId(value ?? '')
+              setPreview(null)
+            }}
+            required
+          >
+            <SelectTrigger
+              aria-label="Worthly retailer"
+              className="border-input bg-background mt-2 w-full rounded-lg border px-3 py-2.5"
+            >
               <SelectValue placeholder="Select the retailer represented by this feed" />
             </SelectTrigger>
             <SelectContent>
@@ -158,12 +178,16 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
           <Input
             required
             value={expectedMerchantId}
-            onChange={(event) => { setExpectedMerchantId(event.target.value); setPreview(null) }}
+            onChange={(event) => {
+              setExpectedMerchantId(event.target.value)
+              setPreview(null)
+            }}
             placeholder="Enter the advertiser MID shown in the feed"
-            className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2.5"
+            className="border-input bg-background mt-2 w-full rounded-lg border px-3 py-2.5"
           />
           <span className="mt-1 block text-xs text-(--muted)">
-            The backend checks this against the advertiser ID inside the uploaded feed before importing anything.
+            The backend checks this against the advertiser ID inside the uploaded feed before
+            importing anything.
           </span>
         </label>
 
@@ -174,8 +198,11 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
             type="file"
             accept=".txt,.gz,text/plain,application/gzip"
             required
-            onChange={(event) => { setFile(event.target.files?.[0] ?? null); setPreview(null) }}
-            className="mt-2 block w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm"
+            onChange={(event) => {
+              setFile(event.target.files?.[0] ?? null)
+              setPreview(null)
+            }}
+            className="border-input bg-background mt-2 block w-full rounded-lg border px-3 py-2.5 text-sm"
           />
         </label>
 
@@ -188,28 +215,52 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
         <label className="flex items-start gap-3 text-sm">
           <Checkbox
             checked={isDelta}
-            onCheckedChange={(checked: boolean) => { setIsDelta(checked === true); setPreview(null) }}
+            onCheckedChange={(checked: boolean) => {
+              setIsDelta(checked === true)
+              setPreview(null)
+            }}
             className="mt-1"
           />
           <span>
             This is a delta feed
             <span className="mt-1 block text-xs text-(--muted)">
-              Leave unchecked for a full catalogue. Delta deletions deactivate offers; they do not delete products or price history.
+              Leave unchecked for a full catalogue. Delta deletions deactivate offers; they do not
+              delete products or price history.
             </span>
           </span>
         </label>
 
         <p className="text-xs text-(--muted)">
-          Maximum upload size: 25 MB. Make sure the selected retailer matches the advertiser ID in the feed. Full feeds do not deactivate products missing from the file.
+          Maximum upload size: 25 MB. Make sure the selected retailer matches the advertiser ID in
+          the feed. Full feeds do not deactivate products missing from the file.
         </p>
 
         <div className="flex flex-wrap gap-3">
-          <Button variant="outline" type="button" onClick={() => void handlePreview()} disabled={loading || !file || !retailerId || !expectedMerchantId.trim() || (file?.size ?? 0) > MAX_FILE_BYTES} className="rounded-xl border border-(--border) px-5 py-3 font-semibold disabled:opacity-50">
+          <Button
+            variant="outline"
+            type="button"
+            onClick={() => void handlePreview()}
+            disabled={
+              loading ||
+              !file ||
+              !retailerId ||
+              !expectedMerchantId.trim() ||
+              (file?.size ?? 0) > MAX_FILE_BYTES
+            }
+            className="rounded-xl border border-(--border) px-5 py-3 font-semibold disabled:opacity-50"
+          >
             Preview without importing
           </Button>
           <Button
             type="submit"
-            disabled={loading || !file || !retailerId || !expectedMerchantId.trim() || retailers.length === 0 || (file?.size ?? 0) > MAX_FILE_BYTES}
+            disabled={
+              loading ||
+              !file ||
+              !retailerId ||
+              !expectedMerchantId.trim() ||
+              retailers.length === 0 ||
+              (file?.size ?? 0) > MAX_FILE_BYTES
+            }
             className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
           >
             {loading ? 'Working...' : 'Import into Worthly'}
@@ -217,33 +268,75 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
         </div>
       </form>
 
-      {error && <p role="alert" className="mt-4 text-sm text-red-500">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-4 text-sm text-red-500">
+          {error}
+        </p>
+      )}
 
       {preview && (
         <div className="mt-5 rounded-lg border border-(--border) p-3">
           <p className="font-semibold">Feed preview passed validation</p>
-          <p className="mt-1 text-sm">{preview.merchant_name} · MID {preview.merchant_id} · {preview.retailer_name}</p>
-          <p className="mt-1 text-xs text-(--muted)">{preview.is_delta ? 'Delta' : 'Full'} feed · {preview.record_count} records · generated {preview.generated_at}</p>
-          <p className="mt-2 text-sm">Prices: {preview.records_with_price} · UPCs: {preview.records_with_upc} · MPNs: {preview.records_with_mpn}</p>
-          <p className="mt-2 text-xs text-(--muted)">Currencies: {Object.entries(preview.currencies || {}).map(([k, v]) => k + ': ' + v).join(' · ')}</p>
-          <p className="mt-2 text-xs text-(--muted)">Sample: {(preview.sample_products || []).join(' · ')}</p>
-          <p className="mt-3 text-sm font-medium">No database changes were made. Review the details, then import if correct.</p>
+          <p className="mt-1 text-sm">
+            {preview.merchant_name} · MID {preview.merchant_id} · {preview.retailer_name}
+          </p>
+          <p className="mt-1 text-xs text-(--muted)">
+            {preview.is_delta ? 'Delta' : 'Full'} feed · {preview.record_count} records · generated{' '}
+            {preview.generated_at}
+          </p>
+          <p className="mt-2 text-sm">
+            Prices: {preview.records_with_price} · UPCs: {preview.records_with_upc} · MPNs:{' '}
+            {preview.records_with_mpn}
+          </p>
+          <p className="mt-2 text-xs text-(--muted)">
+            Currencies:{' '}
+            {Object.entries(preview.currencies || {})
+              .map(([k, v]) => k + ': ' + v)
+              .join(' · ')}
+          </p>
+          <p className="mt-2 text-xs text-(--muted)">
+            Sample: {(preview.sample_products || []).join(' · ')}
+          </p>
+          <p className="mt-3 text-sm font-medium">
+            No database changes were made. Review the details, then import if correct.
+          </p>
         </div>
       )}
       {result && (
         <div className="mt-5 rounded-xl border border-[#16a36a]/30 bg-[#16a36a]/5 p-4">
           <p className="font-semibold text-[#16a36a]">Feed imported successfully</p>
-          <p className="mt-1 text-sm">{result.merchant_name} · Advertiser ID {result.merchant_id}</p>
+          <p className="mt-1 text-sm">
+            {result.merchant_name} · Advertiser ID {result.merchant_id}
+          </p>
           <p className="mt-1 text-xs text-(--muted)">
-            {result.is_delta ? 'Delta feed' : 'Full feed'} · {result.processed_records} records processed
+            {result.is_delta ? 'Delta feed' : 'Full feed'} · {result.processed_records} records
+            processed
           </p>
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-            <div><dt className="text-(--muted)">New products</dt><dd className="font-semibold">{result.created_products}</dd></div>
-            <div><dt className="text-(--muted)">Matched products</dt><dd className="font-semibold">{result.matched_products}</dd></div>
-            <div><dt className="text-(--muted)">New offers</dt><dd className="font-semibold">{result.created_offers}</dd></div>
-            <div><dt className="text-(--muted)">Updated offers</dt><dd className="font-semibold">{result.updated_offers}</dd></div>
-            <div><dt className="text-(--muted)">Price records</dt><dd className="font-semibold">{result.price_records}</dd></div>
-            <div><dt className="text-(--muted)">Deactivated offers</dt><dd className="font-semibold">{result.deactivated_offers}</dd></div>
+            <div>
+              <dt className="text-(--muted)">New products</dt>
+              <dd className="font-semibold">{result.created_products}</dd>
+            </div>
+            <div>
+              <dt className="text-(--muted)">Matched products</dt>
+              <dd className="font-semibold">{result.matched_products}</dd>
+            </div>
+            <div>
+              <dt className="text-(--muted)">New offers</dt>
+              <dd className="font-semibold">{result.created_offers}</dd>
+            </div>
+            <div>
+              <dt className="text-(--muted)">Updated offers</dt>
+              <dd className="font-semibold">{result.updated_offers}</dd>
+            </div>
+            <div>
+              <dt className="text-(--muted)">Price records</dt>
+              <dd className="font-semibold">{result.price_records}</dd>
+            </div>
+            <div>
+              <dt className="text-(--muted)">Deactivated offers</dt>
+              <dd className="font-semibold">{result.deactivated_offers}</dd>
+            </div>
           </dl>
         </div>
       )}

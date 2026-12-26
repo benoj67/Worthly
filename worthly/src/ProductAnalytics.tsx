@@ -1,9 +1,5 @@
-
 import { useEffect, useState } from 'react'
-import {
-  getProductAnalytics,
-  type ProductAnalytics as AnalyticsData,
-} from './api/analytics'
+import { getProductAnalytics, type ProductAnalytics as AnalyticsData } from './api/analytics'
 
 type Props = {
   productId: number
@@ -38,11 +34,7 @@ export default function ProductAnalytics({ productId }: Props) {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Unable to load analytics'
-          )
+          setError(err instanceof Error ? err.message : 'Unable to load analytics')
         }
       } finally {
         if (!cancelled) {
@@ -67,11 +59,7 @@ export default function ProductAnalytics({ productId }: Props) {
   }
 
   if (!analytics || analytics.price_count === 0) {
-    return (
-      <p className="mt-4 text-sm text-(--muted)">
-        Not enough price history yet.
-      </p>
-    )
+    return <p className="mt-4 text-sm text-(--muted)">Not enough price history yet.</p>
   }
 
   const metrics = [
@@ -83,23 +71,14 @@ export default function ProductAnalytics({ productId }: Props) {
 
   return (
     <div className="mt-4 border-t border-(--border) pt-4">
-      <h4 className="mb-3 text-sm font-semibold">
-        Price intelligence
-      </h4>
+      <h4 className="mb-3 text-sm font-semibold">Price intelligence</h4>
 
       <div className="grid grid-cols-2 gap-3">
         {metrics.map((metric) => (
-          <div
-            key={metric.label}
-            className="rounded-xl bg-(--background) p-3"
-          >
-            <p className="text-xs text-(--muted)">
-              {metric.label}
-            </p>
+          <div key={metric.label} className="rounded-xl bg-(--background) p-3">
+            <p className="text-xs text-(--muted)">{metric.label}</p>
 
-            <p className="mt-1 text-sm font-semibold">
-              {metric.value}
-            </p>
+            <p className="mt-1 text-sm font-semibold">{metric.value}</p>
           </div>
         ))}
       </div>

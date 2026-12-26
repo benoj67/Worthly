@@ -1,12 +1,12 @@
-import { Button as ButtonPrimitive } from "@base-ui/react/button"
-import { type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
-import { buttonVariants } from "./buttonVariants"
+import { Button as ButtonPrimitive } from '@base-ui/react/button'
+import { type VariantProps } from 'class-variance-authority'
+import { cn } from 'cn'
+import { buttonVariants } from './buttonVariants'
 
 function Button({
   className,
-  variant = "default",
-  size = "default",
+  variant = 'default',
+  size = 'default',
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (

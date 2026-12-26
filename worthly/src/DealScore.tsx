@@ -1,9 +1,5 @@
-
 import { useEffect, useState } from 'react'
-import {
-  getProductDealScore,
-  type DealScore as DealScoreData,
-} from './api/dealScore'
+import { getProductDealScore, type DealScore as DealScoreData } from './api/dealScore'
 
 type Props = {
   productId: number
@@ -29,11 +25,7 @@ export default function DealScore({ productId }: Props) {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Unable to load deal score'
-          )
+          setError(err instanceof Error ? err.message : 'Unable to load deal score')
         }
       } finally {
         if (!cancelled) {
@@ -58,7 +50,11 @@ export default function DealScore({ productId }: Props) {
   }
 
   if (!data) {
-    return <p className="mt-4 text-sm text-(--muted)">Not enough price data to calculate a deal score.</p>
+    return (
+      <p className="mt-4 text-sm text-(--muted)">
+        Not enough price data to calculate a deal score.
+      </p>
+    )
   }
 
   const scoreColor =
@@ -82,9 +78,7 @@ export default function DealScore({ productId }: Props) {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-semibold">Worthly Deal Score</p>
-          <p className={`mt-1 text-sm font-medium ${scoreColor}`}>
-            {scoreLabel}
-          </p>
+          <p className={`mt-1 text-sm font-medium ${scoreColor}`}>{scoreLabel}</p>
         </div>
 
         <div className={`text-3xl font-bold ${scoreColor}`}>
@@ -103,16 +97,12 @@ export default function DealScore({ productId }: Props) {
       <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
         <div>
           <p className="text-(--muted)">Below average</p>
-          <p className="mt-1 font-semibold">
-            {data.discount_from_average_percent.toFixed(1)}%
-          </p>
+          <p className="mt-1 font-semibold">{data.discount_from_average_percent.toFixed(1)}%</p>
         </div>
 
         <div>
           <p className="text-(--muted)">Above lowest recorded</p>
-          <p className="mt-1 font-semibold">
-            {data.distance_from_lowest_percent.toFixed(1)}%
-          </p>
+          <p className="mt-1 font-semibold">{data.distance_from_lowest_percent.toFixed(1)}%</p>
         </div>
       </div>
     </div>

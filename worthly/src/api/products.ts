@@ -1,7 +1,10 @@
-
 const API_URL = 'https://worthly-api.onrender.com'
 
-export function trackAffiliateClick(event: { product_id?: number; retailer: string; placement: 'product_comparison' | 'ebay_search' | 'amazon_search' }) {
+export function trackAffiliateClick(event: {
+  product_id?: number
+  retailer: string
+  placement: 'product_comparison' | 'ebay_search' | 'amazon_search'
+}) {
   // Fire-and-forget: analytics must never delay or block the retailer navigation.
   void fetch(`${API_URL}/api/affiliate-clicks`, {
     method: 'POST',
@@ -26,7 +29,7 @@ export async function getProducts(
   limit = 50,
   offset = 0,
   category?: string,
-  sortBy = 'name'
+  sortBy = 'name',
 ): Promise<ApiProduct[]> {
   const params = new URLSearchParams({
     limit: String(limit),
@@ -48,7 +51,11 @@ export async function getProducts(
 export async function getProductById(productId: number): Promise<ApiProduct> {
   const response = await fetch(`${API_URL}/api/products/${productId}`)
   if (!response.ok) {
-    throw new Error(response.status === 404 ? 'Saved product is no longer available' : 'Unable to retrieve saved product')
+    throw new Error(
+      response.status === 404
+        ? 'Saved product is no longer available'
+        : 'Unable to retrieve saved product',
+    )
   }
   return response.json()
 }
@@ -69,7 +76,7 @@ export type ProductCreate = {
 
 export async function createProduct(
   product: ProductCreate,
-  adminToken: string
+  adminToken: string,
 ): Promise<ApiProduct> {
   const response = await fetch(`${API_URL}/api/products`, {
     method: 'POST',

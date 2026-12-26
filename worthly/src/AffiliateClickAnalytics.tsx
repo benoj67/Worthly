@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from './components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from './components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card'
 
 const API_URL = 'https://worthly-api.onrender.com'
 
@@ -30,7 +24,7 @@ export default function AffiliateClickAnalytics({ adminToken, refreshKey = 0 }: 
   const requestIdRef = useRef(0)
 
   const loadSummary = useCallback(async () => {
-      const requestId = ++requestIdRef.current
+    const requestId = ++requestIdRef.current
     setLoading(true)
     setError('')
     try {
@@ -66,26 +60,42 @@ export default function AffiliateClickAnalytics({ adminToken, refreshKey = 0 }: 
         <div>
           <CardTitle>Affiliate performance</CardTitle>
           <CardDescription className="mt-1">
-            Outbound retailer clicks recorded by Worthly. These are click counts, not confirmed purchases or commissions.
+            Outbound retailer clicks recorded by Worthly. These are click counts, not confirmed
+            purchases or commissions.
           </CardDescription>
         </div>
-        <Button type="button" variant="outline" onClick={() => void loadSummary()} disabled={loading}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void loadSummary()}
+          disabled={loading}
+        >
           {loading ? 'Refreshing…' : 'Refresh analytics'}
         </Button>
       </CardHeader>
       <CardContent>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {loading && !summary && <p className="text-sm text-muted-foreground">Loading affiliate activity…</p>}
+        {error && (
+          <p role="alert" className="text-destructive text-sm">
+            {error}
+          </p>
+        )}
+        {loading && !summary && (
+          <p className="text-muted-foreground text-sm">Loading affiliate activity…</p>
+        )}
         {summary && (
           <>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg border border-border p-3">
-                <dt className="text-xs text-muted-foreground">Clicks · 7 days</dt>
-                <dd className="mt-1 text-2xl font-bold tabular-nums">{summary.last_7_days.toLocaleString()}</dd>
+              <div className="border-border rounded-lg border p-3">
+                <dt className="text-muted-foreground text-xs">Clicks · 7 days</dt>
+                <dd className="mt-1 text-2xl font-bold tabular-nums">
+                  {summary.last_7_days.toLocaleString()}
+                </dd>
               </div>
-              <div className="rounded-lg border border-border p-3">
-                <dt className="text-xs text-muted-foreground">Clicks · 30 days</dt>
-                <dd className="mt-1 text-2xl font-bold tabular-nums">{summary.last_30_days.toLocaleString()}</dd>
+              <div className="border-border rounded-lg border p-3">
+                <dt className="text-muted-foreground text-xs">Clicks · 30 days</dt>
+                <dd className="mt-1 text-2xl font-bold tabular-nums">
+                  {summary.last_30_days.toLocaleString()}
+                </dd>
               </div>
             </dl>
             <div className="mt-5 grid gap-5 lg:grid-cols-3">
@@ -94,39 +104,68 @@ export default function AffiliateClickAnalytics({ adminToken, refreshKey = 0 }: 
                 {summary.by_retailer_30_days.length ? (
                   <ul className="mt-2 space-y-2">
                     {summary.by_retailer_30_days.map((item) => (
-                      <li key={item.retailer} className="flex items-center justify-between gap-3 text-sm">
-                        <span className="truncate text-muted-foreground">{item.retailer}</span>
-                        <span className="font-semibold tabular-nums">{item.clicks.toLocaleString()}</span>
+                      <li
+                        key={item.retailer}
+                        className="flex items-center justify-between gap-3 text-sm"
+                      >
+                        <span className="text-muted-foreground truncate">{item.retailer}</span>
+                        <span className="font-semibold tabular-nums">
+                          {item.clicks.toLocaleString()}
+                        </span>
                       </li>
                     ))}
                   </ul>
-                ) : <p className="mt-2 text-sm text-muted-foreground">No outbound clicks recorded yet.</p>}
+                ) : (
+                  <p className="text-muted-foreground mt-2 text-sm">
+                    No outbound clicks recorded yet.
+                  </p>
+                )}
               </div>
               <div>
                 <h4 className="text-sm font-semibold">By placement · 30 days</h4>
                 {summary.by_placement_30_days.length ? (
                   <ul className="mt-2 space-y-2">
                     {summary.by_placement_30_days.map((item) => (
-                      <li key={item.placement} className="flex items-center justify-between gap-3 text-sm">
-                        <span className="truncate text-muted-foreground">{item.placement === 'ebay_search' ? 'Live eBay search' : 'Product comparison'}</span>
-                        <span className="font-semibold tabular-nums">{item.clicks.toLocaleString()}</span>
+                      <li
+                        key={item.placement}
+                        className="flex items-center justify-between gap-3 text-sm"
+                      >
+                        <span className="text-muted-foreground truncate">
+                          {item.placement === 'ebay_search'
+                            ? 'Live eBay search'
+                            : 'Product comparison'}
+                        </span>
+                        <span className="font-semibold tabular-nums">
+                          {item.clicks.toLocaleString()}
+                        </span>
                       </li>
                     ))}
                   </ul>
-                ) : <p className="mt-2 text-sm text-muted-foreground">No placement data yet.</p>}
+                ) : (
+                  <p className="text-muted-foreground mt-2 text-sm">No placement data yet.</p>
+                )}
               </div>
               <div>
                 <h4 className="text-sm font-semibold">Top products · 30 days</h4>
                 {summary.top_products_30_days.length ? (
                   <ul className="mt-2 space-y-2">
                     {summary.top_products_30_days.map((item) => (
-                      <li key={item.product_id} className="flex items-center justify-between gap-3 text-sm">
-                        <span className="truncate text-muted-foreground">{item.product_name}</span>
-                        <span className="font-semibold tabular-nums">{item.clicks.toLocaleString()}</span>
+                      <li
+                        key={item.product_id}
+                        className="flex items-center justify-between gap-3 text-sm"
+                      >
+                        <span className="text-muted-foreground truncate">{item.product_name}</span>
+                        <span className="font-semibold tabular-nums">
+                          {item.clicks.toLocaleString()}
+                        </span>
                       </li>
                     ))}
                   </ul>
-                ) : <p className="mt-2 text-sm text-muted-foreground">Product-linked clicks will appear here.</p>}
+                ) : (
+                  <p className="text-muted-foreground mt-2 text-sm">
+                    Product-linked clicks will appear here.
+                  </p>
+                )}
               </div>
             </div>
           </>

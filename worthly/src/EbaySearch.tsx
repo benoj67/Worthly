@@ -50,7 +50,7 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
   const requestIdRef = useRef(0)
 
   const loadStatus = useCallback(async () => {
-      const requestId = ++requestIdRef.current
+    const requestId = ++requestIdRef.current
     setStatusLoading(true)
     try {
       const response = await fetch(`${API_URL}/api/admin/ebay/status`, {
@@ -80,7 +80,14 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
   }, [adminToken, loadStatus])
 
   async function saveListing(item: EbayItem) {
-    if (!item.item_id || !item.title || !item.price || !item.currency || !item.item_url || !item.buying_options?.includes('FIXED_PRICE')) {
+    if (
+      !item.item_id ||
+      !item.title ||
+      !item.price ||
+      !item.currency ||
+      !item.item_url ||
+      !item.buying_options?.includes('FIXED_PRICE')
+    ) {
       setError('This listing is missing information required for catalogue import.')
       return
     }
@@ -111,8 +118,12 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
       })
       const data = await response.json().catch(() => null)
       if (!response.ok) throw new Error(data?.detail || 'Unable to import this listing.')
-      setSavedIds((current) => current.includes(item.item_id!) ? current : [...current, item.item_id!])
-      setImportMessage(`Added “${data.product_name}” to Worthly's catalogue and recorded its current price.`)
+      setSavedIds((current) =>
+        current.includes(item.item_id!) ? current : [...current, item.item_id!],
+      )
+      setImportMessage(
+        `Added “${data.product_name}” to Worthly's catalogue and recorded its current price.`,
+      )
       onImported?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to import this listing.')
@@ -135,10 +146,14 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
       const data = await response.json().catch(() => null)
       if (!response.ok) throw new Error(data?.detail || 'eBay search failed.')
       setResults(data as SearchResult)
-      setStatus((current) => current ? {
-        ...current,
-        affiliate_tracking_configured: Boolean(data?.affiliate_tracking_enabled),
-      } : current)
+      setStatus((current) =>
+        current
+          ? {
+              ...current,
+              affiliate_tracking_configured: Boolean(data?.affiliate_tracking_enabled),
+            }
+          : current,
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'eBay search failed.')
     } finally {
@@ -147,12 +162,13 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
   }
 
   return (
-    <section className="mb-8 rounded-xl border border-border/80 bg-card p-5 shadow-sm">
+    <section className="border-border/80 bg-card mb-8 rounded-xl border p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold tracking-tight">eBay Canada live search</h3>
           <p className="mt-1 text-sm text-(--muted)">
-            Verify the production API connection and preview current Canadian listings. Credentials remain on the server.
+            Verify the production API connection and preview current Canadian listings. Credentials
+            remain on the server.
           </p>
         </div>
         <Button
@@ -168,14 +184,20 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
 
       {status && (
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
-          <span className={`rounded-full px-3 py-1 font-semibold ${status.configured ? 'bg-[#16a36a]/10 text-[#16a36a]' : 'bg-red-500/10 text-red-500'}`}>
+          <span
+            className={`rounded-full px-3 py-1 font-semibold ${status.configured ? 'bg-[#16a36a]/10 text-[#16a36a]' : 'bg-red-500/10 text-red-500'}`}
+          >
             {status.configured ? 'Credentials configured' : 'Credentials missing'}
           </span>
           <span className="rounded-full bg-(--background) px-3 py-1 text-(--muted)">
             Marketplace: {status.marketplace_id}
           </span>
-          <span className={`rounded-full px-3 py-1 font-semibold ${status.affiliate_tracking_configured ? 'bg-[#16a36a]/10 text-[#16a36a]' : 'bg-(--background) text-(--muted)'}`}>
-            {status.affiliate_tracking_configured ? 'EPN tracking configured' : 'EPN tracking not configured'}
+          <span
+            className={`rounded-full px-3 py-1 font-semibold ${status.affiliate_tracking_configured ? 'bg-[#16a36a]/10 text-[#16a36a]' : 'bg-(--background) text-(--muted)'}`}
+          >
+            {status.affiliate_tracking_configured
+              ? 'EPN tracking configured'
+              : 'EPN tracking not configured'}
           </span>
         </div>
       )}
@@ -187,7 +209,7 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
           minLength={2}
           maxLength={100}
           placeholder="Search eBay Canada, e.g. RTX 4070 Super"
-          className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2.5"
+          className="border-input bg-background min-w-0 flex-1 rounded-lg border px-3 py-2.5"
         />
         <Button
           type="submit"
@@ -198,35 +220,72 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
         </Button>
       </form>
 
-      {error && <p role="alert" className="mt-4 text-sm text-red-500">{error}</p>}
-      {importMessage && <p role="status" className="mt-4 text-sm text-emerald-500">{importMessage}</p>}
+      {error && (
+        <p role="alert" className="mt-4 text-sm text-red-500">
+          {error}
+        </p>
+      )}
+      {importMessage && (
+        <p role="status" className="mt-4 text-sm text-emerald-500">
+          {importMessage}
+        </p>
+      )}
 
       {results && (
         <div className="mt-5">
           <p className="mb-3 text-sm text-(--muted)">
-            {results.total.toLocaleString()} matching listings reported by eBay · {results.items.length} shown · {results.marketplace_id}
+            {results.total.toLocaleString()} matching listings reported by eBay ·{' '}
+            {results.items.length} shown · {results.marketplace_id}
           </p>
           {results.items.length === 0 ? (
-            <p className="rounded-lg border border-(--border) p-3 text-sm text-(--muted)">No listings found for this search.</p>
+            <p className="rounded-lg border border-(--border) p-3 text-sm text-(--muted)">
+              No listings found for this search.
+            </p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {results.items.map((item, index) => (
-                <article key={item.item_id || `${item.title}-${index}`} className="flex gap-3 rounded-lg border border-border p-3">
+                <article
+                  key={item.item_id || `${item.title}-${index}`}
+                  className="border-border flex gap-3 rounded-lg border p-3"
+                >
                   {item.image_url ? (
-                    <img src={item.image_url} alt="" loading="lazy" className="h-24 w-24 shrink-0 rounded-lg bg-(--background) object-contain" />
+                    <img
+                      src={item.image_url}
+                      alt=""
+                      loading="lazy"
+                      className="h-24 w-24 shrink-0 rounded-lg bg-(--background) object-contain"
+                    />
                   ) : (
                     <div className="h-24 w-24 shrink-0 rounded-lg bg-(--background)" />
                   )}
                   <div className="min-w-0">
-                    <h4 className="line-clamp-2 text-sm font-semibold">{item.title || 'Untitled listing'}</h4>
+                    <h4 className="line-clamp-2 text-sm font-semibold">
+                      {item.title || 'Untitled listing'}
+                    </h4>
                     <p className="mt-1 text-base font-bold">
-                      {item.price && item.currency ? new Intl.NumberFormat('en-CA', { style: 'currency', currency: item.currency }).format(Number(item.price)) : 'Price unavailable'}
+                      {item.price && item.currency
+                        ? new Intl.NumberFormat('en-CA', {
+                            style: 'currency',
+                            currency: item.currency,
+                          }).format(Number(item.price))
+                        : 'Price unavailable'}
                     </p>
                     <p className="mt-1 text-xs text-(--muted)">
-                      {[item.condition, item.seller ? `Seller: ${item.seller}` : null, item.item_location].filter(Boolean).join(' · ')}
+                      {[
+                        item.condition,
+                        item.seller ? `Seller: ${item.seller}` : null,
+                        item.item_location,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </p>
                     {item.item_url && (
-                      <a href={item.item_url} target="_blank" rel="noreferrer sponsored" className="mt-2 inline-block text-xs font-semibold text-[#16a36a] hover:underline">
+                      <a
+                        href={item.item_url}
+                        target="_blank"
+                        rel="noreferrer sponsored"
+                        className="mt-2 inline-block text-xs font-semibold text-[#16a36a] hover:underline"
+                      >
                         View eBay listing
                       </a>
                     )}
@@ -239,7 +298,11 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
                         disabled={importingId !== null || savedIds.includes(item.item_id!)}
                         className="mt-2 block rounded-lg border border-[#16a36a]/40 px-3 py-1.5 text-xs font-semibold text-[#16a36a] disabled:opacity-50"
                       >
-                        {savedIds.includes(item.item_id) ? 'Added to catalogue' : importingId === item.item_id ? 'Adding…' : 'Add to catalogue'}
+                        {savedIds.includes(item.item_id)
+                          ? 'Added to catalogue'
+                          : importingId === item.item_id
+                            ? 'Adding…'
+                            : 'Add to catalogue'}
                       </Button>
                     )}
                   </div>

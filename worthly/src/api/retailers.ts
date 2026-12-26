@@ -1,4 +1,3 @@
-
 const API_URL = 'https://worthly-api.onrender.com'
 
 export type ApiRetailer = {
@@ -24,7 +23,7 @@ export async function getRetailers(): Promise<ApiRetailer[]> {
 
 export async function createRetailer(
   retailer: RetailerCreate,
-  adminToken: string
+  adminToken: string,
 ): Promise<ApiRetailer> {
   const response = await fetch(`${API_URL}/api/retailers`, {
     method: 'POST',

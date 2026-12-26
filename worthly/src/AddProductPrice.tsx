@@ -1,17 +1,16 @@
-
 import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { Checkbox } from './components/ui/checkbox'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select'
 import {
-  getProducts,
-  type ApiProduct,
-} from './api/products'
-import {
-  getRetailers,
-  type ApiRetailer,
-} from './api/retailers'
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './components/ui/select'
+import { getProducts, type ApiProduct } from './api/products'
+import { getRetailers, type ApiRetailer } from './api/retailers'
 import { createProductPrice } from './api/prices'
 
 type Props = { adminToken: string }
@@ -34,10 +33,7 @@ export default function AddProductPrice({ adminToken }: Props) {
   useEffect(() => {
     async function loadOptions() {
       try {
-        const [productData, retailerData] = await Promise.all([
-          getProducts(),
-          getRetailers(),
-        ])
+        const [productData, retailerData] = await Promise.all([getProducts(), getRetailers()])
 
         setProducts(productData)
         setRetailers(retailerData)
@@ -59,24 +55,23 @@ export default function AddProductPrice({ adminToken }: Props) {
       setError('')
       setMessage('')
 
-      await createProductPrice({
-        product_id: Number(productId),
-        retailer_id: Number(retailerId),
-        price: Number(price),
-        currency: 'CAD',
-        product_url: productUrl.trim() || null,
-        in_stock: inStock,
-      }, adminToken)
+      await createProductPrice(
+        {
+          product_id: Number(productId),
+          retailer_id: Number(retailerId),
+          price: Number(price),
+          currency: 'CAD',
+          product_url: productUrl.trim() || null,
+          in_stock: inStock,
+        },
+        adminToken,
+      )
 
       setPrice('')
       setProductUrl('')
       setMessage('Product price saved successfully!')
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to save product price.'
-      )
+      setError(err instanceof Error ? err.message : 'Unable to save product price.')
     } finally {
       setSaving(false)
     }
@@ -87,7 +82,7 @@ export default function AddProductPrice({ adminToken }: Props) {
   }
 
   return (
-    <div className="rounded-xl border border-border/80 bg-card p-5 shadow-sm">
+    <div className="border-border/80 bg-card rounded-xl border p-5 shadow-sm">
       <h3 className="text-base font-semibold tracking-tight">Add retailer price</h3>
 
       <p className="mt-1 text-sm text-(--muted)">
@@ -96,12 +91,17 @@ export default function AddProductPrice({ adminToken }: Props) {
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div>
-          <label className="mb-2 block text-sm font-medium">
-            Product
-          </label>
+          <label className="mb-2 block text-sm font-medium">Product</label>
 
-          <Select value={productId || null} onValueChange={(value: string | null) => setProductId(value ?? '')} required>
-            <SelectTrigger aria-label="Product" className="w-full rounded-lg border border-input bg-background px-3 py-2.5">
+          <Select
+            value={productId || null}
+            onValueChange={(value: string | null) => setProductId(value ?? '')}
+            required
+          >
+            <SelectTrigger
+              aria-label="Product"
+              className="border-input bg-background w-full rounded-lg border px-3 py-2.5"
+            >
               <SelectValue placeholder="Select a product" />
             </SelectTrigger>
             <SelectContent>
@@ -115,12 +115,17 @@ export default function AddProductPrice({ adminToken }: Props) {
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium">
-            Retailer
-          </label>
+          <label className="mb-2 block text-sm font-medium">Retailer</label>
 
-          <Select value={retailerId || null} onValueChange={(value: string | null) => setRetailerId(value ?? '')} required>
-            <SelectTrigger aria-label="Retailer" className="w-full rounded-lg border border-input bg-background px-3 py-2.5">
+          <Select
+            value={retailerId || null}
+            onValueChange={(value: string | null) => setRetailerId(value ?? '')}
+            required
+          >
+            <SelectTrigger
+              aria-label="Retailer"
+              className="border-input bg-background w-full rounded-lg border px-3 py-2.5"
+            >
               <SelectValue placeholder="Select a retailer" />
             </SelectTrigger>
             <SelectContent>
@@ -134,9 +139,7 @@ export default function AddProductPrice({ adminToken }: Props) {
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium">
-            Price (CAD)
-          </label>
+          <label className="mb-2 block text-sm font-medium">Price (CAD)</label>
 
           <Input
             required
@@ -146,21 +149,19 @@ export default function AddProductPrice({ adminToken }: Props) {
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder="999.99"
-            className="w-full rounded-lg border border-input bg-background px-3 py-2.5"
+            className="border-input bg-background w-full rounded-lg border px-3 py-2.5"
           />
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium">
-            Product listing URL
-          </label>
+          <label className="mb-2 block text-sm font-medium">Product listing URL</label>
 
           <Input
             type="url"
             value={productUrl}
             onChange={(e) => setProductUrl(e.target.value)}
             placeholder="https://example.ca/product"
-            className="w-full rounded-lg border border-input bg-background px-3 py-2.5"
+            className="border-input bg-background w-full rounded-lg border px-3 py-2.5"
           />
         </div>
 
@@ -181,13 +182,9 @@ export default function AddProductPrice({ adminToken }: Props) {
         </Button>
       </form>
 
-      {message && (
-        <p className="mt-3 text-sm text-emerald-500">{message}</p>
-      )}
+      {message && <p className="mt-3 text-sm text-emerald-500">{message}</p>}
 
-      {error && (
-        <p className="mt-3 text-sm text-red-500">{error}</p>
-      )}
+      {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
     </div>
   )
 }

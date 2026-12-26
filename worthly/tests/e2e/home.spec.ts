@@ -1,522 +1,449 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
   // Keep browser tests deterministic and independent of live retailer/API uptime.
-  await page.route("https://worthly-api.onrender.com/**", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
-  );
-  await page.route("https://automate-frontend.linksynergy.com/**", (route) =>
-    route.abort(),
-  );
-  await page.route("https://automate.linksynergy.com/**", (route) =>
-    route.abort(),
-  );
-});
+  await page.route('https://worthly-api.onrender.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  )
+  await page.route('https://automate-frontend.linksynergy.com/**', (route) => route.abort())
+  await page.route('https://automate.linksynergy.com/**', (route) => route.abort())
+})
 
-test.describe("Worthly storefront", () => {
-  test("renders the homepage and product search without browser runtime errors", async ({
+test.describe('Worthly storefront', () => {
+  test('renders the homepage and product search without browser runtime errors', async ({
     page,
   }) => {
-    const pageErrors: string[] = [];
-    page.on("pageerror", (error) => pageErrors.push(error.message));
+    const pageErrors: string[] = []
+    page.on('pageerror', (error) => pageErrors.push(error.message))
 
-    await page.goto("/");
-    await expect(page).toHaveTitle(/worthly/i);
+    await page.goto('/')
+    await expect(page).toHaveTitle(/worthly/i)
     await expect(
-      page.getByRole("heading", {
+      page.getByRole('heading', {
         name: /know the price\. know the value\. buy smarter\./i,
       }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("textbox", { name: "Search Worthly products" }),
-    ).toBeVisible();
-    await expect(page.getByRole("button", { name: /^search$/i })).toBeVisible();
-    expect(pageErrors).toEqual([]);
-  });
+    ).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Search Worthly products' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^search$/i })).toBeVisible()
+    expect(pageErrors).toEqual([])
+  })
 
-  test("persists the selected theme after a desktop reload", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/");
+  test('persists the selected theme after a desktop reload', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/')
 
-    const themeToggle = page
-      .locator('button[aria-label^="Switch to"]:visible')
-      .first();
-    await expect(themeToggle).toBeVisible();
+    const themeToggle = page.locator('button[aria-label^="Switch to"]:visible').first()
+    await expect(themeToggle).toBeVisible()
     const nextTheme =
-      (await themeToggle.getAttribute("aria-label")) === "Switch to light mode"
-        ? "light"
-        : "dark";
+      (await themeToggle.getAttribute('aria-label')) === 'Switch to light mode' ? 'light' : 'dark'
 
-    await themeToggle.click();
+    await themeToggle.click()
     await expect
-      .poll(() => page.evaluate(() => localStorage.getItem("worthly-theme")))
-      .toBe(nextTheme);
-    await expect(page.locator("html")).toHaveClass(
-      nextTheme === "dark" ? /dark/ : /^(?!.*dark)/,
-    );
+      .poll(() => page.evaluate(() => localStorage.getItem('worthly-theme')))
+      .toBe(nextTheme)
+    await expect(page.locator('html')).toHaveClass(nextTheme === 'dark' ? /dark/ : /^(?!.*dark)/)
 
-    await page.reload();
+    await page.reload()
     await expect
-      .poll(() => page.evaluate(() => localStorage.getItem("worthly-theme")))
-      .toBe(nextTheme);
-    await expect(page.locator("html")).toHaveClass(
-      nextTheme === "dark" ? /dark/ : /^(?!.*dark)/,
-    );
-  });
+      .poll(() => page.evaluate(() => localStorage.getItem('worthly-theme')))
+      .toBe(nextTheme)
+    await expect(page.locator('html')).toHaveClass(nextTheme === 'dark' ? /dark/ : /^(?!.*dark)/)
+  })
 
-  test("keeps search and navigation usable on a mobile viewport", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
+  test('keeps search and navigation usable on a mobile viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
 
-    const search = page.getByRole("textbox", {
-      name: "Search Worthly products",
-    });
-    await expect(search).toBeVisible();
-    await search.fill("wireless headphones");
-    await expect(search).toHaveValue("wireless headphones");
-    await expect(page.getByRole("button", { name: /^search$/i })).toBeVisible();
+    const search = page.getByRole('textbox', {
+      name: 'Search Worthly products',
+    })
+    await expect(search).toBeVisible()
+    await search.fill('wireless headphones')
+    await expect(search).toHaveValue('wireless headphones')
+    await expect(page.getByRole('button', { name: /^search$/i })).toBeVisible()
 
-    const menuButton = page.getByRole("button", {
-      name: "Open navigation menu",
-    });
-    await expect(menuButton).toBeVisible();
-    await menuButton.click();
-    await expect(
-      page.getByRole("navigation", { name: "Mobile navigation" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Close navigation menu" }),
-    ).toBeVisible();
-  });
+    const menuButton = page.getByRole('button', {
+      name: 'Open navigation menu',
+    })
+    await expect(menuButton).toBeVisible()
+    await menuButton.click()
+    await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Close navigation menu' })).toBeVisible()
+  })
 
-  test("persists the theme from the mobile header", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
+  test('persists the theme from the mobile header', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
 
-    const themeToggle = page
-      .locator('button[aria-label^="Switch to"]:visible')
-      .first();
-    await expect(themeToggle).toBeVisible();
+    const themeToggle = page.locator('button[aria-label^="Switch to"]:visible').first()
+    await expect(themeToggle).toBeVisible()
     const nextTheme =
-      (await themeToggle.getAttribute("aria-label")) === "Switch to light mode"
-        ? "light"
-        : "dark";
+      (await themeToggle.getAttribute('aria-label')) === 'Switch to light mode' ? 'light' : 'dark'
 
-    await themeToggle.click();
+    await themeToggle.click()
     await expect
-      .poll(() => page.evaluate(() => localStorage.getItem("worthly-theme")))
-      .toBe(nextTheme);
-    await page.reload();
-    await expect(page.locator("html")).toHaveClass(
-      nextTheme === "dark" ? /dark/ : /^(?!.*dark)/,
-    );
-  });
+      .poll(() => page.evaluate(() => localStorage.getItem('worthly-theme')))
+      .toBe(nextTheme)
+    await page.reload()
+    await expect(page.locator('html')).toHaveClass(nextTheme === 'dark' ? /dark/ : /^(?!.*dark)/)
+  })
 
-  test("does not introduce horizontal overflow on common mobile widths", async ({
-    page,
-  }) => {
+  test('does not introduce horizontal overflow on common mobile widths', async ({ page }) => {
     for (const width of [320, 360, 390, 430]) {
-      await page.setViewportSize({ width, height: 844 });
-      await page.goto("/");
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/')
       const dimensions = await page.evaluate(() => ({
         viewport: document.documentElement.clientWidth,
         content: document.documentElement.scrollWidth,
-      }));
-      expect(
-        dimensions.content,
-        `horizontal overflow at ${width}px`,
-      ).toBeLessThanOrEqual(dimensions.viewport);
+      }))
+      expect(dimensions.content, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(
+        dimensions.viewport,
+      )
     }
-  });
+  })
 
-  test("has no critical or serious WCAG accessibility violations", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/");
+  test('has no critical or serious WCAG accessibility violations', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/')
 
     const accessibility = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      .analyze();
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
 
     const highImpactViolations = accessibility.violations.filter(
-      (violation) =>
-        violation.impact === "critical" || violation.impact === "serious",
-    );
-    expect(highImpactViolations).toEqual([]);
-  });
+      (violation) => violation.impact === 'critical' || violation.impact === 'serious',
+    )
+    expect(highImpactViolations).toEqual([])
+  })
 
-  test("combines eBay and catalogue offers while reporting an unavailable retailer", async ({
+  test('combines eBay and catalogue offers while reporting an unavailable retailer', async ({
     page,
   }) => {
-    await page.route("**/api/ebay/search?**", (route) =>
+    await page.route('**/api/ebay/search?**', (route) =>
       route.fulfill({
         status: 200,
-        contentType: "application/json",
+        contentType: 'application/json',
         body: JSON.stringify({
           items: [
             {
-              item_id: "ebay-1",
-              title: "Wireless headphones - eBay",
+              item_id: 'ebay-1',
+              title: 'Wireless headphones - eBay',
               price: 89.99,
-              currency: "CAD",
-              item_url: "https://www.ebay.ca/itm/ebay-1",
-              condition: "New",
+              currency: 'CAD',
+              item_url: 'https://www.ebay.ca/itm/ebay-1',
+              condition: 'New',
             },
           ],
         }),
       }),
-    );
-    await page.route("**/api/amazon/search?**", (route) =>
+    )
+    await page.route('**/api/amazon/search?**', (route) =>
       route.fulfill({
         status: 503,
-        contentType: "application/json",
+        contentType: 'application/json',
         body: JSON.stringify({
-          detail: "Amazon catalogue access is unavailable.",
+          detail: 'Amazon catalogue access is unavailable.',
         }),
       }),
-    );
-    await page.route("**/api/marketplace/catalogue-search?**", (route) =>
+    )
+    await page.route('**/api/marketplace/catalogue-search?**', (route) =>
       route.fulfill({
         status: 200,
-        contentType: "application/json",
+        contentType: 'application/json',
         body: JSON.stringify({
           items: [
             {
-              id: "catalogue-1",
-              retailer: "Retailer One",
-              title: "Wireless headphones - retailer",
+              id: 'catalogue-1',
+              retailer: 'Retailer One',
+              title: 'Wireless headphones - retailer',
               price: 79.99,
-              currency: "CAD",
-              item_url: "https://retailer.example/products/headphones",
-              source: "Retailer feed",
-              recorded_at: "2026-12-20T12:00:00Z",
+              currency: 'CAD',
+              item_url: 'https://retailer.example/products/headphones',
+              source: 'Retailer feed',
+              recorded_at: '2026-12-20T12:00:00Z',
             },
           ],
         }),
       }),
-    );
+    )
 
-    await page.goto("/");
-    await page
-      .getByRole("textbox", { name: "Search Worthly products" })
-      .fill("wireless headphones");
-    await page.getByRole("button", { name: /^search$/i }).click();
+    await page.goto('/')
+    await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('wireless headphones')
+    await page.getByRole('button', { name: /^search$/i }).click()
 
     await expect(
-      page.getByRole("heading", {
+      page.getByRole('heading', {
         name: /marketplace results for “wireless headphones”/i,
       }),
-    ).toBeVisible();
-    const marketplaceResults = page.locator("#marketplace-results");
-    const categories = page.locator("main > section").nth(2);
-    const resultsPosition = await marketplaceResults.boundingBox();
-    const categoriesPosition = await categories.boundingBox();
-    expect(resultsPosition).not.toBeNull();
-    expect(categoriesPosition).not.toBeNull();
-    expect(categoriesPosition!.y).toBeGreaterThan(resultsPosition!.y);
-    await expect(page.getByText("Wireless headphones - eBay")).toBeVisible();
-    await expect(
-      page.getByText("Wireless headphones - retailer"),
-    ).toBeVisible();
+    ).toBeVisible()
+    const marketplaceResults = page.locator('#marketplace-results')
+    const categories = page.locator('main > section').nth(2)
+    const resultsPosition = await marketplaceResults.boundingBox()
+    const categoriesPosition = await categories.boundingBox()
+    expect(resultsPosition).not.toBeNull()
+    expect(categoriesPosition).not.toBeNull()
+    expect(categoriesPosition!.y).toBeGreaterThan(resultsPosition!.y)
+    await expect(page.getByText('Wireless headphones - eBay')).toBeVisible()
+    await expect(page.getByText('Wireless headphones - retailer')).toBeVisible()
     await expect(
       page.getByText(/Amazon\.ca: Amazon catalogue access is unavailable\./),
-    ).toBeVisible();
-    await expect(page.getByText("2/3 sources responding")).toBeVisible();
-  });
+    ).toBeVisible()
+    await expect(page.getByText('2/3 sources responding')).toBeVisible()
+  })
 
-  test("sorts combined offers by price without mixing currencies", async ({
-    page,
-  }) => {
-    await page.route("**/api/ebay/search?**", (route) =>
+  test('sorts combined offers by price without mixing currencies', async ({ page }) => {
+    await page.route('**/api/ebay/search?**', (route) =>
       route.fulfill({
         status: 200,
-        contentType: "application/json",
+        contentType: 'application/json',
         body: JSON.stringify({
           items: [
             {
-              item_id: "ebay-1",
-              title: "Headphones at eBay",
+              item_id: 'ebay-1',
+              title: 'Headphones at eBay',
               price: 120,
-              currency: "CAD",
+              currency: 'CAD',
             },
             {
-              item_id: "ebay-2",
-              title: "Headphones in USD",
+              item_id: 'ebay-2',
+              title: 'Headphones in USD',
               price: 5,
-              currency: "USD",
+              currency: 'USD',
             },
           ],
         }),
       }),
-    );
-    await page.route("**/api/amazon/search?**", (route) =>
+    )
+    await page.route('**/api/amazon/search?**', (route) =>
       route.fulfill({
         status: 200,
-        contentType: "application/json",
+        contentType: 'application/json',
         body: JSON.stringify({ items: [] }),
       }),
-    );
-    await page.route("**/api/marketplace/catalogue-search?**", (route) =>
+    )
+    await page.route('**/api/marketplace/catalogue-search?**', (route) =>
       route.fulfill({
         status: 200,
-        contentType: "application/json",
+        contentType: 'application/json',
         body: JSON.stringify({
           items: [
             {
-              id: "catalogue-1",
-              retailer: "Retailer One",
-              title: "Headphones at retailer",
+              id: 'catalogue-1',
+              retailer: 'Retailer One',
+              title: 'Headphones at retailer',
               price: 80,
-              currency: "CAD",
+              currency: 'CAD',
             },
           ],
         }),
       }),
-    );
+    )
 
-    await page.goto("/");
-    await page
-      .getByRole("textbox", { name: "Search Worthly products" })
-      .fill("headphones");
-    await page.getByRole("button", { name: /^search$/i }).click();
-    const results = page.locator("article");
-    await expect(results).toHaveCount(3);
+    await page.goto('/')
+    await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('headphones')
+    await page.getByRole('button', { name: /^search$/i }).click()
+    const results = page.locator('article')
+    await expect(results).toHaveCount(3)
 
-    await page.getByRole("combobox", { name: "Sort combined results" }).click();
-    await page.getByRole("option", { name: "Price: low to high" }).click();
+    await page.getByRole('combobox', { name: 'Sort combined results' }).click()
+    await page.getByRole('option', { name: 'Price: low to high' }).click()
 
-    await expect(results.nth(0)).toContainText("Headphones at retailer");
-    await expect(results.nth(1)).toContainText("Headphones at eBay");
-    await expect(results.nth(2)).toContainText("Headphones in USD");
-  });
+    await expect(results.nth(0)).toContainText('Headphones at retailer')
+    await expect(results.nth(1)).toContainText('Headphones at eBay')
+    await expect(results.nth(2)).toContainText('Headphones in USD')
+  })
 
-  test("filters combined offers by retailer and resets the filter", async ({
-    page,
-  }) => {
-    await page.route("**/api/ebay/search?**", (route) =>
+  test('filters combined offers by retailer and resets the filter', async ({ page }) => {
+    await page.route('**/api/ebay/search?**', (route) =>
       route.fulfill({
         status: 200,
-        contentType: "application/json",
+        contentType: 'application/json',
         body: JSON.stringify({
           items: [
             {
-              item_id: "ebay-1",
-              title: "eBay headphones",
+              item_id: 'ebay-1',
+              title: 'eBay headphones',
               price: 90,
-              currency: "CAD",
+              currency: 'CAD',
             },
           ],
         }),
       }),
-    );
-    await page.route("**/api/amazon/search?**", (route) =>
+    )
+    await page.route('**/api/amazon/search?**', (route) =>
       route.fulfill({
         status: 200,
-        contentType: "application/json",
+        contentType: 'application/json',
         body: JSON.stringify({
           items: [
             {
-              asin: "amazon-1",
-              title: "Amazon headphones",
+              asin: 'amazon-1',
+              title: 'Amazon headphones',
               price: 95,
-              currency: "CAD",
+              currency: 'CAD',
             },
           ],
         }),
       }),
-    );
-    await page.route("**/api/marketplace/catalogue-search?**", (route) =>
+    )
+    await page.route('**/api/marketplace/catalogue-search?**', (route) =>
       route.fulfill({
         status: 200,
-        contentType: "application/json",
+        contentType: 'application/json',
         body: JSON.stringify({ items: [] }),
       }),
-    );
+    )
 
-    await page.goto("/");
-    await page
-      .getByRole("textbox", { name: "Search Worthly products" })
-      .fill("headphones");
-    await page.getByRole("button", { name: /^search$/i }).click();
-    const results = page.locator("article");
-    await expect(results).toHaveCount(2);
+    await page.goto('/')
+    await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('headphones')
+    await page.getByRole('button', { name: /^search$/i }).click()
+    const results = page.locator('article')
+    await expect(results).toHaveCount(2)
 
-    await page.getByRole("combobox", { name: "Retailer" }).click();
-    await page.getByRole("option", { name: "Amazon.ca" }).click();
-    await expect(results).toHaveCount(1);
-    await expect(results.first()).toContainText("Amazon headphones");
+    await page.getByRole('combobox', { name: 'Retailer' }).click()
+    await page.getByRole('option', { name: 'Amazon.ca' }).click()
+    await expect(results).toHaveCount(1)
+    await expect(results.first()).toContainText('Amazon headphones')
 
-    await page.getByRole("button", { name: "Reset filters" }).click();
-    await expect(results).toHaveCount(2);
-    await expect(page.getByText("Showing 2 of 2 offers")).toBeVisible();
-  });
-});
+    await page.getByRole('button', { name: 'Reset filters' }).click()
+    await expect(results).toHaveCount(2)
+    await expect(page.getByText('Showing 2 of 2 offers')).toBeVisible()
+  })
+})
 
-test("labels retailer verification freshness separately from price recording", async ({
-  page,
-}) => {
-  const now = Date.now();
-  const daysAgo = (days: number) =>
-    new Date(now - days * 24 * 60 * 60 * 1000).toISOString();
+test('labels retailer verification freshness separately from price recording', async ({ page }) => {
+  const now = Date.now()
+  const daysAgo = (days: number) => new Date(now - days * 24 * 60 * 60 * 1000).toISOString()
 
-  await page.route("**/api/ebay/search?**", (route) =>
+  await page.route('**/api/ebay/search?**', (route) =>
     route.fulfill({
       status: 200,
-      contentType: "application/json",
+      contentType: 'application/json',
       body: JSON.stringify({ items: [] }),
     }),
-  );
-  await page.route("**/api/amazon/search?**", (route) =>
+  )
+  await page.route('**/api/amazon/search?**', (route) =>
     route.fulfill({
       status: 200,
-      contentType: "application/json",
+      contentType: 'application/json',
       body: JSON.stringify({ items: [] }),
     }),
-  );
-  await page.route("**/api/marketplace/catalogue-search?**", (route) =>
+  )
+  await page.route('**/api/marketplace/catalogue-search?**', (route) =>
     route.fulfill({
       status: 200,
-      contentType: "application/json",
+      contentType: 'application/json',
       body: JSON.stringify({
         items: [
           {
-            id: "fresh-offer",
-            retailer: "Fresh Retailer",
-            title: "Recently verified headphones",
+            id: 'fresh-offer',
+            retailer: 'Fresh Retailer',
+            title: 'Recently verified headphones',
             price: 89.99,
-            currency: "CAD",
-            source: "Retailer feed",
+            currency: 'CAD',
+            source: 'Retailer feed',
             source_updated_at: daysAgo(0.25),
             recorded_at: daysAgo(10),
           },
           {
-            id: "stale-offer",
-            retailer: "Stale Retailer",
-            title: "Older verified headphones",
+            id: 'stale-offer',
+            retailer: 'Stale Retailer',
+            title: 'Older verified headphones',
             price: 79.99,
-            currency: "CAD",
-            source: "Retailer feed",
+            currency: 'CAD',
+            source: 'Retailer feed',
             source_updated_at: daysAgo(10),
             recorded_at: daysAgo(10),
           },
           {
-            id: "unknown-offer",
-            retailer: "Unknown Retailer",
-            title: "Unverified headphones",
+            id: 'unknown-offer',
+            retailer: 'Unknown Retailer',
+            title: 'Unverified headphones',
             price: 69.99,
-            currency: "CAD",
-            source: "Retailer feed",
+            currency: 'CAD',
+            source: 'Retailer feed',
             recorded_at: daysAgo(2),
           },
         ],
       }),
     }),
-  );
+  )
 
-  await page.goto("/");
-  await page
-    .getByRole("textbox", { name: "Search Worthly products" })
-    .fill("headphones");
-  await page.getByRole("button", { name: /^search$/i }).click();
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('headphones')
+  await page.getByRole('button', { name: /^search$/i }).click()
 
-  await expect(
-    page.getByText("Recently verified", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Verification may be out of date", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Verification date unavailable", { exact: true }),
-  ).toBeVisible();
-  const freshCard = page
-    .locator("article")
-    .filter({ hasText: "Recently verified headphones" });
-  await expect(freshCard).toContainText("Price recorded");
-  await expect(freshCard).toContainText("Retailer verified");
-});
+  await expect(page.getByText('Recently verified', { exact: true })).toBeVisible()
+  await expect(page.getByText('Verification may be out of date', { exact: true })).toBeVisible()
+  await expect(page.getByText('Verification date unavailable', { exact: true })).toBeVisible()
+  const freshCard = page.locator('article').filter({ hasText: 'Recently verified headphones' })
+  await expect(freshCard).toContainText('Price recorded')
+  await expect(freshCard).toContainText('Retailer verified')
+})
 
-test.describe("Worthly visual and theme quality", () => {
-  test("captures stable desktop and mobile layouts in both themes", async ({
-    page,
-  }, testInfo) => {
+test.describe('Worthly visual and theme quality', () => {
+  test('captures stable desktop and mobile layouts in both themes', async ({ page }, testInfo) => {
     const viewports = [
-      { name: "desktop", width: 1440, height: 1000 },
-      { name: "mobile", width: 390, height: 844 },
-    ];
+      { name: 'desktop', width: 1440, height: 1000 },
+      { name: 'mobile', width: 390, height: 844 },
+    ]
 
     for (const viewport of viewports) {
       await page.setViewportSize({
         width: viewport.width,
         height: viewport.height,
-      });
+      })
 
-      for (const theme of ["light", "dark"] as const) {
-        await page.goto("/");
+      for (const theme of ['light', 'dark'] as const) {
+        await page.goto('/')
         await page.evaluate((selectedTheme) => {
-          localStorage.setItem("worthly-theme", selectedTheme);
-          document.documentElement.classList.toggle(
-            "dark",
-            selectedTheme === "dark",
-          );
-        }, theme);
-        await page.reload();
+          localStorage.setItem('worthly-theme', selectedTheme)
+          document.documentElement.classList.toggle('dark', selectedTheme === 'dark')
+        }, theme)
+        await page.reload()
 
         await expect(
-          page.getByRole("heading", {
+          page.getByRole('heading', {
             name: /know the price\. know the value\. buy smarter\./i,
           }),
-        ).toBeVisible();
+        ).toBeVisible()
 
         const screenshot = await page.screenshot({
           fullPage: true,
-          animations: "disabled",
-          caret: "hide",
-        });
-        expect(screenshot.subarray(0, 8)).toEqual(
-          Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-        );
-        expect(screenshot.byteLength).toBeGreaterThan(20_000);
+          animations: 'disabled',
+          caret: 'hide',
+        })
+        expect(screenshot.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+        expect(screenshot.byteLength).toBeGreaterThan(20_000)
         await testInfo.attach(`layout-${viewport.name}-${theme}`, {
           body: screenshot,
-          contentType: "image/png",
-        });
+          contentType: 'image/png',
+        })
       }
     }
-  });
+  })
 
-  test("keeps the top navigation and hero readable in light and dark mode", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
+  test('keeps the top navigation and hero readable in light and dark mode', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
 
-    for (const theme of ["light", "dark"] as const) {
-      await page.goto("/");
+    for (const theme of ['light', 'dark'] as const) {
+      await page.goto('/')
       await page.evaluate((selectedTheme) => {
-        localStorage.setItem("worthly-theme", selectedTheme);
-        document.documentElement.classList.toggle(
-          "dark",
-          selectedTheme === "dark",
-        );
-      }, theme);
-      await page.reload();
+        localStorage.setItem('worthly-theme', selectedTheme)
+        document.documentElement.classList.toggle('dark', selectedTheme === 'dark')
+      }, theme)
+      await page.reload()
 
-      const hero = page.getByRole("heading", {
+      const hero = page.getByRole('heading', {
         name: /know the price\. know the value\. buy smarter\./i,
-      });
-      await expect(hero).toBeVisible();
+      })
+      await expect(hero).toBeVisible()
       await expect(hero).toHaveCSS(
-        "color",
-        theme === "dark" ? "rgb(255, 255, 255)" : "rgb(16, 28, 44)",
-      );
-      await expect(
-        page.getByRole("textbox", { name: "Search Worthly products" }),
-      ).toBeVisible();
+        'color',
+        theme === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(16, 28, 44)',
+      )
+      await expect(page.getByRole('textbox', { name: 'Search Worthly products' })).toBeVisible()
     }
-  });
-});
+  })
+})

@@ -34,7 +34,7 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
   const requestIdRef = useRef(0)
 
   const loadHealth = useCallback(async () => {
-      const requestId = ++requestIdRef.current
+    const requestId = ++requestIdRef.current
     setLoading(true)
     setError('')
     try {
@@ -64,23 +64,27 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
     }
   }, [adminToken, refreshKey, loadHealth])
 
-  const metrics = health ? [
-    ['Products', health.products],
-    ['Retailers', health.retailers],
-    ['Active offers', health.active_offers],
-    ['Price records', health.price_records],
-    ['Products missing images', health.products_missing_images],
-    ['Products missing identifiers', health.products_missing_identifiers],
-    ['Products with prices older than 7 days', health.products_with_stale_prices_7d],
-    ['Inactive offers', health.inactive_offers],
-  ] as const : []
+  const metrics = health
+    ? ([
+        ['Products', health.products],
+        ['Retailers', health.retailers],
+        ['Active offers', health.active_offers],
+        ['Price records', health.price_records],
+        ['Products missing images', health.products_missing_images],
+        ['Products missing identifiers', health.products_missing_identifiers],
+        ['Products with prices older than 7 days', health.products_with_stale_prices_7d],
+        ['Inactive offers', health.inactive_offers],
+      ] as const)
+    : []
 
   return (
-    <section className="mb-8 rounded-xl border border-border/80 bg-card p-5 shadow-sm">
+    <section className="border-border/80 bg-card mb-8 rounded-xl border p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold tracking-tight">Catalogue health</h3>
-          <p className="mt-1 text-sm text-(--muted)">Live database coverage and price-freshness indicators.</p>
+          <p className="mt-1 text-sm text-(--muted)">
+            Live database coverage and price-freshness indicators.
+          </p>
         </div>
         <Button
           variant="outline"
@@ -93,7 +97,11 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
         </Button>
       </div>
 
-      {error && <p role="alert" className="mt-4 text-sm text-red-500">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-4 text-sm text-red-500">
+          {error}
+        </p>
+      )}
       {health && (
         <>
           <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -105,12 +113,19 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
             ))}
           </dl>
           <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-            <p><span className="text-(--muted)">Latest price observation:</span> {formatDate(health.latest_price_at)}</p>
-            <p><span className="text-(--muted)">Latest offer update:</span> {formatDate(health.latest_offer_update_at)}</p>
+            <p>
+              <span className="text-(--muted)">Latest price observation:</span>{' '}
+              {formatDate(health.latest_price_at)}
+            </p>
+            <p>
+              <span className="text-(--muted)">Latest offer update:</span>{' '}
+              {formatDate(health.latest_offer_update_at)}
+            </p>
           </div>
           {health.products === 0 && (
             <p className="mt-4 rounded-lg border border-(--border) p-3 text-sm">
-              Your catalogue is empty. Add a retailer, then import an approved product feed to start populating Worthly with real products and prices.
+              Your catalogue is empty. Add a retailer, then import an approved product feed to start
+              populating Worthly with real products and prices.
             </p>
           )}
         </>
