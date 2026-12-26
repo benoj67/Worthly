@@ -26,15 +26,21 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: worthly/package-lock.json
-      - name: Audit production npm dependencies
+          bun-version: 1.5.0
+      - name: Install frontend dependencies
         working-directory: worthly
-        run: npm audit --omit=dev --audit-level=high
+        run: |
+          if [ -f bun.lock ]; then
+            bun install --frozen-lockfile
+          else
+            bun install
+          fi
+      - name: Audit production Bun dependencies
+        working-directory: worthly
+        run: bun audit --prod --audit-level=high
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
