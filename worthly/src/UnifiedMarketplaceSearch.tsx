@@ -358,14 +358,25 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   }, [offers, retailer, condition, currency, sort])
 
   useEffect(() => {
-    if (
-      retailer !== 'all' &&
-      offers.length > 0 &&
-      !offers.some((offer) => offer.retailer === retailer)
-    ) {
-      window.setTimeout(() => setRetailer('all'), 0)
-    }
-  }, [offers, retailer])
+    if (offers.length === 0) return
+
+    const retailerIsAvailable =
+      retailer === 'all' || offers.some((offer) => offer.retailer === retailer)
+    const conditionIsAvailable =
+      condition === 'all' || offers.some((offer) => offer.condition?.trim() === condition)
+    const currencyIsAvailable =
+      currency === 'all' || offers.some((offer) => offer.currency === currency)
+
+    if (retailerIsAvailable && conditionIsAvailable && currencyIsAvailable) return
+
+    const resetTimer = window.setTimeout(() => {
+      if (!retailerIsAvailable) setRetailer('all')
+      if (!conditionIsAvailable) setCondition('all')
+      if (!currencyIsAvailable) setCurrency('all')
+    }, 0)
+
+    return () => window.clearTimeout(resetTimer)
+  }, [offers, retailer, condition, currency])
 
   if (query.trim().length < 2) return null
 
