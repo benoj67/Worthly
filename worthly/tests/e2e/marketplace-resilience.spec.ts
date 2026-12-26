@@ -422,9 +422,6 @@ test('filters marketplace offers by condition and currency and clears filters', 
   await expect(cards).toHaveCount(0)
   await expect(page.getByText('No offers match the selected filters.')).toBeVisible()
 
-  await page
-    .locator('#marketplace-results')
-    .getByRole('button', { name: 'Clear filters' })
-    .click()
+  await page.locator('#marketplace-results').getByRole('button', { name: 'Clear filters' }).click()
   await expect(cards).toHaveCount(3)
 })
