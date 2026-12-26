@@ -6,14 +6,14 @@ test("shows marketplace loading skeletons while retailer searches are pending", 
   );
 
   for (const endpoint of ["ebay/search", "amazon/search", "marketplace/catalogue-search"]) {
-    await page.route(`**/api/${endpoint}?**`, (route) =>
-      route.fulfill({
+    await page.route(`**/api/${endpoint}?**`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({ items: [] }),
-        delay: 900,
-      }),
-    );
+      });
+    });
   }
 
   await page.goto("/");
