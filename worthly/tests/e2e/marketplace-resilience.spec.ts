@@ -144,7 +144,7 @@ test("keeps previously available retailer offers when retrying sources that stil
   await page.getByRole("textbox", { name: "Search Worthly products" }).fill("headphones");
   await page.getByRole("button", { name: /^search$/i }).click();
 
-  await expect(page.getByText(/Amazon.ca: Amazon is temporarily unavailable\./)).toBeVisible();
+  await expect(page.getByText("Some retailers did not return results.")).toBeVisible();
   await expect(page.getByText("Previously available eBay headphones")).toBeVisible();
   await expect(page.getByText("Previously available catalogue headphones")).toBeVisible();
 
