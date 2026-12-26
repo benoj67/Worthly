@@ -227,7 +227,10 @@ test("compares up to three offers without hiding unknown shipping or converting 
   await expect(knownShippingLabels).toHaveCount(3);
   await expect(knownShippingLabels.first()).toBeVisible();
   await expect(page.getByText("Cannot calculate").first()).toBeVisible();
-  const unknownDeliveredCostWarnings = page.getByText("Final delivered cost is unknown. Taxes and checkout fees may also apply.", { exact: true });
+  const unknownDeliveredCostWarnings = page.getByText(
+    "Final delivered cost is unknown. Taxes and checkout fees may also apply.",
+    { exact: true },
+  );
   await expect(unknownDeliveredCostWarnings).toHaveCount(2);
   await expect(unknownDeliveredCostWarnings.first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Add to comparison: Wireless mouse fourth" })).toBeDisabled();
