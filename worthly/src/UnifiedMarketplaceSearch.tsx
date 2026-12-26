@@ -306,7 +306,11 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   const availableConditions = useMemo(
     () =>
       Array.from(
-        new Set(offers.map((offer) => offer.condition?.trim()).filter((value): value is string => Boolean(value))),
+        new Set(
+          offers
+            .map((offer) => offer.condition?.trim())
+            .filter((value): value is string => Boolean(value)),
+        ),
       ).sort((a, b) => a.localeCompare(b)),
     [offers],
   )
@@ -422,7 +426,10 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <label htmlFor="marketplace-condition" className="text-muted-foreground text-xs font-medium">
+            <label
+              htmlFor="marketplace-condition"
+              className="text-muted-foreground text-xs font-medium"
+            >
               Condition
             </label>
             <Select
@@ -443,7 +450,10 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <label htmlFor="marketplace-currency" className="text-muted-foreground text-xs font-medium">
+            <label
+              htmlFor="marketplace-currency"
+              className="text-muted-foreground text-xs font-medium"
+            >
               Currency
             </label>
             <Select
