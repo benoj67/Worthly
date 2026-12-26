@@ -13,6 +13,7 @@ import {
 } from './components/ui/select'
 import { getProducts, getProductById, getProductCategories } from './api/products'
 import type { ApiProduct } from './api/products'
+import { persistWatchlist } from './lib/storage'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -306,8 +307,11 @@ function App() {
 
   useEffect(() => {
     if (!watchlistReady) return
-    localStorage.setItem('worthly-watchlist', JSON.stringify(watchlist))
-    localStorage.setItem('worthly-watchlist-legacy', JSON.stringify(legacyWatchlist))
+    try {
+      persistWatchlist(window.localStorage, watchlist, legacyWatchlist)
+    } catch {
+      // Access to localStorage itself can be blocked by browser privacy settings.
+    }
   }, [watchlist, legacyWatchlist, watchlistReady])
 
   useEffect(() => {
