@@ -19,6 +19,12 @@ export function verificationFreshness(
   return { label: 'Verification may be out of date', tone: 'stale' }
 }
 
+export function parseMarketplaceAmount(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const amount = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(amount) && amount >= 0 ? amount : null
+}
+
 export function formatMarketplaceMoney(value: number | null, currency: string): string {
   if (value === null || !Number.isFinite(value)) return 'Price unavailable'
   try {
