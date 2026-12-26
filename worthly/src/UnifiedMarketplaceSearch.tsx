@@ -579,7 +579,10 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                             <dt className="text-muted-foreground">Item + known shipping</dt>
                             <dd className="mt-1 text-right font-semibold">
                               {itemPriceKnown && shippingKnown
-                                ? formatMarketplaceMoney(offer.price! + offer.shipping!, offer.currency)
+                                ? formatMarketplaceMoney(
+                                  offer.price! + offer.shipping!,
+                                  offer.currency,
+                                )
                                 : 'Cannot calculate'}
                             </dd>
                           </div>
@@ -641,7 +644,8 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                     </p>
                     {offer.shipping !== null ? (
                       <p className="text-muted-foreground mt-1 text-xs">
-                        Shipping estimate: {formatMarketplaceMoney(offer.shipping, offer.currency)}
+                        Shipping estimate:{' '}
+                        {formatMarketplaceMoney(offer.shipping, offer.currency)}
                       </p>
                     ) : (
                       <p className="text-muted-foreground mt-1 text-xs">
@@ -677,7 +681,8 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                         )}
                         {offer.recordedAt && (
                           <p>
-                            Price recorded {formatMarketplaceDate(offer.recordedAt) || 'Date unavailable'}
+                            Price recorded {formatMarketplaceDate(offer.recordedAt) ||
+                              'Date unavailable'}
                           </p>
                         )}
                       </div>
