@@ -27,6 +27,28 @@ type MarketplaceOffer = {
 
 type ProviderState = 'loading' | 'ready' | 'error'
 
+function OfferImage({ src, title }: { src: string | null; title: string }) {
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => setFailed(false), [src])
+
+  if (!src || failed) {
+    return <div className="flex h-44 items-center justify-center bg-muted/30 px-4 text-center text-xs text-muted-foreground" role="img" aria-label={`Image unavailable for ${title}`}>Image unavailable</div>
+  }
+
+  return <img src={src} alt={`${title} product`} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-44 w-full bg-muted/30 object-contain p-5" />
+}
+
+function safeRetailerUrl(value: string | null) {
+  if (!value) return null
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
 function verificationFreshness(value: string | null | undefined) {
   if (!value) return { label: 'Verification date unavailable', tone: 'muted' as const }
   const timestamp = Date.parse(value)
@@ -57,6 +79,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   const [loading, setLoading] = useState(false)
   const [sort, setSort] = useState('bestMatch')
   const [retailer, setRetailer] = useState('all')
+  const [retryCount, setRetryCount] = useState(0)
 
   useEffect(() => {
     const normalized = query.trim()
@@ -193,7 +216,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [query, sort])
+  }, [query, sort, retryCount])
 
   const visibleOffers = useMemo(() => {
     const filtered = retailer === 'all' ? offers : offers.filter(offer => offer.retailer === retailer)
@@ -267,7 +290,10 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
           <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
             <p className="font-medium">Some retailers did not return results.</p>
             {providerErrors.map(error => <p key={error} className="mt-1 text-muted-foreground">{error}</p>)}
-            <p className="mt-2 text-xs text-muted-foreground">Available retailer results remain visible while unavailable sources are retried on your next search.</p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted-foreground">Successful retailer results stay available. Retry to check unavailable sources again.</p>
+              <Button size="sm" variant="outline" onClick={() => setRetryCount(count => count + 1)} disabled={loading}>Retry unavailable sources</Button>
+            </div>
           </div>
         )}
 
@@ -291,7 +317,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {visibleOffers.map(offer => (
                 <article key={offer.id} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-background transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
-                  {offer.imageUrl ? <img src={offer.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-44 w-full bg-muted/30 object-contain p-5" /> : <div className="flex h-44 items-center justify-center bg-muted/30 text-xs text-muted-foreground">Image unavailable</div>}
+                  <OfferImage src={offer.imageUrl} title={offer.title} />
                   <div className="flex flex-1 flex-col p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <Badge variant="secondary">{offer.retailer}</Badge>
@@ -318,7 +344,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                       {offer.recordedAt && <p>Price recorded {new Date(offer.recordedAt).toLocaleDateString('en-CA')}</p>}
                     </div>}
                     {(offer.seller || offer.availability) && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{[offer.seller ? `Seller: ${offer.seller}` : null, offer.availability].filter(Boolean).join(' · ')}</p>}
-                    {offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackAffiliateClick({ product_id: offer.productId, retailer: offer.retailer, placement: offer.placement })} className="mt-4 inline-flex min-h-10 items-center justify-center self-start rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">View at {offer.retailer} ↗</a> : <span className="mt-4 text-xs text-muted-foreground">Retailer link unavailable</span>}
+                    {safeRetailerUrl(offer.url) ? <a href={safeRetailerUrl(offer.url)!} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackAffiliateClick({ product_id: offer.productId, retailer: offer.retailer, placement: offer.placement })} className="mt-4 inline-flex min-h-10 items-center justify-center self-start rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">View at {offer.retailer} ↗</a> : <span className="mt-4 text-xs text-muted-foreground">Retailer link unavailable</span>}
                   </div>
                 </article>
               ))}
