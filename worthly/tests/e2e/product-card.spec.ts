@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-test('shows a useful fallback when a catalogue product image fails to load', async ({ page }) => {
+test(
+  'shows a useful fallback when a catalogue product image fails to load',
+  async ({ page }) => {
   await page.route('https://worthly-api.onrender.com/api/products?**', (route) =>
     route.fulfill({
       status: 200,
@@ -27,6 +29,7 @@ test('shows a useful fallback when a catalogue product image fails to load', asy
 
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { name: 'Sample broken-image product' })).toBeVisible()
-  await expect(page.getByText('Product image unavailable')).toBeVisible()
-})
+    await expect(page.getByRole('heading', { name: 'Sample broken-image product' })).toBeVisible()
+    await expect(page.getByText('Product image unavailable')).toBeVisible()
+  },
+)
