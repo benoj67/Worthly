@@ -33,10 +33,10 @@ function OfferImage({ src, title }: { src: string | null; title: string }) {
   const [failed, setFailed] = useState(false)
 
   if (!src || failed) {
-    return <div className="flex h-44 items-center justify-center bg-muted/30 px-4 text-center text-xs text-muted-foreground" role="img" aria-label={`Image unavailable for ${title}`}>Image unavailable</div>
+    return <div className="flex h-32 items-center justify-center sm:h-44 bg-muted/30 px-4 text-center text-xs text-muted-foreground" role="img" aria-label={`Image unavailable for ${title}`}>Image unavailable</div>
   }
 
-  return <img src={src} alt={`${title} product`} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-44 w-full bg-muted/30 object-contain p-5" />
+  return <img src={src} alt={`${title} product`} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-32 w-full bg-muted/30 object-contain p-3 sm:h-44 sm:p-5" />
 }
 
 function safeRetailerUrl(value: string | null) {
@@ -325,11 +325,11 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
               <p className="text-xs text-muted-foreground">Showing {visibleOffers.length} of {offers.length} offers · currencies stay separate; CAD appears first and is not converted.</p>
               <Button size="sm" variant="ghost" onClick={() => { setRetailer('all'); setSort('bestMatch') }} disabled={retailer === 'all' && sort === 'bestMatch'}>Reset filters</Button>
             </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
               {visibleOffers.map(offer => (
-                <article key={offer.id} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-background transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
+                <article key={offer.id} className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/80 bg-background transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
                   <OfferImage key={offer.imageUrl || offer.id} src={offer.imageUrl} title={offer.title} />
-                  <div className="flex flex-1 flex-col p-4">
+                  <div className="flex flex-1 flex-col p-3 sm:p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <Badge variant="secondary">{offer.retailer}</Badge>
                       {offer.condition && <span className="truncate text-[11px] text-muted-foreground">{offer.condition}</span>}
@@ -355,7 +355,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                       {offer.recordedAt && <p>Price recorded {new Date(offer.recordedAt).toLocaleDateString('en-CA')}</p>}
                     </div>}
                     {(offer.seller || offer.availability) && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{[offer.seller ? `Seller: ${offer.seller}` : null, offer.availability].filter(Boolean).join(' · ')}</p>}
-                    {safeRetailerUrl(offer.url) ? <a href={safeRetailerUrl(offer.url)!} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackAffiliateClick({ product_id: offer.productId, retailer: offer.retailer, placement: offer.placement })} className="mt-4 inline-flex min-h-10 items-center justify-center self-start rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">View at {offer.retailer} ↗</a> : <span className="mt-4 text-xs text-muted-foreground">Retailer link unavailable</span>}
+                    {safeRetailerUrl(offer.url) ? <a href={safeRetailerUrl(offer.url)!} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackAffiliateClick({ product_id: offer.productId, retailer: offer.retailer, placement: offer.placement })} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg sm:w-auto sm:self-start bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">View at {offer.retailer} ↗</a> : <span className="mt-4 text-xs text-muted-foreground">Retailer link unavailable</span>}
                   </div>
                 </article>
               ))}
