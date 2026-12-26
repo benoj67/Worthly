@@ -91,6 +91,9 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   if (previousQuery !== query) {
     setPreviousQuery(query)
     setSelectedOfferIds([])
+    setRetailer('all')
+    setCondition('all')
+    setCurrency('all')
   }
 
   useEffect(() => {
