@@ -350,3 +350,76 @@ test('sorts verified catalogue offers by freshness and clears comparisons for a 
   await page.getByRole('button', { name: /^search$/i }).click()
   await expect(page.getByRole('heading', { name: 'Compare selected offers' })).toHaveCount(0)
 })
+
+test('filters marketplace offers by condition and currency and clears filters', async ({ page }) => {
+  await page.route('https://worthly-api.onrender.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  )
+  await page.route('**/api/ebay/search?**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        items: [
+          {
+            item_id: 'filter-new-cad',
+            title: 'New CAD headphones',
+            price: 100,
+            currency: 'CAD',
+            condition: 'New',
+            item_url: 'https://www.ebay.ca/itm/filter-new-cad',
+          },
+          {
+            item_id: 'filter-used-cad',
+            title: 'Used CAD headphones',
+            price: 60,
+            currency: 'CAD',
+            condition: 'Used',
+            item_url: 'https://www.ebay.ca/itm/filter-used-cad',
+          },
+          {
+            item_id: 'filter-new-usd',
+            title: 'New USD headphones',
+            price: 75,
+            currency: 'USD',
+            condition: 'New',
+            item_url: 'https://www.ebay.ca/itm/filter-new-usd',
+          },
+        ],
+      }),
+    }),
+  )
+  await page.route('**/api/amazon/search?**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    }),
+  )
+  await page.route('**/api/marketplace/catalogue-search?**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    }),
+  )
+
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('headphones')
+  await page.getByRole('button', { name: /^search$/i }).click()
+
+  const cards = page.locator('#marketplace-results article.group')
+  await expect(cards).toHaveCount(3)
+  await page.getByLabel('Condition').click()
+  await page.getByRole('option', { name: 'Used', exact: true }).click()
+  await expect(cards).toHaveCount(1)
+  await expect(cards.first()).toContainText('Used CAD headphones')
+
+  await page.getByLabel('Currency').click()
+  await page.getByRole('option', { name: 'USD', exact: true }).click()
+  await expect(cards).toHaveCount(0)
+  await expect(page.getByText('No offers match the selected filters.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(cards).toHaveCount(3)
+})
