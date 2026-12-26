@@ -24,8 +24,6 @@ test("shows marketplace loading skeletons while retailer searches are pending", 
   await expect(page.getByText("No offers matched this search.")).toBeVisible();
 });
 
-import { expect, test } from "@playwright/test";
-
 test("retries unavailable sources and replaces broken product images", async ({ page }) => {
   let ebayAttempts = 0;
 
