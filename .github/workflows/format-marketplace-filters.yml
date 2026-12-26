@@ -1,0 +1,45 @@
+name: Format marketplace filter changes
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "worthly/src/UnifiedMarketplaceSearch.tsx"
+      - "worthly/tests/e2e/marketplace-resilience.spec.ts"
+      - ".github/workflows/format-marketplace-filters.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.event.pull_request.head.ref == 'feature/marketplace-condition-currency-filters'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request branch
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - name: Install dependencies
+        working-directory: worthly
+        run: bun install --frozen-lockfile
+      - name: Apply Prettier formatting
+        working-directory: worthly
+        run: bunx prettier --write src/UnifiedMarketplaceSearch.tsx tests/e2e/marketplace-resilience.spec.ts
+      - name: Commit formatting if needed
+        run: |
+          if git diff --quiet; then
+            echo "Formatting is already clean."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add worthly/src/UnifiedMarketplaceSearch.tsx worthly/tests/e2e/marketplace-resilience.spec.ts
+          git commit -m "Format marketplace filter implementation and tests"
+          git push origin HEAD:${{ github.event.pull_request.head.ref }}
