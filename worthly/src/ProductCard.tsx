@@ -50,7 +50,11 @@ function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps
         className="bg-muted/40 relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden text-left"
         aria-label={`View ${product.name} details`}
       >
-        <ProductImage key={product.image_url || product.id} src={product.image_url} alt={product.name} />
+        <ProductImage
+          key={product.image_url || product.id}
+          src={product.image_url}
+          alt={product.name}
+        />
         <Badge
           variant="secondary"
           className="bg-background/90 absolute top-3 left-3 max-w-[75%] truncate backdrop-blur"
