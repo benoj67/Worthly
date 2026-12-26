@@ -639,11 +639,11 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                       Item price
                     </p>
                     <p className="text-xl font-bold tracking-tight">
-                      {money(offer.price, offer.currency)}
+                      {formatMarketplaceMoney(offer.price, offer.currency)}
                     </p>
                     {offer.shipping !== null ? (
                       <p className="text-muted-foreground mt-1 text-xs">
-                        Shipping estimate: {money(offer.shipping, offer.currency)}
+                        Shipping estimate: {formatMarketplaceMoney(offer.shipping, offer.currency)}
                       </p>
                     ) : (
                       <p className="text-muted-foreground mt-1 text-xs">
