@@ -437,3 +437,79 @@ test('filters marketplace offers by condition and currency and clears filters', 
   await expect(page.getByLabel('Condition')).toContainText('All conditions')
   await expect(page.getByLabel('Currency')).toContainText('All currencies')
 })
+
+
+test('clears condition filters when refreshed offers no longer contain that condition', async ({
+  page,
+}) => {
+  let ebayAttempts = 0
+  let amazonAttempts = 0
+
+  await page.route('https://worthly-api.onrender.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  )
+  await page.route('**/api/ebay/search?**', (route) => {
+    ebayAttempts += 1
+    const item =
+      ebayAttempts === 1
+        ? {
+            item_id: 'used-headphones',
+            title: 'Used headphones',
+            condition: 'Used',
+            price: 50,
+            currency: 'CAD',
+          }
+        : {
+            item_id: 'new-headphones',
+            title: 'New headphones',
+            condition: 'New',
+            price: 80,
+            currency: 'CAD',
+          }
+
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [item] }),
+    })
+  })
+  await page.route('**/api/amazon/search?**', (route) => {
+    amazonAttempts += 1
+    if (amazonAttempts === 1) {
+      return route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ detail: 'Amazon is temporarily unavailable.' }),
+      })
+    }
+
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    })
+  })
+  await page.route('**/api/marketplace/catalogue-search?**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    }),
+  )
+
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('headphones')
+  await page.getByRole('button', { name: /^search$/i }).click()
+
+  const cards = page.locator('#marketplace-results article.group')
+  await expect(cards).toHaveCount(1)
+  await page.getByLabel('Condition').click()
+  await page.getByRole('option', { name: 'Used', exact: true }).click()
+  await expect(cards).toContainText('Used headphones')
+
+  await page.getByRole('button', { name: 'Retry unavailable sources' }).click()
+  await expect(cards).toContainText('New headphones')
+  await expect(page.getByLabel('Condition')).toContainText('All conditions')
+  await expect(cards).toHaveCount(1)
+  expect(ebayAttempts).toBe(2)
+})
