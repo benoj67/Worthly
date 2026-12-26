@@ -45,7 +45,7 @@ jobs:
         env:
           VITE_BASE_PATH: /
       - name: Install Playwright Chromium
-        run: bunx playwright install --with-deps chromium
+        run: bunx --bun playwright install --with-deps chromium
       - name: Run end-to-end tests
         run: bun run test:e2e
         env:
