@@ -67,6 +67,10 @@ test("keeps previously available retailer offers when retrying sources that stil
   let amazonAttempts = 0;
   let catalogueAttempts = 0;
 
+  await page.route("https://worthly-api.onrender.com/**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
+
   await page.route("**/api/ebay/search?**", (route) => {
     ebayAttempts += 1;
     if (ebayAttempts > 1) {
