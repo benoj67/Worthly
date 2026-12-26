@@ -27,24 +27,27 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: worthly/package-lock.json
+          bun-version: 1.5.0
       - name: Install frontend dependencies
-        run: npm ci
+        run: |
+          if [ -f bun.lock ]; then
+            bun install --frozen-lockfile
+          else
+            bun install
+          fi
       - name: Install Playwright test runner
-        run: npm install --no-save --package-lock=false @playwright/test @axe-core/playwright
+        run: bun add --no-save @playwright/test @axe-core/playwright
       - name: Build Worthly for browser testing
-        run: npm run build
+        run: bun run build
         env:
           VITE_BASE_PATH: /
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: bunx --bun playwright install --with-deps chromium
       - name: Run end-to-end tests
-        run: npm run test:e2e
+        run: bun run test:e2e
         env:
           CI: true
       - name: Upload browser reports and visual screenshots

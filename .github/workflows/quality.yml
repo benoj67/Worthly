@@ -27,23 +27,31 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: worthly/package-lock.json
+          bun-version: 1.5.0
       - name: Install frontend dependencies
-        run: npm ci
+        run: |
+          if [ -f bun.lock ]; then
+            bun install --frozen-lockfile
+          else
+            bun install
+          fi
+      - name: Verify pinned Bun toolchain and lockfile
+        run: |
+          test "$(bun --version)" = "1.5.0"
+          test -s bun.lock
+          test ! -e package-lock.json
       - name: Install QA tools
-        run: npm install --no-save --package-lock=false vitest prettier
+        run: bun add --no-save prettier
       - name: Run ESLint
-        run: npm run lint
-      - name: Run Vitest unit tests
-        run: npm run test:unit
+        run: bun run lint
+      - name: Run Bun unit tests
+        run: bun run test:unit
       - name: Check formatting of QA configuration and tests
-        run: npx prettier --check package.json playwright.config.ts vitest.config.ts tests/unit/products.test.ts tests/e2e/home.spec.ts lighthouserc.cjs ../.github/workflows/playwright.yml ../.github/workflows/quality.yml ../.github/workflows/lighthouse.yml ../.github/workflows/security.yml
+        run: bunx --bun prettier --check package.json playwright.config.ts tests/unit/bun-runtime.test.ts tests/unit/products.test.ts tests/e2e/home.spec.ts lighthouserc.cjs ../.github/workflows/bun-lockfile.yml ../.github/workflows/playwright.yml ../.github/workflows/quality.yml ../.github/workflows/lighthouse.yml ../.github/workflows/security.yml
       - name: Build and type-check frontend
-        run: npm run build
+        run: bun run build
         env:
           VITE_BASE_PATH: /

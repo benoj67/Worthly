@@ -3,7 +3,7 @@ module.exports = {
     collect: {
       numberOfRuns: 2,
       startServerCommand:
-        "VITE_BASE_PATH=/ npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
+        "VITE_BASE_PATH=/ bun run preview -- --host 127.0.0.1 --port 4173 --strictPort",
       startServerReadyPattern: "127.0.0.1:4173",
       url: ["http://127.0.0.1:4173/"],
       settings: {

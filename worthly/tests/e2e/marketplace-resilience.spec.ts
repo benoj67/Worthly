@@ -226,11 +226,16 @@ test("compares up to three offers without hiding unknown shipping or converting 
   const knownShippingLabels = page.getByText("Item + known shipping", { exact: true });
   await expect(knownShippingLabels).toHaveCount(3);
   await expect(knownShippingLabels.first()).toBeVisible();
-  await expect(page.getByText("Cannot calculate")).toBeVisible();
-  await expect(page.getByText("Final delivered cost is unknown. Taxes and checkout fees may also apply.")).toBeVisible();
+  await expect(page.getByText("Cannot calculate").first()).toBeVisible();
+  const unknownDeliveredCostWarnings = page.getByText(
+    "Final delivered cost is unknown. Taxes and checkout fees may also apply.",
+    { exact: true },
+  );
+  await expect(unknownDeliveredCostWarnings).toHaveCount(2);
+  await expect(unknownDeliveredCostWarnings.first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Add to comparison: Wireless mouse fourth" })).toBeDisabled();
-  await expect(page.getByText("CAD", { exact: true })).toBeVisible();
-  await expect(page.getByText("USD", { exact: true })).toBeVisible();
+  await expect(page.getByText("CAD", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("USD", { exact: true }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Remove Wireless mouse USD from comparison" }).click();
   await expect(page.getByRole("button", { name: "Add to comparison: Wireless mouse fourth" })).toBeEnabled();
