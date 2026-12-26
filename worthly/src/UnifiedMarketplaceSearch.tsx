@@ -557,9 +557,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
 
         {!loading && offers.length > 0 && visibleOffers.length === 0 && (
           <div className="border-border mt-5 flex flex-col items-start gap-3 rounded-xl border border-dashed p-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-muted-foreground text-sm">
-              No offers match the selected filters.
-            </p>
+            <p className="text-muted-foreground text-sm">No offers match the selected filters.</p>
             <Button
               size="sm"
               variant="outline"
@@ -590,7 +588,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                   setCurrency('all')
                   setSort('bestMatch')
                 }}
-                disabled={retailer === 'all' && condition === 'all' && currency === 'all' && sort === 'bestMatch'}
+                disabled={
+                  retailer === 'all' &&
+                  condition === 'all' &&
+                  currency === 'all' &&
+                  sort === 'bestMatch'
+                }
               >
                 Reset filters
               </Button>

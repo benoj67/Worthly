@@ -351,7 +351,9 @@ test('sorts verified catalogue offers by freshness and clears comparisons for a 
   await expect(page.getByRole('heading', { name: 'Compare selected offers' })).toHaveCount(0)
 })
 
-test('filters marketplace offers by condition and currency and clears filters', async ({ page }) => {
+test('filters marketplace offers by condition and currency and clears filters', async ({
+  page,
+}) => {
   await page.route('https://worthly-api.onrender.com/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
   )
