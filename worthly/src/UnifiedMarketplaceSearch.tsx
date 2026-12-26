@@ -203,12 +203,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       if (amazon.status === 'fulfilled') {
         nextState['Amazon.ca'] = 'ready'
         for (const [index, item] of (amazon.value.items || []).entries()) {
-          const amount = item.price === null || item.price === undefined ? null : Number(item.price)
+          const amount = parseMarketplaceAmount(item.price)
           merged.push({
             id: `amazon:${item.asin || index}`,
             retailer: 'Amazon.ca',
             title: item.title || 'Untitled listing',
-            price: amount !== null && Number.isFinite(amount) ? amount : null,
+            price: amount,
             currency: item.currency || 'CAD',
             imageUrl: item.image_url || null,
             url: item.item_url || null,
@@ -239,13 +239,13 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       if (catalogue.status === 'fulfilled') {
         nextState['Worthly catalogue'] = 'ready'
         for (const [index, item] of (catalogue.value.items || []).entries()) {
-          const amount = item.price === null || item.price === undefined ? null : Number(item.price)
+          const amount = parseMarketplaceAmount(item.price)
           merged.push({
             id: `catalogue:${item.id || index}`,
             productId: item.product_id,
             retailer: item.retailer || 'Connected retailer',
             title: item.title || 'Untitled catalogue offer',
-            price: amount !== null && Number.isFinite(amount) ? amount : null,
+            price: amount,
             currency: item.currency || 'CAD',
             imageUrl: item.image_url || null,
             url: item.item_url || null,
