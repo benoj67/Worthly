@@ -45,7 +45,7 @@ jobs:
       - name: Install Lighthouse CI
         run: bun add --no-save @lhci/cli
       - name: Run Lighthouse audits
-        run: bunx lhci autorun --config=lighthouserc.cjs
+        run: bunx --bun lhci autorun --config=lighthouserc.cjs
       - name: Upload Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v4
