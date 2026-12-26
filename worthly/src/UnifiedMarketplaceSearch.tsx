@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { trackAffiliateClick } from './api/products'
+import {
+  formatMarketplaceDate,
+  formatMarketplaceMoney,
+  parseMarketplaceAmount,
+  safeRetailerUrl,
+  verificationFreshness,
+} from './lib/marketplace'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
 import {
@@ -63,36 +70,6 @@ function OfferImage({ src, title }: { src: string | null; title: string }) {
   )
 }
 
-function safeRetailerUrl(value: string | null) {
-  if (!value) return null
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
-  } catch {
-    return null
-  }
-}
-
-function verificationFreshness(value: string | null | undefined) {
-  if (!value) return { label: 'Verification date unavailable', tone: 'muted' as const }
-  const timestamp = Date.parse(value)
-  if (!Number.isFinite(timestamp))
-    return { label: 'Verification date unavailable', tone: 'muted' as const }
-  const ageHours = Math.max(0, Date.now() - timestamp) / (60 * 60 * 1000)
-  if (ageHours <= 24) return { label: 'Recently verified', tone: 'fresh' as const }
-  if (ageHours <= 24 * 7) return { label: 'Verified within 7 days', tone: 'recent' as const }
-  return { label: 'Verification may be out of date', tone: 'stale' as const }
-}
-
-function money(value: number | null, currency: string) {
-  if (value === null || !Number.isFinite(value)) return 'Price unavailable'
-  try {
-    return new Intl.NumberFormat('en-CA', { style: 'currency', currency }).format(value)
-  } catch {
-    return `${value.toFixed(2)} ${currency}`
-  }
-}
-
 export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   const [offers, setOffers] = useState<MarketplaceOffer[]>([])
   const lastSuccessfulSearch = useRef<PreviousSearch>({ query: '', offers: [] })
@@ -110,8 +87,9 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
 
   useEffect(() => {
     const normalized = query.trim()
+    const controller = new AbortController()
     if (normalized.length < 2) {
-      window.setTimeout(() => {
+      const resetTimer = window.setTimeout(() => {
         setOffers([])
         setProviderState({
           'eBay Canada': 'loading',
@@ -121,10 +99,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         setProviderErrors([])
         setLoading(false)
       }, 0)
-      return
+      return () => {
+        window.clearTimeout(resetTimer)
+        controller.abort()
+      }
     }
 
-    const controller = new AbortController()
     const timer = window.setTimeout(async () => {
       setLoading(true)
       setProviderErrors([])
@@ -188,21 +168,18 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       if (ebay.status === 'fulfilled') {
         nextState['eBay Canada'] = 'ready'
         for (const [index, item] of (ebay.value.items || []).entries()) {
-          const amount = item.price === null || item.price === undefined ? null : Number(item.price)
+          const amount = parseMarketplaceAmount(item.price)
           merged.push({
             id: `ebay:${item.item_id || index}`,
             retailer: 'eBay Canada',
             title: item.title || 'Untitled listing',
-            price: amount !== null && Number.isFinite(amount) ? amount : null,
+            price: amount,
             currency: item.currency || 'CAD',
             imageUrl: item.image_url || null,
             url: item.item_url || null,
             condition: item.condition || null,
             seller: item.seller || null,
-            shipping:
-              item.shipping_cost === null || item.shipping_cost === undefined
-                ? null
-                : Number(item.shipping_cost),
+            shipping: parseMarketplaceAmount(item.shipping_cost),
             availability: item.item_location ? `Item location: ${item.item_location}` : null,
             placement: 'ebay_search',
           })
@@ -226,12 +203,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       if (amazon.status === 'fulfilled') {
         nextState['Amazon.ca'] = 'ready'
         for (const [index, item] of (amazon.value.items || []).entries()) {
-          const amount = item.price === null || item.price === undefined ? null : Number(item.price)
+          const amount = parseMarketplaceAmount(item.price)
           merged.push({
             id: `amazon:${item.asin || index}`,
             retailer: 'Amazon.ca',
             title: item.title || 'Untitled listing',
-            price: amount !== null && Number.isFinite(amount) ? amount : null,
+            price: amount,
             currency: item.currency || 'CAD',
             imageUrl: item.image_url || null,
             url: item.item_url || null,
@@ -262,13 +239,13 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       if (catalogue.status === 'fulfilled') {
         nextState['Worthly catalogue'] = 'ready'
         for (const [index, item] of (catalogue.value.items || []).entries()) {
-          const amount = item.price === null || item.price === undefined ? null : Number(item.price)
+          const amount = parseMarketplaceAmount(item.price)
           merged.push({
             id: `catalogue:${item.id || index}`,
             productId: item.product_id,
             retailer: item.retailer || 'Connected retailer',
             title: item.title || 'Untitled catalogue offer',
-            price: amount !== null && Number.isFinite(amount) ? amount : null,
+            price: amount,
             currency: item.currency || 'CAD',
             imageUrl: item.image_url || null,
             url: item.item_url || null,
@@ -567,14 +544,14 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                           <div className="flex justify-between gap-3">
                             <dt className="text-muted-foreground">Item price</dt>
                             <dd className="text-right font-semibold">
-                              {money(offer.price, offer.currency)}
+                              {formatMarketplaceMoney(offer.price, offer.currency)}
                             </dd>
                           </div>
                           <div className="flex justify-between gap-3">
                             <dt className="text-muted-foreground">Shipping</dt>
                             <dd className="text-right">
                               {shippingKnown
-                                ? money(offer.shipping, offer.currency)
+                                ? formatMarketplaceMoney(offer.shipping, offer.currency)
                                 : 'Unknown / checkout'}
                             </dd>
                           </div>
@@ -602,7 +579,10 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                             <dt className="text-muted-foreground">Item + known shipping</dt>
                             <dd className="mt-1 text-right font-semibold">
                               {itemPriceKnown && shippingKnown
-                                ? money(offer.price! + offer.shipping!, offer.currency)
+                                ? formatMarketplaceMoney(
+                                    offer.price! + offer.shipping!,
+                                    offer.currency,
+                                  )
                                 : 'Cannot calculate'}
                             </dd>
                           </div>
@@ -660,11 +640,11 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                       Item price
                     </p>
                     <p className="text-xl font-bold tracking-tight">
-                      {money(offer.price, offer.currency)}
+                      {formatMarketplaceMoney(offer.price, offer.currency)}
                     </p>
                     {offer.shipping !== null ? (
                       <p className="text-muted-foreground mt-1 text-xs">
-                        Shipping estimate: {money(offer.shipping, offer.currency)}
+                        Shipping estimate: {formatMarketplaceMoney(offer.shipping, offer.currency)}
                       </p>
                     ) : (
                       <p className="text-muted-foreground mt-1 text-xs">
@@ -695,12 +675,13 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                         {offer.sourceUpdatedAt && (
                           <p>
                             Retailer verified{' '}
-                            {new Date(offer.sourceUpdatedAt).toLocaleDateString('en-CA')}
+                            {formatMarketplaceDate(offer.sourceUpdatedAt) || 'Date unavailable'}
                           </p>
                         )}
                         {offer.recordedAt && (
                           <p>
-                            Price recorded {new Date(offer.recordedAt).toLocaleDateString('en-CA')}
+                            Price recorded{' '}
+                            {formatMarketplaceDate(offer.recordedAt) || 'Date unavailable'}
                           </p>
                         )}
                       </div>
