@@ -1,8 +1,38 @@
+import { useState } from 'react'
 import { Bookmark, Package, ArrowUpRight } from 'lucide-react'
 import type { ApiProduct } from './api/products'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
 import { Card, CardContent, CardFooter } from './components/ui/card'
+
+function ProductImage({ src, alt }: { src: string | null; alt: string }) {
+  const [failed, setFailed] = useState(false)
+
+  if (!src || failed) {
+    return (
+      <div
+        className="text-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2"
+        role="img"
+        aria-label={`Image unavailable for ${alt}`}
+      >
+        <Package size={38} strokeWidth={1.4} />
+        <span className="text-xs">Product image unavailable</span>
+      </div>
+    )
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="h-full w-full object-contain p-7 transition-transform duration-300 group-hover:scale-[1.04] sm:p-8"
+    />
+  )
+}
 
 type ProductCardProps = {
   product: ApiProduct
@@ -20,19 +50,11 @@ function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps
         className="bg-muted/40 relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden text-left"
         aria-label={`View ${product.name} details`}
       >
-        {product.image_url ? (
-          <img
-            src={product.image_url}
-            alt={product.name}
-            loading="lazy"
-            className="h-full w-full object-contain p-7 transition-transform duration-300 group-hover:scale-[1.04] sm:p-8"
-          />
-        ) : (
-          <div className="text-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2">
-            <Package size={38} strokeWidth={1.4} />
-            <span className="text-xs">Product image unavailable</span>
-          </div>
-        )}
+        <ProductImage
+          key={product.image_url || product.id}
+          src={product.image_url}
+          alt={product.name}
+        />
         <Badge
           variant="secondary"
           className="bg-background/90 absolute top-3 left-3 max-w-[75%] truncate backdrop-blur"
