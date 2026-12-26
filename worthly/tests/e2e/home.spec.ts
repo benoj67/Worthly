@@ -418,7 +418,9 @@ test("labels retailer verification freshness separately from price recording", a
     .fill("headphones");
   await page.getByRole("button", { name: /^search$/i }).click();
 
-  await expect(page.getByText("Recently verified", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Recently verified", { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByText("Verification may be out of date", { exact: true }),
   ).toBeVisible();
