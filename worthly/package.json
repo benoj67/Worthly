@@ -9,8 +9,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:e2e": "playwright test",
-    "test:unit": "vitest run"
+    "test:e2e": "bunx --bun playwright test",
+    "test:unit": "bun test tests/unit"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
