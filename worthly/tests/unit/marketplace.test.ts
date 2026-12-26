@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   formatMarketplaceDate,
   formatMarketplaceMoney,
+  parseMarketplaceAmount,
   safeRetailerUrl,
   verificationFreshness,
 } from '../../src/lib/marketplace'
@@ -21,6 +22,16 @@ describe('marketplace display helpers', () => {
     expect(verificationFreshness(null, now).tone).toBe('muted')
     expect(verificationFreshness('not-a-date', now).tone).toBe('muted')
     expect(verificationFreshness('2027-01-01T00:00:00.000Z', now).tone).toBe('muted')
+  })
+
+  it('normalizes non-negative marketplace prices and rejects invalid amounts', () => {
+    expect(parseMarketplaceAmount(12.5)).toBe(12.5)
+    expect(parseMarketplaceAmount('12.5')).toBe(12.5)
+    expect(parseMarketplaceAmount(null)).toBeNull()
+    expect(parseMarketplaceAmount('')).toBeNull()
+    expect(parseMarketplaceAmount('not-a-price')).toBeNull()
+    expect(parseMarketplaceAmount(-1)).toBeNull()
+    expect(parseMarketplaceAmount(Number.POSITIVE_INFINITY)).toBeNull()
   })
 
   it('formats finite prices and safely handles invalid values or currencies', () => {
