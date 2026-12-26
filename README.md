@@ -34,7 +34,7 @@ Worthly brings product information, retailer offers, and pricing data together s
 
 | Layer | Technologies |
 |---|---|
-| Frontend | React, TypeScript, Vite |
+| Frontend | React, TypeScript, Vite, Bun 1.5 |
 | Styling | Tailwind CSS |
 | Backend API | Python, FastAPI |
 | Database | PostgreSQL |
@@ -73,13 +73,13 @@ Worthly brings product information, retailer offers, and pricing data together s
 
 </div>
 
-The frontend communicates with the API for product and retailer data. The backend manages catalogue records, retailer offers, product identifiers, and price observations. Database schema changes are managed through Alembic migrations.
+The frontend uses Bun for JavaScript/TypeScript dependency management, scripts, and development tooling. It communicates with the API for product and retailer data. The Python backend manages catalogue records, retailer offers, product identifiers, and price observations. Database schema changes are managed through Alembic.
 
 ## 🚀 Local development
 
 ### Prerequisites
 
-- Node.js and npm
+- [Bun 1.5.0](https://bun.com/docs/installation)
 - Python 3.11 or newer
 - PostgreSQL, or a compatible Neon database
 
@@ -87,8 +87,17 @@ The frontend communicates with the API for product and retailer data. The backen
 
 ```bash
 cd worthly
-npm install
-npm run dev
+bun install
+bun run dev
+```
+
+Other frontend commands:
+
+```bash
+bun run lint
+bun run test:unit
+bun run test:e2e
+bun run build
 ```
 
 ### Backend
