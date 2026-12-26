@@ -223,7 +223,9 @@ test("compares up to three offers without hiding unknown shipping or converting 
   await page.getByRole("button", { name: "Add to comparison: Wireless mouse used" }).click();
 
   await expect(page.getByRole("heading", { name: "Compare selected offers" })).toBeVisible();
-  await expect(page.getByText("Item + known shipping")).toBeVisible();
+  const knownShippingLabels = page.getByText("Item + known shipping", { exact: true });
+  await expect(knownShippingLabels).toHaveCount(3);
+  await expect(knownShippingLabels.first()).toBeVisible();
   await expect(page.getByText("Cannot calculate")).toBeVisible();
   await expect(page.getByText("Final delivered cost is unknown. Taxes and checkout fees may also apply.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Add to comparison: Wireless mouse fourth" })).toBeDisabled();
