@@ -1,5 +1,31 @@
 import { expect, test } from "@playwright/test";
 
+test("shows marketplace loading skeletons while retailer searches are pending", async ({ page }) => {
+  await page.route("https://worthly-api.onrender.com/**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
+
+  for (const endpoint of ["ebay/search", "amazon/search", "marketplace/catalogue-search"]) {
+    await page.route(`**/api/${endpoint}?**`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ items: [] }),
+        delay: 900,
+      }),
+    );
+  }
+
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "Search Worthly products" }).fill("wireless mouse");
+  await page.getByRole("button", { name: /^search$/i }).click();
+
+  await expect(page.getByRole("status", { name: "Loading marketplace offers" })).toBeVisible();
+  await expect(page.getByText("No offers matched this search.")).toBeVisible();
+});
+
+import { expect, test } from "@playwright/test";
+
 test("retries unavailable sources and replaces broken product images", async ({ page }) => {
   let ebayAttempts = 0;
 

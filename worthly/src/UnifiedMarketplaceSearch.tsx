@@ -296,7 +296,23 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
           </div>
         </div>
 
-        {loading && <p role="status" className="mt-4 text-sm text-muted-foreground">Searching connected retailers in parallel…</p>}
+        {loading && offers.length === 0 && (
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3" role="status" aria-label="Loading marketplace offers">
+            <span className="sr-only">Searching connected retailers for offers…</span>
+            {Array.from({ length: 3 }, (_, index) => (
+              <div key={index} aria-hidden="true" className="animate-pulse overflow-hidden rounded-xl border border-border/80 bg-background">
+                <div className="h-32 bg-muted/70 sm:h-44" />
+                <div className="space-y-3 p-4">
+                  <div className="h-5 w-24 rounded-full bg-muted" />
+                  <div className="h-4 w-full rounded bg-muted" />
+                  <div className="h-4 w-2/3 rounded bg-muted" />
+                  <div className="mt-5 h-10 rounded-lg bg-muted" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {loading && offers.length > 0 && <p role="status" className="mt-4 text-sm text-muted-foreground">Updating offers from connected retailers…</p>}
         {providerErrors.length > 0 && (
           <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
             <p className="font-medium">Some retailers did not return results.</p>
