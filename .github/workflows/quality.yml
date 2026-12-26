@@ -47,6 +47,8 @@ jobs:
         run: bun add --no-save prettier
       - name: Run ESLint
         run: bun run lint
+      - name: Check formatting across the frontend
+        run: bun run format:check
       - name: Run Bun unit tests
         run: bun run test:unit
       - name: Check formatting of QA configuration and tests
