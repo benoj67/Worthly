@@ -186,3 +186,51 @@ test("keeps previously available retailer offers when retrying sources that stil
   expect(amazonAttempts).toBe(2);
   expect(catalogueAttempts).toBe(2);
 });
+
+
+test("compares up to three offers without hiding unknown shipping or converting currencies", async ({ page }) => {
+  await page.route("https://worthly-api.onrender.com/**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
+  await page.route("**/api/ebay/search?**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        items: [
+          { item_id: "compare-one", title: "Wireless mouse CAD", price: 50, currency: "CAD", shipping_cost: 8, condition: "New", seller: "Seller One", item_url: "https://www.ebay.ca/itm/compare-one" },
+          { item_id: "compare-two", title: "Wireless mouse USD", price: 40, currency: "USD", item_url: "https://www.ebay.ca/itm/compare-two" },
+          { item_id: "compare-three", title: "Wireless mouse used", price: 35, currency: "CAD", condition: "Used", item_url: "https://www.ebay.ca/itm/compare-three" },
+          { item_id: "compare-four", title: "Wireless mouse fourth", price: 60, currency: "CAD", item_url: "https://www.ebay.ca/itm/compare-four" },
+        ],
+      }),
+    }),
+  );
+  await page.route("**/api/amazon/search?**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [] }) }),
+  );
+  await page.route("**/api/marketplace/catalogue-search?**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [] }) }),
+  );
+
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "Search Worthly products" }).fill("wireless mouse");
+  await page.getByRole("button", { name: /^search$/i }).click();
+
+  await expect(page.getByText("Wireless mouse CAD")).toBeVisible();
+  const compareButtons = page.getByRole("button", { name: "Compare offer" });
+  await compareButtons.nth(0).click();
+  await compareButtons.nth(1).click();
+  await compareButtons.nth(2).click();
+
+  await expect(page.getByRole("heading", { name: "Compare selected offers" })).toBeVisible();
+  await expect(page.getByText("Item + known shipping")).toBeVisible();
+  await expect(page.getByText("Cannot calculate")).toBeVisible();
+  await expect(page.getByText("Final delivered cost is unknown. Taxes and checkout fees may also apply.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Comparison full" })).toBeDisabled();
+  await expect(page.getByText("CAD", { exact: true })).toBeVisible();
+  await expect(page.getByText("USD", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Remove Wireless mouse USD from comparison" }).click();
+  await expect(page.getByRole("button", { name: "Compare offer" }).last()).toBeEnabled();
+});

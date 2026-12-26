@@ -81,6 +81,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   const [sort, setSort] = useState('bestMatch')
   const [retailer, setRetailer] = useState('all')
   const [retryCount, setRetryCount] = useState(0)
+  const [selectedOfferIds, setSelectedOfferIds] = useState<string[]>([])
 
   useEffect(() => {
     const normalized = query.trim()
@@ -229,6 +230,11 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
     }
   }, [query, sort, retryCount])
 
+  const selectedOffers = useMemo(
+    () => selectedOfferIds.map(id => offers.find(offer => offer.id === id)).filter((offer): offer is MarketplaceOffer => Boolean(offer)),
+    [offers, selectedOfferIds],
+  )
+
   const visibleOffers = useMemo(() => {
     const filtered = retailer === 'all' ? offers : offers.filter(offer => offer.retailer === retailer)
     if (sort === 'price-asc' || sort === 'price-desc') return [...filtered].sort((a, b) => {
@@ -341,6 +347,47 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
               <p className="text-xs text-muted-foreground">Showing {visibleOffers.length} of {offers.length} offers · currencies stay separate; CAD appears first and is not converted.</p>
               <Button size="sm" variant="ghost" onClick={() => { setRetailer('all'); setSort('bestMatch') }} disabled={retailer === 'all' && sort === 'bestMatch'}>Reset filters</Button>
             </div>
+            {selectedOffers.length > 0 && (
+              <section aria-labelledby="offer-comparison-title" className="mt-5 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 id="offer-comparison-title" className="text-base font-semibold">Compare selected offers</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">Compare up to three listings. Prices in different currencies are not converted.</p>
+                  </div>
+                  <Button size="sm" variant="ghost" onClick={() => setSelectedOfferIds([])}>Clear comparison</Button>
+                </div>
+                <div className="mt-4 grid gap-3 md:grid-cols-3">
+                  {selectedOffers.map(offer => {
+                    const shippingKnown = offer.shipping !== null && Number.isFinite(offer.shipping)
+                    const itemPriceKnown = offer.price !== null && Number.isFinite(offer.price)
+                    return (
+                      <article key={offer.id} className="min-w-0 rounded-lg border border-border bg-background p-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <Badge variant="secondary">{offer.retailer}</Badge>
+                          <Button size="sm" variant="ghost" aria-label={`Remove ${offer.title} from comparison`} onClick={() => setSelectedOfferIds(ids => ids.filter(id => id !== offer.id))}>Remove</Button>
+                        </div>
+                        <h4 className="mt-2 line-clamp-2 text-sm font-semibold">{offer.title}</h4>
+                        <dl className="mt-3 space-y-2 text-xs">
+                          <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Item price</dt><dd className="text-right font-semibold">{money(offer.price, offer.currency)}</dd></div>
+                          <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Shipping</dt><dd className="text-right">{shippingKnown ? money(offer.shipping, offer.currency) : 'Unknown / checkout'}</dd></div>
+                          <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Currency</dt><dd>{offer.currency}</dd></div>
+                          <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Condition</dt><dd className="text-right">{offer.condition || 'Not provided'}</dd></div>
+                          <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Seller</dt><dd className="max-w-[60%] text-right">{offer.seller || 'Not provided'}</dd></div>
+                          <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Availability</dt><dd className="max-w-[60%] text-right">{offer.availability || 'Not confirmed'}</dd></div>
+                          <div className="border-t border-border pt-2">
+                            <dt className="text-muted-foreground">Item + known shipping</dt>
+                            <dd className="mt-1 text-right font-semibold">{itemPriceKnown && shippingKnown ? money(offer.price! + offer.shipping!, offer.currency) : 'Cannot calculate'}</dd>
+                          </div>
+                        </dl>
+                        {!shippingKnown && <p className="mt-3 text-[11px] text-amber-700 dark:text-amber-300">Final delivered cost is unknown. Taxes and checkout fees may also apply.</p>}
+                        {safeRetailerUrl(offer.url) && <a href={safeRetailerUrl(offer.url)!} target="_blank" rel="noopener noreferrer sponsored" className="mt-3 inline-flex text-xs font-semibold text-primary underline-offset-4 hover:underline">View listing ↗</a>}
+                      </article>
+                    )
+                  })}
+                </div>
+                <p className="mt-4 text-xs text-muted-foreground">Selected listings may differ in model, condition, seller, or bundle contents. Verify each retailer listing. Item + shipping excludes unknown charges and is not a delivered-price guarantee.</p>
+              </section>
+            )}
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
               {visibleOffers.map(offer => (
                 <article key={offer.id} className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/80 bg-background transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
@@ -371,7 +418,8 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                       {offer.recordedAt && <p>Price recorded {new Date(offer.recordedAt).toLocaleDateString('en-CA')}</p>}
                     </div>}
                     {(offer.seller || offer.availability) && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{[offer.seller ? `Seller: ${offer.seller}` : null, offer.availability].filter(Boolean).join(' · ')}</p>}
-                    {safeRetailerUrl(offer.url) ? <a href={safeRetailerUrl(offer.url)!} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackAffiliateClick({ product_id: offer.productId, retailer: offer.retailer, placement: offer.placement })} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg sm:w-auto sm:self-start bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">View at {offer.retailer} ↗</a> : <span className="mt-4 text-xs text-muted-foreground">Retailer link unavailable</span>}
+                    <Button size="sm" variant={selectedOfferIds.includes(offer.id) ? 'secondary' : 'outline'} aria-pressed={selectedOfferIds.includes(offer.id)} disabled={!selectedOfferIds.includes(offer.id) && selectedOfferIds.length >= 3} onClick={() => setSelectedOfferIds(ids => ids.includes(offer.id) ? ids.filter(id => id !== offer.id) : [...ids, offer.id])} className="mt-3 min-h-10 w-full">{selectedOfferIds.includes(offer.id) ? 'Selected for comparison' : selectedOfferIds.length >= 3 ? 'Comparison full' : 'Compare offer'}</Button>
+                    {safeRetailerUrl(offer.url) ? <a href={safeRetailerUrl(offer.url)!} target="_blank" rel="noopener noreferrer sponsored" onClick={() => trackAffiliateClick({ product_id: offer.productId, retailer: offer.retailer, placement: offer.placement })} className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-lg sm:w-auto sm:self-start bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">View at {offer.retailer} ↗</a> : <span className="mt-4 text-xs text-muted-foreground">Retailer link unavailable</span>}
                   </div>
                 </article>
               ))}
