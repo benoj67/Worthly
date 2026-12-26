@@ -82,6 +82,8 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
   const [loading, setLoading] = useState(false)
   const [sort, setSort] = useState('bestMatch')
   const [retailer, setRetailer] = useState('all')
+  const [condition, setCondition] = useState('all')
+  const [currency, setCurrency] = useState('all')
   const [retryCount, setRetryCount] = useState(0)
   const [selectedOfferIds, setSelectedOfferIds] = useState<string[]>([])
   const [previousQuery, setPreviousQuery] = useState(query)
@@ -301,9 +303,29 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
     [offers, selectedOfferIds],
   )
 
+  const availableConditions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          offers
+            .map((offer) => offer.condition?.trim())
+            .filter((value): value is string => Boolean(value)),
+        ),
+      ).sort((a, b) => a.localeCompare(b)),
+    [offers],
+  )
+  const availableCurrencies = useMemo(
+    () => Array.from(new Set(offers.map((offer) => offer.currency))).sort(),
+    [offers],
+  )
+
   const visibleOffers = useMemo(() => {
-    const filtered =
-      retailer === 'all' ? offers : offers.filter((offer) => offer.retailer === retailer)
+    const filtered = offers.filter(
+      (offer) =>
+        (retailer === 'all' || offer.retailer === retailer) &&
+        (condition === 'all' || offer.condition?.trim() === condition) &&
+        (currency === 'all' || offer.currency === currency),
+    )
     if (sort === 'price-asc' || sort === 'price-desc')
       return [...filtered].sort((a, b) => {
         if (a.currency !== b.currency) {
@@ -330,7 +352,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         (a, b) => a.retailer.localeCompare(b.retailer) || a.title.localeCompare(b.title),
       )
     return filtered
-  }, [offers, retailer, sort])
+  }, [offers, retailer, condition, currency, sort])
 
   useEffect(() => {
     if (
@@ -376,8 +398,8 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
           </div>
         </div>
 
-        <div className="border-border/70 mt-5 flex flex-col gap-3 border-y py-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="grid flex-1 gap-1.5 sm:max-w-xs">
+        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-1.5">
             <label
               htmlFor="marketplace-retailer"
               className="text-muted-foreground text-xs font-medium"
@@ -403,7 +425,55 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
               </SelectContent>
             </Select>
           </div>
-          <div className="grid gap-1.5 sm:w-56">
+          <div className="grid gap-1.5">
+            <label
+              htmlFor="marketplace-condition"
+              className="text-muted-foreground text-xs font-medium"
+            >
+              Condition
+            </label>
+            <Select
+              value={condition}
+              onValueChange={(value: string | null) => setCondition(value || 'all')}
+            >
+              <SelectTrigger id="marketplace-condition">
+                <SelectValue placeholder="All conditions" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All conditions</SelectItem>
+                {availableConditions.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5">
+            <label
+              htmlFor="marketplace-currency"
+              className="text-muted-foreground text-xs font-medium"
+            >
+              Currency
+            </label>
+            <Select
+              value={currency}
+              onValueChange={(value: string | null) => setCurrency(value || 'all')}
+            >
+              <SelectTrigger id="marketplace-currency">
+                <SelectValue placeholder="All currencies" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All currencies</SelectItem>
+                {availableCurrencies.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5">
             <label htmlFor="marketplace-sort" className="text-muted-foreground text-xs font-medium">
               Sort combined results
             </label>
@@ -487,11 +557,17 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
 
         {!loading && offers.length > 0 && visibleOffers.length === 0 && (
           <div className="border-border mt-5 flex flex-col items-start gap-3 rounded-xl border border-dashed p-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-muted-foreground text-sm">
-              No offers from {retailer} matched the current results.
-            </p>
-            <Button size="sm" variant="outline" onClick={() => setRetailer('all')}>
-              Show all retailers
+            <p className="text-muted-foreground text-sm">No offers match the selected filters.</p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setRetailer('all')
+                setCondition('all')
+                setCurrency('all')
+              }}
+            >
+              Clear filters
             </Button>
           </div>
         )}
@@ -508,9 +584,16 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                 variant="ghost"
                 onClick={() => {
                   setRetailer('all')
+                  setCondition('all')
+                  setCurrency('all')
                   setSort('bestMatch')
                 }}
-                disabled={retailer === 'all' && sort === 'bestMatch'}
+                disabled={
+                  retailer === 'all' &&
+                  condition === 'all' &&
+                  currency === 'all' &&
+                  sort === 'bestMatch'
+                }
               >
                 Reset filters
               </Button>
