@@ -1,3 +1,4 @@
+import { Label } from './components/ui/label'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import ProductCard from './ProductCard'
@@ -894,12 +895,12 @@ function App() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:items-end">
                 <div className="grid min-w-0 gap-1.5">
-                  <label
+                  <Label
                     htmlFor="catalogue-category"
                     className="text-muted-foreground text-xs font-medium"
                   >
                     Category
-                  </label>
+                  </Label>
                   <Select value={selectedDatabaseCategory} onValueChange={handleCategoryChange}>
                     <SelectTrigger
                       id="catalogue-category"
@@ -919,12 +920,12 @@ function App() {
                 </div>
 
                 <div className="grid min-w-0 gap-1.5">
-                  <label
+                  <Label
                     htmlFor="catalogue-sort"
                     className="text-muted-foreground text-xs font-medium"
                   >
                     Sort by
-                  </label>
+                  </Label>
                   <Select value={apiSort} onValueChange={handleSortChange}>
                     <SelectTrigger
                       id="catalogue-sort"
