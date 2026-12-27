@@ -1,3 +1,4 @@
+import { Card } from './components/ui/card'
 import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
@@ -64,7 +65,7 @@ export default function RetailerManager({ adminToken }: Props) {
   }
 
   return (
-    <div className="border-border/80 bg-card rounded-xl border p-5 shadow-sm">
+    <Card className="border-border/80 bg-card rounded-xl border p-5 shadow-sm">
       <h3 className="text-base font-semibold tracking-tight">Retailer management</h3>
 
       <p className="mt-1 text-sm text-(--muted)">
@@ -135,6 +136,6 @@ export default function RetailerManager({ adminToken }: Props) {
           </div>
         )}
       </div>
-    </div>
+    </Card>
   )
 }
