@@ -33,18 +33,14 @@ jobs:
           bun-version: 1.5.0
       - name: Install frontend dependencies
         run: |
-          if [ -f bun.lock ]; then
-            bun install --frozen-lockfile
-          else
-            bun install
-          fi
+          test -s bun.lock
+          bun install --frozen-lockfile
       - name: Verify pinned Bun toolchain and lockfile
         run: |
           test "$(bun --version)" = "1.5.0"
           test -s bun.lock
+          test "$(cat .bun-version)" = "$(bun --version)"
           test ! -e package-lock.json
-      - name: Install QA tools
-        run: bun add --no-save prettier
       - name: Run ESLint
         run: bun run lint
       - name: Check formatting across the frontend
