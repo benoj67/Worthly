@@ -91,6 +91,14 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
 
   if (previousQuery !== query) {
     setPreviousQuery(query)
+    setOffers([])
+    setProviderErrors([])
+    setProviderState({
+      'eBay Canada': 'loading',
+      'Amazon.ca': 'loading',
+      'Worthly catalogue': 'loading',
+    })
+    setLoading(true)
     setSelectedOfferIds([])
     setRetailer('all')
     setCondition('all')
