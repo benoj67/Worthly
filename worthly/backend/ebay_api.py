@@ -256,6 +256,7 @@ def _normalise_item(item: dict) -> dict:
         "shipping_cost": shipping_cost,
         "buying_options": item.get("buyingOptions") or [],
         "item_location": (item.get("itemLocation") or {}).get("country"),
+        "item_creation_date": item.get("itemCreationDate"),
     }
 
 
