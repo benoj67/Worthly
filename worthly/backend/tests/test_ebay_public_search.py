@@ -143,3 +143,25 @@ def test_public_search_rejects_unsupported_sort_order():
         )
 
     assert error.value.status_code == 400
+
+
+
+def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(monkeypatch):
+    monkeypatch.setattr(ebay_api, "_PUBLIC_SEARCH_MAX_CLIENTS", 2)
+    monkeypatch.setattr(
+        ebay_api,
+        "search_items",
+        lambda query, limit=20, offset=0, sort="bestMatch", filters=None: {"items": [], "total": 0},
+    )
+    clock = [100.0]
+    monkeypatch.setattr(ebay_api.time, "monotonic", lambda: clock[0])
+
+    ebay_api.search_public_items("first product", client_key="client-1")
+    ebay_api.search_public_items("second product", client_key="client-2")
+    ebay_api.search_public_items("third product", client_key="client-3")
+    assert len(ebay_api._public_search_requests) == 2
+    assert "client-1" not in ebay_api._public_search_requests
+
+    clock[0] += ebay_api._PUBLIC_SEARCH_WINDOW_SECONDS + 1
+    ebay_api.search_public_items("fourth product", client_key="client-4")
+    assert set(ebay_api._public_search_requests) == {"client-4"}
