@@ -179,3 +179,21 @@ def test_amazon_error_codes_are_translated_to_safe_actionable_messages(monkeypat
     assert expected.casefold() in str(error.value).casefold()
     assert error.value.status_code == 503
     assert "client-secret" not in str(error.value)
+
+
+
+def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(monkeypatch):
+    monkeypatch.setattr(amazon_api, "SEARCH_MAX_CLIENTS", 2)
+    monkeypatch.setattr(amazon_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0})
+    clock = [100.0]
+    monkeypatch.setattr(amazon_api.time, "monotonic", lambda: clock[0])
+
+    amazon_api.search_public_items("first product", client_key="client-1")
+    amazon_api.search_public_items("second product", client_key="client-2")
+    amazon_api.search_public_items("third product", client_key="client-3")
+    assert len(amazon_api._search_requests) == 2
+    assert "client-1" not in amazon_api._search_requests
+
+    clock[0] += amazon_api.SEARCH_WINDOW_SECONDS + 1
+    amazon_api.search_public_items("fourth product", client_key="client-4")
+    assert set(amazon_api._search_requests) == {"client-4"}
