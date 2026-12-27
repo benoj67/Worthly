@@ -26,6 +26,68 @@ test('shows marketplace loading skeletons while retailer searches are pending', 
   await expect(page.getByText('No offers matched this search.')).toBeVisible()
 })
 
+
+test('clears previous search offers while the next query is loading', async ({ page }) => {
+  let ebayAttempts = 0
+
+  await page.route('https://worthly-api.onrender.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  )
+  await page.route('**/api/ebay/search?**', async (route) => {
+    ebayAttempts += 1
+    if (ebayAttempts === 1) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          items: [
+            {
+              item_id: 'old-query-item',
+              title: 'Old query headphones',
+              price: 80,
+              currency: 'CAD',
+            },
+          ],
+        }),
+      })
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 900))
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    })
+  })
+  await page.route('**/api/amazon/search?**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    }),
+  )
+  await page.route('**/api/marketplace/catalogue-search?**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    }),
+  )
+
+  await page.goto('/')
+  const search = page.getByRole('textbox', { name: 'Search Worthly products' })
+  await search.fill('headphones')
+  await page.getByRole('button', { name: /^search$/i }).click()
+  await expect(page.getByText('Old query headphones')).toBeVisible()
+
+  await search.fill('keyboard')
+  await page.getByRole('button', { name: /^search$/i }).click()
+
+  await expect(page.getByRole('status', { name: 'Loading marketplace offers' })).toBeVisible()
+  await expect(page.getByText('Old query headphones')).toHaveCount(0)
+  expect(ebayAttempts).toBe(2)
+})
+
 test('retries unavailable sources and replaces broken product images', async ({ page }) => {
   let ebayAttempts = 0
 
