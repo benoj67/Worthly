@@ -9,6 +9,9 @@ import ebay_api
 import amazon_api
 import os
 import secrets
+import threading
+import time
+from collections import deque
 
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -27,6 +30,56 @@ import models
 
 logger = logging.getLogger(__name__)
 admin_bearer = HTTPBearer(auto_error=False)
+
+# The public click endpoint must not become an unbounded database-write target.
+AFFILIATE_CLICK_WINDOW_SECONDS = 60
+AFFILIATE_CLICK_MAX_REQUESTS = 120
+AFFILIATE_CLICK_MAX_CLIENTS = 4096
+_affiliate_click_lock = threading.Lock()
+_affiliate_click_requests: dict[str, deque[float]] = {}
+_last_affiliate_click_cleanup = 0.0
+
+
+def _consume_affiliate_click_quota(client_key: str, now: float | None = None) -> bool:
+    """Return whether this client may record a click, keeping state bounded."""
+    global _last_affiliate_click_cleanup
+
+    current_time = time.monotonic() if now is None else now
+    with _affiliate_click_lock:
+        if current_time - _last_affiliate_click_cleanup >= AFFILIATE_CLICK_WINDOW_SECONDS:
+            expired = [
+                key
+                for key, timestamps in _affiliate_click_requests.items()
+                if not timestamps
+                or current_time - timestamps[-1] >= AFFILIATE_CLICK_WINDOW_SECONDS
+            ]
+            for key in expired:
+                _affiliate_click_requests.pop(key, None)
+            _last_affiliate_click_cleanup = current_time
+
+        requests = _affiliate_click_requests.get(client_key)
+        if requests is None:
+            if len(_affiliate_click_requests) >= AFFILIATE_CLICK_MAX_CLIENTS:
+                oldest_key = min(
+                    _affiliate_click_requests,
+                    key=lambda key: (
+                        _affiliate_click_requests[key][-1]
+                        if _affiliate_click_requests[key]
+                        else 0.0
+                    ),
+                )
+                _affiliate_click_requests.pop(oldest_key, None)
+            requests = deque()
+            _affiliate_click_requests[client_key] = requests
+
+        while requests and current_time - requests[0] >= AFFILIATE_CLICK_WINDOW_SECONDS:
+            requests.popleft()
+
+        if len(requests) >= AFFILIATE_CLICK_MAX_REQUESTS:
+            return False
+
+        requests.append(current_time)
+        return True
 
 
 def require_admin(
@@ -94,9 +147,18 @@ def read_affiliate_click_summary(
 @app.post("/api/affiliate-clicks", status_code=202)
 def create_affiliate_click(
     click: schemas.AffiliateClickCreate,
+    request: Request,
     db: Session = Depends(get_db),
 ):
     """Record an outbound retailer click without storing visitor identifiers."""
+    client_key = request.client.host if request.client else "unknown"
+    if not _consume_affiliate_click_quota(client_key):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many click events. Please try again shortly.",
+            headers={"Retry-After": str(AFFILIATE_CLICK_WINDOW_SECONDS)},
+        )
+
     event = crud.record_affiliate_click(db, click)
     if event is None:
         raise HTTPException(status_code=404, detail="Product not found")
