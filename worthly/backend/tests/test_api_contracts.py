@@ -1,6 +1,7 @@
 import os
 import sys
 from decimal import Decimal
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
@@ -186,3 +187,40 @@ def test_affiliate_click_rate_limit_state_is_bounded_and_expires(monkeypatch):
 
     assert main._consume_affiliate_click_quota("client-4", now=161.0)
     assert set(main._affiliate_click_requests) == {"client-4"}
+
+
+
+def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
+    client, comparison_records
+):
+    from main import get_db
+
+    session = next(main.app.dependency_overrides[get_db]())
+    product_id = comparison_records
+    cad_retailer = session.query(models.Retailer).filter_by(name="Canadian Store").one()
+    session.add(
+        models.ProductPrice(
+            product_id=product_id,
+            retailer_id=cad_retailer.id,
+            price=Decimal("799.99"),
+            currency="CAD",
+            product_url="https://canada.example/laptop",
+            in_stock=False,
+            recorded_at=datetime.now(timezone.utc) + timedelta(days=1),
+        )
+    )
+    session.commit()
+    session.close()
+
+    analytics = client.get(f"/api/products/{product_id}/analytics")
+    deal_score = client.get(f"/api/products/{product_id}/deal-score")
+
+    assert analytics.status_code == 200
+    assert analytics.json()["current_price"] is None
+    # Historical statistics remain available, including the out-of-stock
+    # observation, while the actionable current price is unavailable.
+    assert analytics.json()["price_count"] == 2
+    assert analytics.json()["average_price"] == 849.99
+    assert analytics.json()["lowest_price"] == 799.99
+    assert deal_score.status_code == 200
+    assert deal_score.json() is None
