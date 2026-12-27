@@ -515,7 +515,8 @@ function App() {
 
           <div className="hidden items-center gap-3 md:flex">
             <Button
-              onClick={toggleTheme}
+              variant="ghost"
+            onClick={toggleTheme}
               className="rounded-xl border border-(--border) p-2.5 transition hover:bg-(--background)"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-pressed={darkMode}
@@ -534,7 +535,8 @@ function App() {
 
           <div className="flex items-center gap-2 md:hidden">
             <Button
-              onClick={toggleTheme}
+              variant="ghost"
+            onClick={toggleTheme}
               className="hover:bg-muted rounded-lg border border-(--border) p-2 transition"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-pressed={darkMode}
@@ -543,7 +545,8 @@ function App() {
               {darkMode ? <Sun size={18} /> : <Moon size={18} />}
             </Button>
             <Button
-              type="button"
+              variant="ghost"
+            type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
               className="rounded-lg border border-(--border) p-2"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -613,7 +616,8 @@ function App() {
                   />
                   {search && (
                     <Button
-                      type="button"
+                      variant="ghost"
+                    type="button"
                       onClick={() => {
                         setSearch('')
                         void runSearch('')
@@ -644,6 +648,7 @@ function App() {
                 </span>
                 {['RTX 5070', 'iPhone 16', 'PS5', 'Wireless headphones'].map((term) => (
                   <Button
+                    variant="ghost"
                     key={term}
                     onClick={() => {
                       setSearch(term)
@@ -670,7 +675,8 @@ function App() {
                 </div>
                 {apiProducts.slice(0, 3).map((product, index) => (
                   <Button
-                    key={product.id}
+                    variant="ghost"
+                  key={product.id}
                     type="button"
                     onClick={() => openProduct(product)}
                     className={`group focus-visible:outline-primary relative flex min-h-40 flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/70 bg-white/90 p-4 text-center text-slate-900 shadow-xl shadow-slate-900/[0.07] transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-100 ${index === 0 ? 'row-span-2 min-h-72' : ''}`}
@@ -772,6 +778,7 @@ function App() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
               {availableCategories.slice(0, 8).map((category) => (
                 <Button
+                  variant="ghost"
                   key={category}
                   type="button"
                   aria-pressed={selectedDatabaseCategory === category}
@@ -1275,7 +1282,8 @@ function App() {
                 Admin tools unlocked for this session
               </p>
               <Button
-                onClick={() => setAdminToken('')}
+                variant="ghost"
+              onClick={() => setAdminToken('')}
                 className="text-sm font-semibold text-(--muted) hover:text-red-500"
               >
                 Lock admin tools
