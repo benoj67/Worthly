@@ -52,7 +52,6 @@ export function formatMarketplaceDate(value: string | null | undefined): string 
   return new Intl.DateTimeFormat('en-CA').format(new Date(timestamp))
 }
 
-
 /** Returns item price plus known shipping, or null when either amount is unknown. */
 export function marketplaceKnownTotal(
   price: number | null,
