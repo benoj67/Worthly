@@ -45,9 +45,43 @@ _token_expires_at = 0.0
 _PUBLIC_SEARCH_CACHE_TTL_SECONDS = 60
 _PUBLIC_SEARCH_WINDOW_SECONDS = 60
 _PUBLIC_SEARCH_MAX_REQUESTS = 20
+_PUBLIC_SEARCH_MAX_CLIENTS = 4096
 _public_search_lock = threading.Lock()
 _public_search_cache: dict[str, tuple[float, dict]] = {}
 _public_search_requests: dict[str, deque[float]] = {}
+_last_public_search_request_cleanup = 0.0
+
+
+def _consume_public_search_quota(client_key: str, now: float) -> None:
+    """Apply a bounded per-client quota without retaining inactive client keys."""
+    global _last_public_search_request_cleanup
+
+    if now - _last_public_search_request_cleanup >= _PUBLIC_SEARCH_WINDOW_SECONDS:
+        expired = [
+            key
+            for key, timestamps in _public_search_requests.items()
+            if not timestamps or now - timestamps[-1] >= _PUBLIC_SEARCH_WINDOW_SECONDS
+        ]
+        for key in expired:
+            _public_search_requests.pop(key, None)
+        _last_public_search_request_cleanup = now
+
+    requests = _public_search_requests.get(client_key)
+    if requests is None:
+        if len(_public_search_requests) >= _PUBLIC_SEARCH_MAX_CLIENTS:
+            oldest_key = min(
+                _public_search_requests,
+                key=lambda key: _public_search_requests[key][-1] if _public_search_requests[key] else 0.0,
+            )
+            _public_search_requests.pop(oldest_key, None)
+        requests = deque()
+        _public_search_requests[client_key] = requests
+
+    while requests and now - requests[0] >= _PUBLIC_SEARCH_WINDOW_SECONDS:
+        requests.popleft()
+    if len(requests) >= _PUBLIC_SEARCH_MAX_REQUESTS:
+        raise EbayApiError("Too many searches. Please wait a minute and try again.", status_code=429)
+    requests.append(now)
 
 
 def search_public_items(
@@ -110,12 +144,7 @@ def search_public_items(
 
     now = time.monotonic()
     with _public_search_lock:
-        requests = _public_search_requests.setdefault(client_key, deque())
-        while requests and now - requests[0] >= _PUBLIC_SEARCH_WINDOW_SECONDS:
-            requests.popleft()
-        if len(requests) >= _PUBLIC_SEARCH_MAX_REQUESTS:
-            raise EbayApiError("Too many searches. Please wait a minute and try again.", status_code=429)
-        requests.append(now)
+        _consume_public_search_quota(client_key, now)
 
         cached = _public_search_cache.get(cache_key)
         if cached and now - cached[0] < _PUBLIC_SEARCH_CACHE_TTL_SECONDS:
@@ -152,6 +181,8 @@ def clear_public_search_cache() -> None:
     with _public_search_lock:
         _public_search_cache.clear()
         _public_search_requests.clear()
+        global _last_public_search_request_cleanup
+        _last_public_search_request_cleanup = 0.0
 
 
 def configuration_status() -> dict:
