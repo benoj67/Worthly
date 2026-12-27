@@ -84,7 +84,7 @@ test('clears previous search offers while the next query is loading', async ({ p
 
   await expect(page.getByRole('status', { name: 'Loading marketplace offers' })).toBeVisible()
   await expect(page.getByText('Old query headphones')).toHaveCount(0)
-  expect(ebayAttempts).toBe(2)
+  await expect.poll(() => ebayAttempts).toBe(2)
 })
 
 test('retries unavailable sources and replaces broken product images', async ({ page }) => {
