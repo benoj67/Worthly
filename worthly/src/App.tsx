@@ -752,20 +752,19 @@ function App() {
               </div>
             </div>
           </div>
+          <Suspense
+            fallback={
+              <div
+                className="text-muted-foreground mx-auto max-w-7xl px-5 pb-6 text-sm"
+                role="status"
+              >
+                Loading unified marketplace search…
+              </div>
+            }
+          >
+            <UnifiedMarketplaceSearch key={searchRequestId} query={activeSearch} />
+          </Suspense>
         </section>
-
-        <Suspense
-          fallback={
-            <div
-              className="text-muted-foreground mx-auto max-w-7xl px-5 pb-6 text-sm"
-              role="status"
-            >
-              Loading unified marketplace search…
-            </div>
-          }
-        >
-          <UnifiedMarketplaceSearch key={searchRequestId} query={activeSearch} />
-        </Suspense>
 
         <section className="border-border bg-card border-b">
           <div className="mx-auto max-w-7xl px-5 py-6 lg:px-8">
