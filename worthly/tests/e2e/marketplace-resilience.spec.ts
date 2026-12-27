@@ -513,7 +513,6 @@ test('clears condition filters when refreshed offers no longer contain that cond
   expect(ebayAttempts).toBe(2)
 })
 
-
 test('changes marketplace sorting without repeating retailer searches', async ({ page }) => {
   const requests = { ebay: 0, amazon: 0, catalogue: 0 }
 
@@ -561,9 +560,9 @@ test('changes marketplace sorting without repeating retailer searches', async ({
   const sortControl = page.locator('#marketplace-sort')
   await sortControl.click()
   await page.getByRole('option', { name: 'Price: low to high' }).click()
-  await expect(
-    page.locator('#marketplace-results article').first(),
-  ).toContainText('Affordable headphones')
+  await expect(page.locator('#marketplace-results article').first()).toContainText(
+    'Affordable headphones',
+  )
 
   await sortControl.click()
   await page.getByRole('option', { name: 'Recently verified / recorded' }).click()
