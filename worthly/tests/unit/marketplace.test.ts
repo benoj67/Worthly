@@ -6,6 +6,7 @@ import {
   marketplaceKnownTotal,
   parseMarketplaceAmount,
   safeRetailerUrl,
+  marketplacePriceNeedsRecheck,
   verificationFreshness,
 } from '../../src/lib/marketplace'
 
