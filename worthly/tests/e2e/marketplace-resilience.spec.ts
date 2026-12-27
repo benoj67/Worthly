@@ -593,6 +593,7 @@ test('changes marketplace sorting without repeating retailer searches', async ({
             title: 'Expensive headphones',
             price: 120,
             currency: 'CAD',
+            shipping_cost: 0,
             item_creation_date: '2026-12-20T10:00:00.000Z',
           },
           {
@@ -600,7 +601,15 @@ test('changes marketplace sorting without repeating retailer searches', async ({
             title: 'Affordable headphones',
             price: 60,
             currency: 'CAD',
+            shipping_cost: 80,
             item_creation_date: '2026-12-26T10:00:00.000Z',
+          },
+          {
+            item_id: 'sort-unknown-shipping',
+            title: 'Shipping unknown headphones',
+            price: 200,
+            currency: 'CAD',
+            item_creation_date: '2026-12-25T10:00:00.000Z',
           },
         ],
       }),
@@ -636,6 +645,15 @@ test('changes marketplace sorting without repeating retailer searches', async ({
   await page.getByRole('option', { name: 'Price: low to high' }).click()
   await expect(page.locator('#marketplace-results article').first()).toContainText(
     'Affordable headphones',
+  )
+
+  await sortControl.click()
+  await page.getByRole('option', { name: 'Lowest item + known shipping' }).click()
+  await expect(page.locator('#marketplace-results article').first()).toContainText(
+    'Expensive headphones',
+  )
+  await expect(page.locator('#marketplace-results article').last()).toContainText(
+    'Shipping unknown headphones',
   )
 
   await sortControl.click()
