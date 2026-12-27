@@ -1,3 +1,4 @@
+import { Skeleton } from './components/ui/skeleton'
 import { Label } from './components/ui/label'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { trackAffiliateClick } from './api/products'
@@ -547,12 +548,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                 aria-hidden="true"
                 className="border-border/80 bg-background animate-pulse overflow-hidden rounded-xl border"
               >
-                <div className="bg-muted/70 h-32 sm:h-44" />
+                <Skeleton className="h-32 rounded-none sm:h-44" />
                 <div className="space-y-3 p-4">
-                  <div className="bg-muted h-5 w-24 rounded-full" />
-                  <div className="bg-muted h-4 w-full rounded" />
-                  <div className="bg-muted h-4 w-2/3 rounded" />
-                  <div className="bg-muted mt-5 h-10 rounded-lg" />
+                  <Skeleton className="h-5 w-24 rounded-full" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="mt-5 h-10 rounded-lg" />
                 </div>
               </div>
             ))}
