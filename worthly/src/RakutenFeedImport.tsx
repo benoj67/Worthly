@@ -193,7 +193,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
 
         <label className="block text-sm font-medium">
           Feed file (.txt or .gz)
-          <input
+          <Input
             id="rakuten-feed-file"
             type="file"
             accept=".txt,.gz,text/plain,application/gzip"
