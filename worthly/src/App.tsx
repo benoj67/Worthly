@@ -752,8 +752,6 @@ function App() {
               </div>
             </div>
           </div>
-        </section>
-
         <Suspense
           fallback={
             <div
@@ -766,6 +764,9 @@ function App() {
         >
           <UnifiedMarketplaceSearch key={searchRequestId} query={activeSearch} />
         </Suspense>
+        </section>
+
+
 
         <section className="border-border bg-card border-b">
           <div className="mx-auto max-w-7xl px-5 py-6 lg:px-8">
