@@ -3,6 +3,7 @@ import { trackAffiliateClick } from './api/products'
 import {
   formatMarketplaceDate,
   formatMarketplaceMoney,
+  latestMarketplaceTimestamp,
   parseMarketplaceAmount,
   safeRetailerUrl,
   verificationFreshness,
@@ -344,12 +345,10 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       })
     if (sort === 'newest')
       return [...filtered].sort((a, b) => {
-        const aDate = Date.parse(a.sourceUpdatedAt || a.recordedAt || a.listedAt || '')
-        const bDate = Date.parse(b.sourceUpdatedAt || b.recordedAt || b.listedAt || '')
-        const aValid = Number.isFinite(aDate)
-        const bValid = Number.isFinite(bDate)
-        if (!aValid) return bValid ? 1 : 0
-        if (!bValid) return -1
+        const aDate = latestMarketplaceTimestamp(a.sourceUpdatedAt, a.recordedAt, a.listedAt)
+        const bDate = latestMarketplaceTimestamp(b.sourceUpdatedAt, b.recordedAt, b.listedAt)
+        if (aDate === null) return bDate === null ? a.title.localeCompare(b.title) : 1
+        if (bDate === null) return -1
         return bDate - aDate || a.title.localeCompare(b.title)
       })
     if (sort === 'retailer')
