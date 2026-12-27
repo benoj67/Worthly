@@ -26,7 +26,7 @@ jobs:
         working-directory: worthly
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
@@ -49,7 +49,7 @@ jobs:
           CI: true
       - name: Upload browser reports and visual screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: |
