@@ -35,9 +35,7 @@ describe('marketplace display helpers', () => {
       Date.parse(newestListing),
     )
     expect(latestMarketplaceTimestamp('invalid-date', null, undefined)).toBeNull()
-    expect(
-      latestMarketplaceTimestamp(new Date(now + 60 * 60 * 1000).toISOString()),
-    ).toBeNull()
+    expect(latestMarketplaceTimestamp(new Date(now + 60 * 60 * 1000).toISOString())).toBeNull()
   })
 
   it('normalizes non-negative marketplace prices and rejects invalid amounts', () => {
