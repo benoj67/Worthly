@@ -513,7 +513,7 @@ function App() {
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
-            <button
+            <Button
               onClick={toggleTheme}
               className="rounded-xl border border-(--border) p-2.5 transition hover:bg-(--background)"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -521,7 +521,7 @@ function App() {
               title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {darkMode ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
+            </Button>
             <Button
               onClick={() =>
                 document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })
@@ -532,7 +532,7 @@ function App() {
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
-            <button
+            <Button
               onClick={toggleTheme}
               className="hover:bg-muted rounded-lg border border-(--border) p-2 transition"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -540,8 +540,8 @@ function App() {
               title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {darkMode ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
               className="rounded-lg border border-(--border) p-2"
@@ -550,7 +550,7 @@ function App() {
               aria-controls="mobile-primary-navigation"
             >
               {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -611,7 +611,7 @@ function App() {
                     aria-label="Search Worthly products"
                   />
                   {search && (
-                    <button
+                    <Button
                       type="button"
                       onClick={() => {
                         setSearch('')
@@ -621,7 +621,7 @@ function App() {
                       aria-label="Clear search and show all products"
                     >
                       <X size={16} />
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <Button
@@ -642,7 +642,7 @@ function App() {
                   Popular:
                 </span>
                 {['RTX 5070', 'iPhone 16', 'PS5', 'Wireless headphones'].map((term) => (
-                  <button
+                  <Button
                     key={term}
                     onClick={() => {
                       setSearch(term)
@@ -651,7 +651,7 @@ function App() {
                     className="rounded-full border border-emerald-800/15 bg-white/80 px-3 py-1.5 font-medium text-slate-700 shadow-sm transition hover:border-emerald-500/50 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 dark:border-emerald-200/20 dark:bg-[#0b1c2e]/65 dark:text-slate-200 dark:hover:border-emerald-300/70 dark:hover:bg-emerald-400/15 dark:hover:text-emerald-100"
                   >
                     {term}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -668,7 +668,7 @@ function App() {
                   <Badge className="rounded-full">CAD · Canada</Badge>
                 </div>
                 {apiProducts.slice(0, 3).map((product, index) => (
-                  <button
+                  <Button
                     key={product.id}
                     type="button"
                     onClick={() => openProduct(product)}
@@ -689,7 +689,7 @@ function App() {
                     <span className="text-muted-foreground mt-1 text-[11px]">
                       Explore product <ArrowUpRight size={12} className="inline" />
                     </span>
-                  </button>
+                  </Button>
                 ))}
                 {apiLoading && apiProducts.length === 0 && (
                   <div
@@ -770,7 +770,7 @@ function App() {
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
               {availableCategories.slice(0, 8).map((category) => (
-                <button
+                <Button
                   key={category}
                   type="button"
                   aria-pressed={selectedDatabaseCategory === category}
@@ -792,7 +792,7 @@ function App() {
                   {selectedDatabaseCategory === category && (
                     <span className="text-primary text-[10px] font-medium">Selected</span>
                   )}
-                </button>
+                </Button>
               ))}
               {availableCategories.length === 0 && (
                 <p className="border-border bg-background text-muted-foreground col-span-full rounded-xl border border-dashed p-5 text-sm">
@@ -1244,7 +1244,7 @@ function App() {
               tools for this browser session.
             </p>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <input
+              <Input
                 type="password"
                 autoComplete="current-password"
                 value={adminTokenInput}
@@ -1273,12 +1273,12 @@ function App() {
               <p className="text-primary text-sm font-semibold">
                 Admin tools unlocked for this session
               </p>
-              <button
+              <Button
                 onClick={() => setAdminToken('')}
                 className="text-sm font-semibold text-(--muted) hover:text-red-500"
               >
                 Lock admin tools
-              </button>
+              </Button>
             </div>
             <Suspense
               fallback={
