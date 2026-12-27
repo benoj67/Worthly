@@ -527,8 +527,20 @@ test('changes marketplace sorting without repeating retailer searches', async ({
       contentType: 'application/json',
       body: JSON.stringify({
         items: [
-          { item_id: 'sort-expensive', title: 'Expensive headphones', price: 120, currency: 'CAD' },
-          { item_id: 'sort-cheap', title: 'Affordable headphones', price: 60, currency: 'CAD' },
+          {
+            item_id: 'sort-expensive',
+            title: 'Expensive headphones',
+            price: 120,
+            currency: 'CAD',
+            item_creation_date: '2026-12-20T10:00:00.000Z',
+          },
+          {
+            item_id: 'sort-cheap',
+            title: 'Affordable headphones',
+            price: 60,
+            currency: 'CAD',
+            item_creation_date: '2026-12-26T10:00:00.000Z',
+          },
         ],
       }),
     })
@@ -566,7 +578,10 @@ test('changes marketplace sorting without repeating retailer searches', async ({
   ).toContainText('Affordable headphones')
 
   await sortControl.click()
-  await page.getByRole('option', { name: 'Recently verified / recorded' }).click()
+  await page.getByRole('option', { name: 'Recently listed / verified / recorded' }).click()
+  await expect(page.locator('#marketplace-results article').first()).toContainText(
+    'Affordable headphones',
+  )
   await sortControl.click()
   await page.getByRole('option', { name: 'Retailer: A to Z' }).click()
 
