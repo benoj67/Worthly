@@ -169,7 +169,9 @@ test.describe('Worthly storefront', () => {
     )
 
     await page.goto('/')
-    await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('wireless headphones')
+    await page
+      .getByRole('textbox', { name: 'Search Worthly products' })
+      .fill('wireless headphones')
     await page.getByRole('button', { name: /^search$/i }).click()
 
     await expect(
@@ -187,7 +189,9 @@ test.describe('Worthly storefront', () => {
     expect(searchPosition).not.toBeNull()
     expect(resultsPosition).not.toBeNull()
     expect(categoriesPosition).not.toBeNull()
-    expect(resultsPosition!.y).toBeGreaterThanOrEqual(searchPosition!.y + searchPosition!.height)
+    expect(resultsPosition!.y).toBeGreaterThanOrEqual(
+      searchPosition!.y + searchPosition!.height,
+    )
     expect(categoriesPosition!.y).toBeGreaterThan(resultsPosition!.y)
     await expect(page.getByText('Wireless headphones - eBay')).toBeVisible()
     await expect(page.getByText('Wireless headphones - retailer')).toBeVisible()
@@ -450,7 +454,9 @@ test.describe('Worthly visual and theme quality', () => {
       await expect(intelligenceCard).toHaveCSS('background-color', expected[theme].background)
       await expect(intelligenceCard).toHaveCSS('color', expected[theme].foreground)
       await expect(intelligenceCard.getByText('Make every price count')).toBeVisible()
-      await expect(intelligenceCard.getByRole('link', { name: /explore product prices/i })).toBeVisible()
+      await expect(
+        intelligenceCard.getByRole('link', { name: /explore product prices/i }),
+      ).toBeVisible()
     }
   })
 
