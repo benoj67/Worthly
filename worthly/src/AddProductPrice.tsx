@@ -1,3 +1,4 @@
+import { Card } from './components/ui/card'
 import { Label } from './components/ui/label'
 import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
@@ -83,7 +84,7 @@ export default function AddProductPrice({ adminToken }: Props) {
   }
 
   return (
-    <div className="border-border/80 bg-card rounded-xl border p-5 shadow-sm">
+    <Card className="border-border/80 bg-card rounded-xl border p-5 shadow-sm">
       <h3 className="text-base font-semibold tracking-tight">Add retailer price</h3>
 
       <p className="mt-1 text-sm text-(--muted)">
@@ -186,6 +187,6 @@ export default function AddProductPrice({ adminToken }: Props) {
       {message && <p className="mt-3 text-sm text-emerald-500">{message}</p>}
 
       {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
-    </div>
+    </Card>
   )
 }
