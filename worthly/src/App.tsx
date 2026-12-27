@@ -516,7 +516,7 @@ function App() {
           <div className="hidden items-center gap-3 md:flex">
             <Button
               variant="ghost"
-            onClick={toggleTheme}
+              onClick={toggleTheme}
               className="rounded-xl border border-(--border) p-2.5 transition hover:bg-(--background)"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-pressed={darkMode}
@@ -536,7 +536,7 @@ function App() {
           <div className="flex items-center gap-2 md:hidden">
             <Button
               variant="ghost"
-            onClick={toggleTheme}
+              onClick={toggleTheme}
               className="hover:bg-muted rounded-lg border border-(--border) p-2 transition"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-pressed={darkMode}
@@ -546,7 +546,7 @@ function App() {
             </Button>
             <Button
               variant="ghost"
-            type="button"
+              type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
               className="rounded-lg border border-(--border) p-2"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -617,7 +617,7 @@ function App() {
                   {search && (
                     <Button
                       variant="ghost"
-                    type="button"
+                      type="button"
                       onClick={() => {
                         setSearch('')
                         void runSearch('')
@@ -676,7 +676,7 @@ function App() {
                 {apiProducts.slice(0, 3).map((product, index) => (
                   <Button
                     variant="ghost"
-                  key={product.id}
+                    key={product.id}
                     type="button"
                     onClick={() => openProduct(product)}
                     className={`group focus-visible:outline-primary relative flex min-h-40 flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/70 bg-white/90 p-4 text-center text-slate-900 shadow-xl shadow-slate-900/[0.07] transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-100 ${index === 0 ? 'row-span-2 min-h-72' : ''}`}
@@ -969,7 +969,7 @@ function App() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
+                    size="sm"
                   className="ml-auto h-8 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                   onClick={() => {
                     setSearch('')
@@ -1283,7 +1283,7 @@ function App() {
               </p>
               <Button
                 variant="ghost"
-              onClick={() => setAdminToken('')}
+                onClick={() => setAdminToken('')}
                 className="text-sm font-semibold text-(--muted) hover:text-red-500"
               >
                 Lock admin tools
