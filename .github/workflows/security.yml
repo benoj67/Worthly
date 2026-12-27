@@ -33,11 +33,8 @@ jobs:
       - name: Install frontend dependencies
         working-directory: worthly
         run: |
-          if [ -f bun.lock ]; then
-            bun install --frozen-lockfile
-          else
-            bun install
-          fi
+          test -s bun.lock
+          bun install --frozen-lockfile
       - name: Audit production Bun dependencies
         working-directory: worthly
         run: bun audit --prod --audit-level=high
