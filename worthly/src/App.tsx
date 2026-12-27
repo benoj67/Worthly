@@ -969,7 +969,7 @@ function App() {
                 <Button
                   type="button"
                   variant="ghost"
-                    size="sm"
+                  size="sm"
                   className="ml-auto h-8 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                   onClick={() => {
                     setSearch('')
