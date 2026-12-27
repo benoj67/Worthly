@@ -26,6 +26,7 @@ type MarketplaceOffer = {
   source?: string
   recordedAt?: string | null
   sourceUpdatedAt?: string | null
+  listedAt?: string | null
   title: string
   price: number | null
   currency: string
@@ -192,6 +193,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             seller: item.seller || null,
             shipping: parseMarketplaceAmount(item.shipping_cost),
             availability: item.item_location ? `Item location: ${item.item_location}` : null,
+            listedAt: item.item_creation_date || null,
             placement: 'ebay_search',
           })
         }
@@ -342,8 +344,8 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       })
     if (sort === 'newest')
       return [...filtered].sort((a, b) => {
-        const aDate = Date.parse(a.sourceUpdatedAt || a.recordedAt || '')
-        const bDate = Date.parse(b.sourceUpdatedAt || b.recordedAt || '')
+        const aDate = Date.parse(a.sourceUpdatedAt || a.recordedAt || a.listedAt || '')
+        const bDate = Date.parse(b.sourceUpdatedAt || b.recordedAt || b.listedAt || '')
         const aValid = Number.isFinite(aDate)
         const bValid = Number.isFinite(bDate)
         if (!aValid) return bValid ? 1 : 0
@@ -502,7 +504,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                 <SelectItem value="bestMatch">Best match</SelectItem>
                 <SelectItem value="price-asc">Price: low to high</SelectItem>
                 <SelectItem value="price-desc">Price: high to low</SelectItem>
-                <SelectItem value="newest">Recently verified / recorded</SelectItem>
+                <SelectItem value="newest">Recently listed / verified / recorded</SelectItem>
                 <SelectItem value="retailer">Retailer: A to Z</SelectItem>
               </SelectContent>
             </Select>
@@ -763,6 +765,11 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                     ) : (
                       <p className="text-muted-foreground mt-1 text-xs">
                         Shipping shown at retailer checkout
+                      </p>
+                    )}
+                    {offer.listedAt && (
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        Listed {formatMarketplaceDate(offer.listedAt) || 'Date unavailable'}
                       </p>
                     )}
                     {offer.source && (
