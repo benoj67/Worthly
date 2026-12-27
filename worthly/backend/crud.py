@@ -552,9 +552,14 @@ def get_product_price_analytics(db: Session, product_id: int):
         models.ProductPrice.id.desc(),
     ).first()
 
+    # A most-recent observation that is out of stock is not a current
+    # purchasable price. Keep it in historical statistics, but do not expose
+    # it as the current price or use it to calculate an actionable deal score.
     return {
         "price_count": prices.price_count,
-        "current_price": latest_price.price if latest_price else None,
+        "current_price": (
+            latest_price.price if latest_price and latest_price.in_stock else None
+        ),
         "average_price": prices.average_price,
         "lowest_price": prices.lowest_price,
         "highest_price": prices.highest_price,
