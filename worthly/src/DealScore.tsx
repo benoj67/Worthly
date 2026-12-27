@@ -1,3 +1,4 @@
+import { Progress } from './components/ui/progress'
 import { useEffect, useState } from 'react'
 import { getProductDealScore, type DealScore as DealScoreData } from './api/dealScore'
 
