@@ -6,6 +6,7 @@ leave the backend, and the token is reused until shortly before expiry.
 from __future__ import annotations
 
 import base64
+from concurrent.futures import Future
 from collections import deque
 import json
 import os
@@ -48,6 +49,7 @@ _PUBLIC_SEARCH_MAX_REQUESTS = 20
 _PUBLIC_SEARCH_MAX_CLIENTS = 4096
 _public_search_lock = threading.Lock()
 _public_search_cache: dict[str, tuple[float, dict]] = {}
+_public_search_inflight: dict[str, Future[dict]] = {}
 _public_search_requests: dict[str, deque[float]] = {}
 _last_public_search_request_cleanup = 0.0
 
@@ -151,6 +153,14 @@ def search_public_items(
             return cached[1]
         if cached:
             _public_search_cache.pop(cache_key, None)
+        pending = _public_search_inflight.get(cache_key)
+        is_leader = pending is None
+        if is_leader:
+            pending = Future()
+            _public_search_inflight[cache_key] = pending
+
+    if not is_leader:
+        return pending.result()
 
     filters: list[str] = []
     if condition:
@@ -164,16 +174,26 @@ def search_public_items(
     if free_shipping:
         filters.append("maxDeliveryCost:0")
 
-    if gtin_query:
-        result = search_items("", limit=limit, offset=offset, gtin=gtin_query, sort=sort, filters=filters)
-    else:
-        result = search_items(normalized_query, limit=limit, offset=offset, sort=sort, filters=filters)
-    with _public_search_lock:
-        _public_search_cache[cache_key] = (time.monotonic(), result)
-        if len(_public_search_cache) > 200:
-            oldest_key = min(_public_search_cache, key=lambda key: _public_search_cache[key][0])
-            _public_search_cache.pop(oldest_key, None)
-    return result
+    try:
+        if gtin_query:
+            result = search_items("", limit=limit, offset=offset, gtin=gtin_query, sort=sort, filters=filters)
+        else:
+            result = search_items(normalized_query, limit=limit, offset=offset, sort=sort, filters=filters)
+        with _public_search_lock:
+            _public_search_cache[cache_key] = (time.monotonic(), result)
+            if len(_public_search_cache) > 200:
+                oldest_key = min(_public_search_cache, key=lambda key: _public_search_cache[key][0])
+                _public_search_cache.pop(oldest_key, None)
+            pending.set_result(result)
+        return result
+    except BaseException as exc:
+        with _public_search_lock:
+            pending.set_exception(exc)
+        raise
+    finally:
+        with _public_search_lock:
+            if _public_search_inflight.get(cache_key) is pending:
+                _public_search_inflight.pop(cache_key, None)
 
 
 def clear_public_search_cache() -> None:
