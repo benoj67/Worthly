@@ -26,7 +26,6 @@ test('shows marketplace loading skeletons while retailer searches are pending', 
   await expect(page.getByText('No offers matched this search.')).toBeVisible()
 })
 
-
 test('clears previous search offers while the next query is loading', async ({ page }) => {
   let ebayAttempts = 0
 
