@@ -1,3 +1,4 @@
+import { Label } from './components/ui/label'
 import { useState } from 'react'
 import { Bell, Trash2, Info } from 'lucide-react'
 import type { ApiProduct } from './api/products'
@@ -63,7 +64,7 @@ function PriceAlerts({ products }: PriceAlertsProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Product</label>
+              <Label className="text-sm font-medium">Product</Label>
               <Select
                 value={selectedProduct || null}
                 onValueChange={(value: string | null) => setSelectedProduct(value ?? '')}
@@ -84,9 +85,9 @@ function PriceAlerts({ products }: PriceAlertsProps) {
               </Select>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium" htmlFor="target-price">
+              <Label className="text-sm font-medium" htmlFor="target-price">
                 Target price (CAD)
-              </label>
+              </Label>
               <Input
                 id="target-price"
                 type="number"
