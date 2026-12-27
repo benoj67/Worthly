@@ -4,6 +4,7 @@ import { getProductPrices, type ProductPrice } from './api/prices'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
+import { Checkbox } from './components/ui/checkbox'
 import {
   Select,
   SelectContent,
@@ -221,11 +222,10 @@ function ProductPriceComparison({ productId }: Props) {
               </div>
             </div>
             <Label className="text-muted-foreground mt-3 flex min-h-9 cursor-pointer items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={hideOlderPrices}
-                onChange={(event) => setHideOlderPrices(event.target.checked)}
-                className="accent-primary size-4"
+                onCheckedChange={(checked) => setHideOlderPrices(checked === true)}
+                aria-label="Hide price records older than 30 days"
               />
               Hide price records older than 30 days
             </Label>
