@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, mock } from 'bun:test'
 import {
   getProductById,
   getProductCategories,
@@ -6,17 +6,21 @@ import {
   trackAffiliateClick,
 } from '../../src/api/products'
 
+const originalFetch = globalThis.fetch
+
 afterEach(() => {
-  vi.unstubAllGlobals()
+  globalThis.fetch = originalFetch
 })
 
 describe('product API client', () => {
   it('builds a normalized, encoded product search request', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => [{ id: 7, name: 'Wireless headphones' }],
-    })
-    vi.stubGlobal('fetch', fetchMock)
+    const fetchMock = mock(() =>
+      Promise.resolve({
+        ok: true,
+        json: async () => [{ id: 7, name: 'Wireless headphones' }],
+      }),
+    )
+    globalThis.fetch = fetchMock as unknown as typeof fetch
 
     await expect(
       getProducts('  wireless headphones  ', 20, 10, 'Audio', 'newest'),
@@ -32,8 +36,8 @@ describe('product API client', () => {
   })
 
   it('omits blank searches and optional categories', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [] })
-    vi.stubGlobal('fetch', fetchMock)
+    const fetchMock = mock(() => Promise.resolve({ ok: true, json: async () => [] }))
+    globalThis.fetch = fetchMock as unknown as typeof fetch
 
     await getProducts('   ')
 
@@ -44,29 +48,32 @@ describe('product API client', () => {
   })
 
   it('returns a clear error when the product endpoint fails', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }))
+    globalThis.fetch = mock(() =>
+      Promise.resolve({ ok: false, status: 503 }),
+    ) as unknown as typeof fetch
     await expect(getProducts('laptop')).rejects.toThrow('Unable to retrieve products')
   })
 
   it('returns product categories from the API', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
+    globalThis.fetch = mock(() =>
+      Promise.resolve({
         ok: true,
         json: async () => ['Audio', 'Computers'],
       }),
-    )
+    ) as unknown as typeof fetch
     await expect(getProductCategories()).resolves.toEqual(['Audio', 'Computers'])
   })
 
   it('uses a specific message when a saved product no longer exists', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }))
+    globalThis.fetch = mock(() =>
+      Promise.resolve({ ok: false, status: 404 }),
+    ) as unknown as typeof fetch
     await expect(getProductById(404)).rejects.toThrow('Saved product is no longer available')
   })
 
   it('records affiliate clicks without allowing analytics failure to interrupt navigation', async () => {
-    const fetchMock = vi.fn().mockRejectedValue(new Error('offline'))
-    vi.stubGlobal('fetch', fetchMock)
+    const fetchMock = mock(() => Promise.reject(new Error('offline')))
+    globalThis.fetch = fetchMock as unknown as typeof fetch
 
     expect(() =>
       trackAffiliateClick({
