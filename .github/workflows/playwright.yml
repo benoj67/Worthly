@@ -33,11 +33,8 @@ jobs:
           bun-version: 1.5.0
       - name: Install frontend dependencies
         run: |
-          if [ -f bun.lock ]; then
-            bun install --frozen-lockfile
-          else
-            bun install
-          fi
+          test -s bun.lock
+          bun install --frozen-lockfile
       - name: Install Playwright test runner
         run: bun add --no-save @playwright/test @axe-core/playwright
       - name: Build Worthly for browser testing
