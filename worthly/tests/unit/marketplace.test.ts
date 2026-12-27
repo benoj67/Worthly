@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   formatMarketplaceDate,
   formatMarketplaceMoney,
+  marketplaceKnownTotal,
   parseMarketplaceAmount,
   safeRetailerUrl,
   verificationFreshness,
@@ -22,6 +23,16 @@ describe('marketplace display helpers', () => {
     expect(verificationFreshness(null, now).tone).toBe('muted')
     expect(verificationFreshness('not-a-date', now).tone).toBe('muted')
     expect(verificationFreshness('2027-01-01T00:00:00.000Z', now).tone).toBe('muted')
+  })
+
+  it('calculates comparable totals only when item price and shipping are both known', () => {
+    expect(marketplaceKnownTotal(100, 12.5)).toBe(112.5)
+    expect(marketplaceKnownTotal(0, 0)).toBe(0)
+    expect(marketplaceKnownTotal(100, null)).toBeNull()
+    expect(marketplaceKnownTotal(null, 12.5)).toBeNull()
+    expect(marketplaceKnownTotal(-1, 5)).toBeNull()
+    expect(marketplaceKnownTotal(100, Number.POSITIVE_INFINITY)).toBeNull()
+    expect(marketplaceKnownTotal(Number.MAX_VALUE, Number.MAX_VALUE)).toBeNull()
   })
 
   it('normalizes non-negative marketplace prices and rejects invalid amounts', () => {
