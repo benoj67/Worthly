@@ -241,7 +241,9 @@ function ProductPriceComparison({ productId }: Props) {
           </div>
         )}
         {error && (
-          <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
         {!loading && !error && prices.length === 0 && (
           <p className="border-border text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
