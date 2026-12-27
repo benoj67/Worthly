@@ -1,3 +1,5 @@
+import { Skeleton } from './components/ui/skeleton'
+import { Alert, AlertDescription } from './components/ui/alert'
 import { Label } from './components/ui/label'
 import { useEffect, useMemo, useState } from 'react'
 import { getProductPrices, type ProductPrice } from './api/prices'
@@ -234,17 +236,12 @@ function ProductPriceComparison({ productId }: Props) {
 
         {loading && (
           <div className="space-y-3" aria-label="Loading retailer offers" aria-busy="true">
-            <div className="bg-muted h-20 animate-pulse rounded-xl" />
-            <div className="bg-muted h-20 animate-pulse rounded-xl" />
+            <Skeleton className="h-20 rounded-xl" />
+            <Skeleton className="h-20 rounded-xl" />
           </div>
         )}
         {error && (
-          <p
-            role="alert"
-            className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border p-3 text-sm"
-          >
-            {error}
-          </p>
+          <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
         )}
         {!loading && !error && prices.length === 0 && (
           <p className="border-border text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
