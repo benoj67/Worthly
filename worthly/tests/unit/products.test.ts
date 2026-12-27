@@ -14,11 +14,11 @@ afterEach(() => {
 
 describe('product API client', () => {
   it('builds a normalized, encoded product search request', async () => {
-    const fetchMock = mock(() =>
+    const fetchMock = mock((..._args: Parameters<typeof fetch>) =>
       Promise.resolve({
         ok: true,
         json: async () => [{ id: 7, name: 'Wireless headphones' }],
-      }),
+      } as Response),
     )
     globalThis.fetch = fetchMock as unknown as typeof fetch
 
@@ -36,7 +36,9 @@ describe('product API client', () => {
   })
 
   it('omits blank searches and optional categories', async () => {
-    const fetchMock = mock(() => Promise.resolve({ ok: true, json: async () => [] }))
+    const fetchMock = mock((..._args: Parameters<typeof fetch>) =>
+      Promise.resolve({ ok: true, json: async () => [] } as Response),
+    )
     globalThis.fetch = fetchMock as unknown as typeof fetch
 
     await getProducts('   ')
