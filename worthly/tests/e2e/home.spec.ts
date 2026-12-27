@@ -424,6 +424,31 @@ test.describe('Worthly visual and theme quality', () => {
     }
   })
 
+  test('keeps the price intelligence card readable in light and dark mode', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+
+    const expected = {
+      light: { background: 'rgb(255, 255, 255)', foreground: 'rgb(15, 29, 54)' },
+      dark: { background: 'rgb(18, 29, 46)', foreground: 'rgb(241, 245, 249)' },
+    } as const
+
+    for (const theme of ['light', 'dark'] as const) {
+      await page.goto('/')
+      await page.evaluate((selectedTheme) => {
+        localStorage.setItem('worthly-theme', selectedTheme)
+        document.documentElement.classList.toggle('dark', selectedTheme === 'dark')
+      }, theme)
+      await page.reload()
+
+      const intelligenceCard = page.getByTestId('price-intelligence-card')
+      await expect(intelligenceCard).toBeVisible()
+      await expect(intelligenceCard).toHaveCSS('background-color', expected[theme].background)
+      await expect(intelligenceCard).toHaveCSS('color', expected[theme].foreground)
+      await expect(intelligenceCard.getByText('Make every price count')).toBeVisible()
+      await expect(intelligenceCard.getByRole('link', { name: /explore product prices/i })).toBeVisible()
+    }
+  })
+
   test('keeps the top navigation and hero readable in light and dark mode', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
 
