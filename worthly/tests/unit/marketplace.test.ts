@@ -38,6 +38,16 @@ describe('marketplace display helpers', () => {
     expect(latestMarketplaceTimestamp(new Date(now + 60 * 60 * 1000).toISOString())).toBeNull()
   })
 
+  it('calculates comparable totals only when item price and shipping are both known', () => {
+    expect(marketplaceKnownTotal(100, 12.5)).toBe(112.5)
+    expect(marketplaceKnownTotal(0, 0)).toBe(0)
+    expect(marketplaceKnownTotal(100, null)).toBeNull()
+    expect(marketplaceKnownTotal(null, 12.5)).toBeNull()
+    expect(marketplaceKnownTotal(-1, 5)).toBeNull()
+    expect(marketplaceKnownTotal(100, Number.POSITIVE_INFINITY)).toBeNull()
+    expect(marketplaceKnownTotal(Number.MAX_VALUE, Number.MAX_VALUE)).toBeNull()
+  })
+
   it('normalizes non-negative marketplace prices and rejects invalid amounts', () => {
     expect(parseMarketplaceAmount(12.5)).toBe(12.5)
     expect(parseMarketplaceAmount('12.5')).toBe(12.5)
