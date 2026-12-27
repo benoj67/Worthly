@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   formatMarketplaceDate,
   formatMarketplaceMoney,
+  latestMarketplaceTimestamp,
   parseMarketplaceAmount,
   safeRetailerUrl,
   verificationFreshness,
@@ -22,6 +23,19 @@ describe('marketplace display helpers', () => {
     expect(verificationFreshness(null, now).tone).toBe('muted')
     expect(verificationFreshness('not-a-date', now).tone).toBe('muted')
     expect(verificationFreshness('2027-01-01T00:00:00.000Z', now).tone).toBe('muted')
+  })
+
+  it('uses the newest valid date across listing, verification, and recording timestamps', () => {
+    const now = Date.now()
+    const olderVerification = new Date(now - 3 * 24 * 60 * 60 * 1000).toISOString()
+    const newerRecording = new Date(now - 60 * 60 * 1000).toISOString()
+    const newestListing = new Date(now - 10 * 60 * 1000).toISOString()
+
+    expect(latestMarketplaceTimestamp(olderVerification, newerRecording, newestListing)).toBe(
+      Date.parse(newestListing),
+    )
+    expect(latestMarketplaceTimestamp('invalid-date', null, undefined)).toBeNull()
+    expect(latestMarketplaceTimestamp(new Date(now + 60 * 60 * 1000).toISOString())).toBeNull()
   })
 
   it('normalizes non-negative marketplace prices and rejects invalid amounts', () => {

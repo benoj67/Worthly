@@ -51,3 +51,18 @@ export function formatMarketplaceDate(value: string | null | undefined): string 
   if (!Number.isFinite(timestamp)) return null
   return new Intl.DateTimeFormat('en-CA').format(new Date(timestamp))
 }
+
+/**
+ * Returns the newest trustworthy timestamp across the dates available for an offer.
+ * Future timestamps beyond a small clock-skew allowance are ignored.
+ */
+export function latestMarketplaceTimestamp(
+  ...values: Array<string | null | undefined>
+): number | null {
+  const now = Date.now()
+  const timestamps = values
+    .map((value) => (value ? Date.parse(value) : Number.NaN))
+    .filter((timestamp) => Number.isFinite(timestamp) && timestamp <= now + 5 * 60 * 1000)
+
+  return timestamps.length ? Math.max(...timestamps) : null
+}
