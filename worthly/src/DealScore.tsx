@@ -1,3 +1,4 @@
+import { Progress } from './components/ui/progress'
 import { useEffect, useState } from 'react'
 import { getProductDealScore, type DealScore as DealScoreData } from './api/dealScore'
 
@@ -87,12 +88,7 @@ export default function DealScore({ productId }: Props) {
         </div>
       </div>
 
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-(--border)">
-        <div
-          className="h-full rounded-full bg-[#16a36a] transition-all"
-          style={{ width: `${data.deal_score}%` }}
-        />
-      </div>
+      <Progress className="mt-3" value={data.deal_score} aria-label="Worthly deal score" />
 
       <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
         <div>

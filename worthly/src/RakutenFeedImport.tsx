@@ -1,3 +1,4 @@
+import { Label } from './components/ui/label'
 import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
@@ -147,7 +148,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
       </p>
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-        <label className="block text-sm font-medium">
+        <Label className="block text-sm font-medium">
           Worthly retailer
           <Select
             value={retailerId || null}
@@ -171,9 +172,9 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
               ))}
             </SelectContent>
           </Select>
-        </label>
+        </Label>
 
-        <label className="block text-sm font-medium">
+        <Label className="block text-sm font-medium">
           Confirm Rakuten advertiser ID
           <Input
             required
@@ -189,11 +190,11 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
             The backend checks this against the advertiser ID inside the uploaded feed before
             importing anything.
           </span>
-        </label>
+        </Label>
 
-        <label className="block text-sm font-medium">
+        <Label className="block text-sm font-medium">
           Feed file (.txt or .gz)
-          <input
+          <Input
             id="rakuten-feed-file"
             type="file"
             accept=".txt,.gz,text/plain,application/gzip"
@@ -204,7 +205,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
             }}
             className="border-input bg-background mt-2 block w-full rounded-lg border px-3 py-2.5 text-sm"
           />
-        </label>
+        </Label>
 
         {file && (
           <p className="text-xs text-(--muted)">
@@ -212,7 +213,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
           </p>
         )}
 
-        <label className="flex items-start gap-3 text-sm">
+        <Label className="flex items-start gap-3 text-sm">
           <Checkbox
             checked={isDelta}
             onCheckedChange={(checked: boolean) => {
@@ -228,7 +229,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
               delete products or price history.
             </span>
           </span>
-        </label>
+        </Label>
 
         <p className="text-xs text-(--muted)">
           Maximum upload size: 25 MB. Make sure the selected retailer matches the advertiser ID in

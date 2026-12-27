@@ -1,3 +1,4 @@
+import { Alert, AlertDescription } from './components/ui/alert'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from './components/ui/button'
 
@@ -98,9 +99,9 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
       </div>
 
       {error && (
-        <p role="alert" className="mt-4 text-sm text-red-500">
-          {error}
-        </p>
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
       {health && (
         <>

@@ -44,8 +44,9 @@ type ProductCardProps = {
 function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps) {
   return (
     <Card className="group border-border/80 bg-card hover:border-primary/35 flex h-full flex-col overflow-hidden rounded-2xl shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-950/[0.06]">
-      <button
+      <Button
         type="button"
+        variant="ghost"
         onClick={onView}
         className="bg-muted/40 relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden text-left"
         aria-label={`View ${product.name} details`}
@@ -61,7 +62,7 @@ function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps
         >
           {product.category}
         </Badge>
-      </button>
+      </Button>
 
       <CardContent className="flex flex-1 flex-col p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">

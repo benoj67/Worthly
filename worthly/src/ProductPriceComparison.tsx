@@ -1,8 +1,12 @@
+import { Skeleton } from './components/ui/skeleton'
+import { Alert, AlertDescription } from './components/ui/alert'
+import { Label } from './components/ui/label'
 import { useEffect, useMemo, useState } from 'react'
 import { getProductPrices, type ProductPrice } from './api/prices'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
+import { Checkbox } from './components/ui/checkbox'
 import {
   Select,
   SelectContent,
@@ -172,12 +176,12 @@ function ProductPriceComparison({ productId }: Props) {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label
+                <Label
                   className="text-muted-foreground text-xs font-medium"
                   htmlFor="comparison-retailer"
                 >
                   Retailer
-                </label>
+                </Label>
                 <Select
                   value={retailerFilter}
                   onValueChange={(value: string | null) => setRetailerFilter(value ?? 'all')}
@@ -196,12 +200,12 @@ function ProductPriceComparison({ productId }: Props) {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <label
+                <Label
                   className="text-muted-foreground text-xs font-medium"
                   htmlFor="comparison-sort"
                 >
                   Sort offers
-                </label>
+                </Label>
                 <Select
                   value={sortMode}
                   onValueChange={(value: string | null) =>
@@ -219,31 +223,27 @@ function ProductPriceComparison({ productId }: Props) {
                 </Select>
               </div>
             </div>
-            <label className="text-muted-foreground mt-3 flex min-h-9 cursor-pointer items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+            <Label className="text-muted-foreground mt-3 flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+              <Checkbox
                 checked={hideOlderPrices}
-                onChange={(event) => setHideOlderPrices(event.target.checked)}
-                className="accent-primary size-4"
+                onCheckedChange={(checked) => setHideOlderPrices(checked === true)}
+                aria-label="Hide price records older than 30 days"
               />
               Hide price records older than 30 days
-            </label>
+            </Label>
           </div>
         )}
 
         {loading && (
           <div className="space-y-3" aria-label="Loading retailer offers" aria-busy="true">
-            <div className="bg-muted h-20 animate-pulse rounded-xl" />
-            <div className="bg-muted h-20 animate-pulse rounded-xl" />
+            <Skeleton className="h-20 rounded-xl" />
+            <Skeleton className="h-20 rounded-xl" />
           </div>
         )}
         {error && (
-          <p
-            role="alert"
-            className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border p-3 text-sm"
-          >
-            {error}
-          </p>
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
         {!loading && !error && prices.length === 0 && (
           <p className="border-border text-muted-foreground rounded-lg border border-dashed p-4 text-sm">

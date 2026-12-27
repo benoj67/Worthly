@@ -1,3 +1,5 @@
+import { Skeleton } from './components/ui/skeleton'
+import { Label } from './components/ui/label'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { trackAffiliateClick } from './api/products'
 import {
@@ -437,12 +439,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
 
         <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="grid gap-1.5">
-            <label
+            <Label
               htmlFor="marketplace-retailer"
               className="text-muted-foreground text-xs font-medium"
             >
               Retailer
-            </label>
+            </Label>
             <Select
               value={retailer}
               onValueChange={(value: string | null) => setRetailer(value || 'all')}
@@ -463,12 +465,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <label
+            <Label
               htmlFor="marketplace-condition"
               className="text-muted-foreground text-xs font-medium"
             >
               Condition
-            </label>
+            </Label>
             <Select
               value={condition}
               onValueChange={(value: string | null) => setCondition(value || 'all')}
@@ -487,12 +489,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <label
+            <Label
               htmlFor="marketplace-currency"
               className="text-muted-foreground text-xs font-medium"
             >
               Currency
-            </label>
+            </Label>
             <Select
               value={currency}
               onValueChange={(value: string | null) => setCurrency(value || 'all')}
@@ -511,9 +513,9 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <label htmlFor="marketplace-sort" className="text-muted-foreground text-xs font-medium">
+            <Label htmlFor="marketplace-sort" className="text-muted-foreground text-xs font-medium">
               Sort combined results
-            </label>
+            </Label>
             <Select
               value={sort}
               onValueChange={(value: string | null) => setSort(value || 'bestMatch')}
@@ -546,12 +548,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                 aria-hidden="true"
                 className="border-border/80 bg-background animate-pulse overflow-hidden rounded-xl border"
               >
-                <div className="bg-muted/70 h-32 sm:h-44" />
+                <Skeleton className="h-32 rounded-none sm:h-44" />
                 <div className="space-y-3 p-4">
-                  <div className="bg-muted h-5 w-24 rounded-full" />
-                  <div className="bg-muted h-4 w-full rounded" />
-                  <div className="bg-muted h-4 w-2/3 rounded" />
-                  <div className="bg-muted mt-5 h-10 rounded-lg" />
+                  <Skeleton className="h-5 w-24 rounded-full" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="mt-5 h-10 rounded-lg" />
                 </div>
               </div>
             ))}

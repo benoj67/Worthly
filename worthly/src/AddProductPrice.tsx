@@ -1,3 +1,5 @@
+import { Card } from './components/ui/card'
+import { Label } from './components/ui/label'
 import { useEffect, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
@@ -82,7 +84,7 @@ export default function AddProductPrice({ adminToken }: Props) {
   }
 
   return (
-    <div className="border-border/80 bg-card rounded-xl border p-5 shadow-sm">
+    <Card className="border-border/80 bg-card rounded-xl border p-5 shadow-sm">
       <h3 className="text-base font-semibold tracking-tight">Add retailer price</h3>
 
       <p className="mt-1 text-sm text-(--muted)">
@@ -91,7 +93,7 @@ export default function AddProductPrice({ adminToken }: Props) {
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div>
-          <label className="mb-2 block text-sm font-medium">Product</label>
+          <Label className="mb-2 block text-sm font-medium">Product</Label>
 
           <Select
             value={productId || null}
@@ -115,7 +117,7 @@ export default function AddProductPrice({ adminToken }: Props) {
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium">Retailer</label>
+          <Label className="mb-2 block text-sm font-medium">Retailer</Label>
 
           <Select
             value={retailerId || null}
@@ -139,7 +141,7 @@ export default function AddProductPrice({ adminToken }: Props) {
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium">Price (CAD)</label>
+          <Label className="mb-2 block text-sm font-medium">Price (CAD)</Label>
 
           <Input
             required
@@ -154,7 +156,7 @@ export default function AddProductPrice({ adminToken }: Props) {
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium">Product listing URL</label>
+          <Label className="mb-2 block text-sm font-medium">Product listing URL</Label>
 
           <Input
             type="url"
@@ -165,13 +167,13 @@ export default function AddProductPrice({ adminToken }: Props) {
           />
         </div>
 
-        <label className="flex items-center gap-3 text-sm">
+        <Label className="flex items-center gap-3 text-sm">
           <Checkbox
             checked={inStock}
             onCheckedChange={(checked: boolean) => setInStock(checked === true)}
           />
           Currently in stock
-        </label>
+        </Label>
 
         <Button
           type="submit"
@@ -185,6 +187,6 @@ export default function AddProductPrice({ adminToken }: Props) {
       {message && <p className="mt-3 text-sm text-emerald-500">{message}</p>}
 
       {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
-    </div>
+    </Card>
   )
 }

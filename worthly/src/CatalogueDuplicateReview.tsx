@@ -1,3 +1,4 @@
+import { Alert, AlertDescription } from './components/ui/alert'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
@@ -104,12 +105,9 @@ export default function CatalogueDuplicateReview({ adminToken, refreshKey = 0 }:
       </div>
 
       {error && (
-        <p
-          role="alert"
-          className="border-destructive/30 bg-destructive/5 text-destructive mt-4 rounded-lg border p-3 text-sm"
-        >
-          {error}
-        </p>
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
       {loading && !data && (
         <p role="status" className="text-muted-foreground mt-4 text-sm">
