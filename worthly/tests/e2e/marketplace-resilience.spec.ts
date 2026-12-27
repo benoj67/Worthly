@@ -649,12 +649,9 @@ test('changes marketplace sorting without repeating retailer searches', async ({
 
   await sortControl.click()
   await page.getByRole('option', { name: 'Lowest item + known shipping' }).click()
-  await expect(page.locator('#marketplace-results article').first()).toContainText(
-    'Expensive headphones',
-  )
-  await expect(page.locator('#marketplace-results article').last()).toContainText(
-    'Shipping unknown headphones',
-  )
+  const sortedCards = page.locator('#marketplace-results article')
+  await expect(sortedCards.first()).toContainText('Expensive headphones')
+  await expect(sortedCards.last()).toContainText('Shipping unknown headphones')
 
   await sortControl.click()
   await page.getByRole('option', { name: 'Recently listed / verified / recorded' }).click()
