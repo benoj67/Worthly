@@ -43,6 +43,12 @@ jobs:
           test ! -e package-lock.json
       - name: Run ESLint
         run: bun run lint
+      - name: Show frontend formatting diff when checks fail
+        working-directory: worthly
+        run: |
+          bunx prettier tests/e2e/home.spec.ts > /tmp/home.spec.formatted.ts
+          diff -u tests/e2e/home.spec.ts /tmp/home.spec.formatted.ts || true
+
       - name: Check formatting across the frontend
         run: bun run format:check
       - name: Run Bun unit tests
