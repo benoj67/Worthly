@@ -20,6 +20,7 @@ REQUEST_TIMEOUT_SECONDS = 15
 SEARCH_CACHE_TTL_SECONDS = 60
 SEARCH_WINDOW_SECONDS = 60
 SEARCH_MAX_REQUESTS = 20
+SEARCH_MAX_CLIENTS = 4096
 
 class AmazonApiError(Exception):
     """Safe-to-display Amazon integration error."""
@@ -34,6 +35,39 @@ _token_expires_at = 0.0
 _search_lock = threading.Lock()
 _search_cache: dict[str, tuple[float, dict]] = {}
 _search_requests: dict[str, deque[float]] = {}
+_last_search_request_cleanup = 0.0
+
+
+def _consume_search_quota(client_key: str, now: float) -> None:
+    """Apply a bounded per-client quota without retaining inactive client keys."""
+    global _last_search_request_cleanup
+
+    if now - _last_search_request_cleanup >= SEARCH_WINDOW_SECONDS:
+        expired = [
+            key
+            for key, timestamps in _search_requests.items()
+            if not timestamps or now - timestamps[-1] >= SEARCH_WINDOW_SECONDS
+        ]
+        for key in expired:
+            _search_requests.pop(key, None)
+        _last_search_request_cleanup = now
+
+    requests = _search_requests.get(client_key)
+    if requests is None:
+        if len(_search_requests) >= SEARCH_MAX_CLIENTS:
+            oldest_key = min(
+                _search_requests,
+                key=lambda key: _search_requests[key][-1] if _search_requests[key] else 0.0,
+            )
+            _search_requests.pop(oldest_key, None)
+        requests = deque()
+        _search_requests[client_key] = requests
+
+    while requests and now - requests[0] >= SEARCH_WINDOW_SECONDS:
+        requests.popleft()
+    if len(requests) >= SEARCH_MAX_REQUESTS:
+        raise AmazonApiError("Too many Amazon searches. Please wait a minute and try again.", 429)
+    requests.append(now)
 
 
 def _settings() -> tuple[str, str, str, str]:
@@ -332,12 +366,7 @@ def search_public_items(query: str, client_key: str, limit: int = 10, offset: in
     cache_key = f"{normalized_query}:{limit}:{offset}:{sort}"
     now = time.monotonic()
     with _search_lock:
-        requests = _search_requests.setdefault(client_key, deque())
-        while requests and now - requests[0] >= SEARCH_WINDOW_SECONDS:
-            requests.popleft()
-        if len(requests) >= SEARCH_MAX_REQUESTS:
-            raise AmazonApiError("Too many Amazon searches. Please wait a minute and try again.", 429)
-        requests.append(now)
+        _consume_search_quota(client_key, now)
         cached = _search_cache.get(cache_key)
         if cached and now - cached[0] < SEARCH_CACHE_TTL_SECONDS:
             return cached[1]
@@ -360,3 +389,5 @@ def clear_caches() -> None:
     with _search_lock:
         _search_cache.clear()
         _search_requests.clear()
+        global _last_search_request_cleanup
+        _last_search_request_cleanup = 0.0
