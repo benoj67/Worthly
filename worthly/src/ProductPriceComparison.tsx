@@ -1,3 +1,4 @@
+import { Label } from './components/ui/label'
 import { useEffect, useMemo, useState } from 'react'
 import { getProductPrices, type ProductPrice } from './api/prices'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card'
@@ -172,12 +173,12 @@ function ProductPriceComparison({ productId }: Props) {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label
+                <Label
                   className="text-muted-foreground text-xs font-medium"
                   htmlFor="comparison-retailer"
                 >
                   Retailer
-                </label>
+                </Label>
                 <Select
                   value={retailerFilter}
                   onValueChange={(value: string | null) => setRetailerFilter(value ?? 'all')}
@@ -196,12 +197,12 @@ function ProductPriceComparison({ productId }: Props) {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <label
+                <Label
                   className="text-muted-foreground text-xs font-medium"
                   htmlFor="comparison-sort"
                 >
                   Sort offers
-                </label>
+                </Label>
                 <Select
                   value={sortMode}
                   onValueChange={(value: string | null) =>
@@ -219,7 +220,7 @@ function ProductPriceComparison({ productId }: Props) {
                 </Select>
               </div>
             </div>
-            <label className="text-muted-foreground mt-3 flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+            <Label className="text-muted-foreground mt-3 flex min-h-9 cursor-pointer items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={hideOlderPrices}
@@ -227,7 +228,7 @@ function ProductPriceComparison({ productId }: Props) {
                 className="accent-primary size-4"
               />
               Hide price records older than 30 days
-            </label>
+            </Label>
           </div>
         )}
 
