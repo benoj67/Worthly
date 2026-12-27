@@ -105,7 +105,9 @@ export default function CatalogueDuplicateReview({ adminToken, refreshKey = 0 }:
       </div>
 
       {error && (
-        <Alert variant="destructive" className="mt-4"><AlertDescription>{error}</AlertDescription></Alert>
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
       {loading && !data && (
         <p role="status" className="text-muted-foreground mt-4 text-sm">
