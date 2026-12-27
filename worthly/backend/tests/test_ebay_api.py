@@ -76,6 +76,7 @@ def test_search_mints_application_token_and_uses_canadian_marketplace(monkeypatc
                 "itemWebUrl": "https://www.ebay.ca/itm/123",
                 "condition": "New",
                 "seller": {"username": "seller"},
+                "itemCreationDate": "2026-12-26T10:00:00.000Z",
                 "buyingOptions": ["FIXED_PRICE"],
             }],
         }
@@ -88,6 +89,7 @@ def test_search_mints_application_token_and_uses_canadian_marketplace(monkeypatc
     assert result["items"][0]["price"] == "499.99"
     assert result["items"][0]["currency"] == "CAD"
     assert result["items"][0]["item_url"] == "https://www.ebay.ca/itm/123"
+    assert result["items"][0]["item_creation_date"] == "2026-12-26T10:00:00.000Z"
     assert calls[1][1]["Authorization"] == "Bearer temporary-token"
     assert calls[1][1]["X-EBAY-C-MARKETPLACE-ID"] == "EBAY_CA"
     assert "q=RTX+5070" in calls[1][0]

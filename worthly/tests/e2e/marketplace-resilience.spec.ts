@@ -339,7 +339,7 @@ test('sorts verified catalogue offers by freshness and clears comparisons for a 
   await page.getByRole('button', { name: /^search$/i }).click()
   await expect(page.getByText('Older verified headphones')).toBeVisible()
   await page.getByLabel('Sort combined results').click()
-  await page.getByRole('option', { name: 'Recently verified / recorded' }).click()
+  await page.getByRole('option', { name: 'Recently listed / verified / recorded' }).click()
   const cards = page.locator('#marketplace-results article.group')
   await expect(cards.first()).toContainText('Recently verified headphones')
   await page
@@ -513,7 +513,6 @@ test('clears condition filters when refreshed offers no longer contain that cond
   expect(ebayAttempts).toBe(2)
 })
 
-
 test('changes marketplace sorting without repeating retailer searches', async ({ page }) => {
   const requests = { ebay: 0, amazon: 0, catalogue: 0 }
 
@@ -527,8 +526,20 @@ test('changes marketplace sorting without repeating retailer searches', async ({
       contentType: 'application/json',
       body: JSON.stringify({
         items: [
-          { item_id: 'sort-expensive', title: 'Expensive headphones', price: 120, currency: 'CAD' },
-          { item_id: 'sort-cheap', title: 'Affordable headphones', price: 60, currency: 'CAD' },
+          {
+            item_id: 'sort-expensive',
+            title: 'Expensive headphones',
+            price: 120,
+            currency: 'CAD',
+            item_creation_date: '2026-12-20T10:00:00.000Z',
+          },
+          {
+            item_id: 'sort-cheap',
+            title: 'Affordable headphones',
+            price: 60,
+            currency: 'CAD',
+            item_creation_date: '2026-12-26T10:00:00.000Z',
+          },
         ],
       }),
     })
@@ -561,12 +572,15 @@ test('changes marketplace sorting without repeating retailer searches', async ({
   const sortControl = page.locator('#marketplace-sort')
   await sortControl.click()
   await page.getByRole('option', { name: 'Price: low to high' }).click()
-  await expect(
-    page.locator('#marketplace-results article').first(),
-  ).toContainText('Affordable headphones')
+  await expect(page.locator('#marketplace-results article').first()).toContainText(
+    'Affordable headphones',
+  )
 
   await sortControl.click()
-  await page.getByRole('option', { name: 'Recently verified / recorded' }).click()
+  await page.getByRole('option', { name: 'Recently listed / verified / recorded' }).click()
+  await expect(page.locator('#marketplace-results article').first()).toContainText(
+    'Affordable headphones',
+  )
   await sortControl.click()
   await page.getByRole('option', { name: 'Retailer: A to Z' }).click()
 
