@@ -165,3 +165,63 @@ def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(
     clock[0] += ebay_api._PUBLIC_SEARCH_WINDOW_SECONDS + 1
     ebay_api.search_public_items("fourth product", client_key="client-4")
     assert set(ebay_api._public_search_requests) == {"client-4"}
+
+
+def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    started = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    def fake_search(query, limit=20, offset=0, sort="bestMatch", filters=None):
+        calls.append(query)
+        started.set()
+        assert release.wait(timeout=2)
+        return {"items": [{"title": "Shared result"}], "total": 1}
+
+    monkeypatch.setattr(ebay_api, "search_items", fake_search)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [
+            pool.submit(ebay_api.search_public_items, "same product", f"client-{index}")
+            for index in range(8)
+        ]
+        assert started.wait(timeout=2)
+        release.set()
+        results = [future.result(timeout=3) for future in futures]
+
+    assert len(calls) == 1
+    assert all(result == results[0] for result in results)
+    assert ebay_api._public_search_inflight == {}
+
+
+def test_public_search_shares_failure_and_allows_retry(monkeypatch):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    started = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    def flaky_search(query, limit=20, offset=0, sort="bestMatch", filters=None):
+        calls.append(query)
+        if len(calls) == 1:
+            started.set()
+            assert release.wait(timeout=2)
+            raise ebay_api.EbayApiError("temporary upstream failure", status_code=503)
+        return {"items": [], "total": 0}
+
+    monkeypatch.setattr(ebay_api, "search_items", flaky_search)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        leader = pool.submit(ebay_api.search_public_items, "retry product", "client-a")
+        assert started.wait(timeout=2)
+        waiter = pool.submit(ebay_api.search_public_items, "retry product", "client-b")
+        release.set()
+        for future in (leader, waiter):
+            with pytest.raises(ebay_api.EbayApiError, match="temporary upstream failure"):
+                future.result(timeout=3)
+
+    assert ebay_api._public_search_inflight == {}
+    assert ebay_api.search_public_items("retry product", "client-c") == {"items": [], "total": 0}
+    assert len(calls) == 2
