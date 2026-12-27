@@ -351,6 +351,19 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         if (b.price === null) return -1
         return sort === 'price-asc' ? a.price - b.price : b.price - a.price
       })
+    if (sort === 'total-asc')
+      return [...filtered].sort((a, b) => {
+        if (a.currency !== b.currency) {
+          if (a.currency === 'CAD') return -1
+          if (b.currency === 'CAD') return 1
+          return a.currency.localeCompare(b.currency)
+        }
+        const aTotal = marketplaceKnownTotal(a.price, a.shipping)
+        const bTotal = marketplaceKnownTotal(b.price, b.shipping)
+        if (aTotal === null) return bTotal === null ? a.title.localeCompare(b.title) : 1
+        if (bTotal === null) return -1
+        return aTotal - bTotal || a.title.localeCompare(b.title)
+      })
     if (sort === 'newest')
       return [...filtered].sort((a, b) => {
         const aDate = latestMarketplaceTimestamp(a.sourceUpdatedAt, a.recordedAt, a.listedAt)
@@ -511,6 +524,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                 <SelectItem value="bestMatch">Best match</SelectItem>
                 <SelectItem value="price-asc">Price: low to high</SelectItem>
                 <SelectItem value="price-desc">Price: high to low</SelectItem>
+                <SelectItem value="total-asc">Lowest item + known shipping</SelectItem>
                 <SelectItem value="newest">Recently listed / verified / recorded</SelectItem>
                 <SelectItem value="retailer">Retailer: A to Z</SelectItem>
               </SelectContent>
