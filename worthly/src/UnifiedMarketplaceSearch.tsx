@@ -757,9 +757,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             )}
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
               {visibleOffers.map((offer) => {
-                const freshness = offer.source
-                  ? verificationFreshness(offer.sourceUpdatedAt)
-                  : null
+                const freshness = verificationFreshness(offer.sourceUpdatedAt)
                 const needsPriceRecheck = offer.source
                   ? marketplacePriceNeedsRecheck(offer.sourceUpdatedAt)
                   : false
