@@ -249,6 +249,11 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch):
         leader = pool.submit(amazon_api.search_public_items, "retry product", "client-a")
         assert started.wait(timeout=2)
         waiter = pool.submit(amazon_api.search_public_items, "retry product", "client-b")
+        import time
+        deadline = time.monotonic() + 2
+        while "client-b" not in amazon_api._search_requests and time.monotonic() < deadline:
+            time.sleep(0.005)
+        assert "client-b" in amazon_api._search_requests
         release.set()
         for future in (leader, waiter):
             with pytest.raises(amazon_api.AmazonApiError, match="temporary upstream failure"):
