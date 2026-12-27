@@ -99,7 +99,9 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
       </div>
 
       {error && (
-        <Alert variant="destructive" className="mt-4"><AlertDescription>{error}</AlertDescription></Alert>
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
       {health && (
         <>
