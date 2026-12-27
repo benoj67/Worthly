@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+from concurrent.futures import Future
 import threading
 import time
 from collections import deque
@@ -34,6 +35,7 @@ _cached_token: str | None = None
 _token_expires_at = 0.0
 _search_lock = threading.Lock()
 _search_cache: dict[str, tuple[float, dict]] = {}
+_search_inflight: dict[str, Future[dict]] = {}
 _search_requests: dict[str, deque[float]] = {}
 _last_search_request_cleanup = 0.0
 
@@ -372,13 +374,32 @@ def search_public_items(query: str, client_key: str, limit: int = 10, offset: in
             return cached[1]
         if cached:
             _search_cache.pop(cache_key, None)
-    result = search_items(normalized_query, limit=limit, offset=offset, sort=sort)
-    with _search_lock:
-        _search_cache[cache_key] = (time.monotonic(), result)
-        if len(_search_cache) > 200:
-            oldest = min(_search_cache, key=lambda key: _search_cache[key][0])
-            _search_cache.pop(oldest, None)
-    return result
+        pending = _search_inflight.get(cache_key)
+        is_leader = pending is None
+        if is_leader:
+            pending = Future()
+            _search_inflight[cache_key] = pending
+
+    if not is_leader:
+        return pending.result()
+
+    try:
+        result = search_items(normalized_query, limit=limit, offset=offset, sort=sort)
+        with _search_lock:
+            _search_cache[cache_key] = (time.monotonic(), result)
+            if len(_search_cache) > 200:
+                oldest = min(_search_cache, key=lambda key: _search_cache[key][0])
+                _search_cache.pop(oldest, None)
+            pending.set_result(result)
+        return result
+    except BaseException as exc:
+        with _search_lock:
+            pending.set_exception(exc)
+        raise
+    finally:
+        with _search_lock:
+            if _search_inflight.get(cache_key) is pending:
+                _search_inflight.pop(cache_key, None)
 
 
 def clear_caches() -> None:
