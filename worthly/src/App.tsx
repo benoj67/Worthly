@@ -1030,54 +1030,59 @@ function App() {
           className="border-border bg-muted/40 scroll-mt-24 border-y px-5 py-12"
         >
           <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2 lg:px-8">
-            <div className="overflow-hidden rounded-2xl bg-[#101c2c] p-6 text-white shadow-xl sm:p-8">
+            <div
+              data-testid="price-intelligence-card"
+              className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border p-6 shadow-sm sm:p-8"
+            >
               <div className="flex items-center gap-3">
-                <div className="rounded-xl bg-emerald-400/15 p-2.5 text-emerald-300">
+                <div className="bg-primary/10 text-primary rounded-xl p-2.5">
                   <TrendingDown size={24} />
                 </div>
                 <div>
                   <p className="text-lg font-bold">Price intelligence</p>
-                  <p className="text-sm text-slate-300">Understand the price before you buy.</p>
+                  <p className="text-muted-foreground text-sm">
+                    Understand the price before you buy.
+                  </p>
                 </div>
               </div>
-              <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.04] p-5">
+              <div className="border-border bg-muted/40 mt-8 rounded-xl border p-5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold tracking-[0.14em] text-slate-400 uppercase">
+                    <p className="text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase">
                       Price intelligence
                     </p>
                     <p className="mt-1 text-xl font-semibold">Make every price count</p>
                   </div>
-                  <Badge className="bg-emerald-400/15 text-emerald-300">Real data only</Badge>
+                  <Badge variant="secondary">Real data only</Badge>
                 </div>
-                <p className="mt-4 text-sm leading-6 text-slate-300">
+                <p className="text-muted-foreground mt-4 text-sm leading-6">
                   Worthly builds price history from recorded retailer offers. Open a product to see
                   its actual price observations when enough data is available.
                 </p>
                 <a
                   href="#products"
-                  className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-300 transition hover:text-emerald-200"
+                  className="text-primary hover:text-primary/80 mt-4 inline-flex items-center gap-2 text-sm font-semibold transition"
                 >
                   Explore product prices <ArrowRight size={15} />
                 </a>
               </div>
-              <ul className="mt-5 grid gap-2 text-sm text-slate-200 sm:grid-cols-2">
+              <ul className="text-muted-foreground mt-5 grid gap-2 text-sm sm:grid-cols-2">
                 <li>
-                  <Check size={15} className="mr-2 inline text-emerald-300" /> Price history charts
+                  <Check size={15} className="text-primary mr-2 inline" /> Price history charts
                 </li>
                 <li>
-                  <Check size={15} className="mr-2 inline text-emerald-300" /> Deal intelligence
+                  <Check size={15} className="text-primary mr-2 inline" /> Deal intelligence
                 </li>
                 <li>
-                  <Check size={15} className="mr-2 inline text-emerald-300" /> Price notifications
+                  <Check size={15} className="text-primary mr-2 inline" /> Price notifications
                 </li>
                 <li>
-                  <Check size={15} className="mr-2 inline text-emerald-300" /> Smart watchlists
+                  <Check size={15} className="text-primary mr-2 inline" /> Smart watchlists
                 </li>
               </ul>
               <a
                 href="#products"
-                className="mt-6 inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10"
+                className="border-border hover:bg-muted/60 mt-6 inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition"
               >
                 Explore price history <ArrowRight size={15} />
               </a>
