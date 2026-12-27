@@ -1,3 +1,4 @@
+import { Label } from './components/ui/label'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { trackAffiliateClick } from './api/products'
 import {
@@ -437,12 +438,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
 
         <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="grid gap-1.5">
-            <label
+            <Label
               htmlFor="marketplace-retailer"
               className="text-muted-foreground text-xs font-medium"
             >
               Retailer
-            </label>
+            </Label>
             <Select
               value={retailer}
               onValueChange={(value: string | null) => setRetailer(value || 'all')}
@@ -463,12 +464,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <label
+            <Label
               htmlFor="marketplace-condition"
               className="text-muted-foreground text-xs font-medium"
             >
               Condition
-            </label>
+            </Label>
             <Select
               value={condition}
               onValueChange={(value: string | null) => setCondition(value || 'all')}
@@ -487,12 +488,12 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <label
+            <Label
               htmlFor="marketplace-currency"
               className="text-muted-foreground text-xs font-medium"
             >
               Currency
-            </label>
+            </Label>
             <Select
               value={currency}
               onValueChange={(value: string | null) => setCurrency(value || 'all')}
@@ -511,9 +512,9 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <label htmlFor="marketplace-sort" className="text-muted-foreground text-xs font-medium">
+            <Label htmlFor="marketplace-sort" className="text-muted-foreground text-xs font-medium">
               Sort combined results
-            </label>
+            </Label>
             <Select
               value={sort}
               onValueChange={(value: string | null) => setSort(value || 'bestMatch')}
