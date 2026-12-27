@@ -66,3 +66,24 @@ export function latestMarketplaceTimestamp(
 
   return timestamps.length ? Math.max(...timestamps) : null
 }
+
+
+/** Returns item price plus known shipping, or null when either amount is unknown. */
+export function marketplaceKnownTotal(
+  price: number | null,
+  shipping: number | null,
+): number | null {
+  if (
+    price === null ||
+    shipping === null ||
+    !Number.isFinite(price) ||
+    !Number.isFinite(shipping) ||
+    price < 0 ||
+    shipping < 0
+  ) {
+    return null
+  }
+
+  const total = price + shipping
+  return Number.isFinite(total) ? total : null
+}
