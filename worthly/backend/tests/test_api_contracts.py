@@ -151,3 +151,38 @@ def test_amazon_upstream_failure_is_returned_as_safe_api_error(client, monkeypat
 
     assert response.status_code == 503
     assert response.json() == {"detail": "Amazon catalogue access is unavailable."}
+
+
+
+def test_affiliate_click_endpoint_rate_limits_repeated_client_events(client, monkeypatch):
+    monkeypatch.setattr(main, "AFFILIATE_CLICK_MAX_REQUESTS", 1)
+    monkeypatch.setattr(main, "AFFILIATE_CLICK_WINDOW_SECONDS", 60)
+
+    payload = {
+        "retailer": "Amazon.ca",
+        "placement": "amazon_search",
+    }
+    first = client.post("/api/affiliate-clicks", json=payload)
+    second = client.post("/api/affiliate-clicks", json=payload)
+
+    assert first.status_code == 202
+    assert first.json() == {"accepted": True}
+    assert second.status_code == 429
+    assert second.headers["retry-after"] == "60"
+    assert second.json()["detail"] == "Too many click events. Please try again shortly."
+
+
+def test_affiliate_click_rate_limit_state_is_bounded_and_expires(monkeypatch):
+    monkeypatch.setattr(main, "AFFILIATE_CLICK_MAX_CLIENTS", 2)
+    monkeypatch.setattr(main, "AFFILIATE_CLICK_WINDOW_SECONDS", 60)
+    main._affiliate_click_requests.clear()
+    monkeypatch.setattr(main, "_last_affiliate_click_cleanup", 0.0)
+
+    assert main._consume_affiliate_click_quota("client-1", now=100.0)
+    assert main._consume_affiliate_click_quota("client-2", now=100.0)
+    assert main._consume_affiliate_click_quota("client-3", now=100.0)
+    assert len(main._affiliate_click_requests) == 2
+    assert "client-1" not in main._affiliate_click_requests
+
+    assert main._consume_affiliate_click_quota("client-4", now=161.0)
+    assert set(main._affiliate_click_requests) == {"client-4"}
