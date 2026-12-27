@@ -197,3 +197,68 @@ def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(
     clock[0] += amazon_api.SEARCH_WINDOW_SECONDS + 1
     amazon_api.search_public_items("fourth product", client_key="client-4")
     assert set(amazon_api._search_requests) == {"client-4"}
+
+
+def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    started = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    def fake_search(query, **kwargs):
+        calls.append(query)
+        started.set()
+        assert release.wait(timeout=2)
+        return {"items": [{"title": "Shared result"}], "total": 1}
+
+    monkeypatch.setattr(amazon_api, "search_items", fake_search)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [
+            pool.submit(amazon_api.search_public_items, "same product", f"client-{index}")
+            for index in range(8)
+        ]
+        assert started.wait(timeout=2)
+        release.set()
+        results = [future.result(timeout=3) for future in futures]
+
+    assert len(calls) == 1
+    assert all(result == results[0] for result in results)
+    assert amazon_api._search_inflight == {}
+
+
+def test_public_search_shares_failure_and_allows_retry(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+
+    started = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    def flaky_search(query, **kwargs):
+        calls.append(query)
+        if len(calls) == 1:
+            started.set()
+            assert release.wait(timeout=2)
+            raise amazon_api.AmazonApiError("temporary upstream failure", 503)
+        return {"items": [], "total": 0}
+
+    monkeypatch.setattr(amazon_api, "search_items", flaky_search)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        leader = pool.submit(amazon_api.search_public_items, "retry product", "client-a")
+        assert started.wait(timeout=2)
+        waiter = pool.submit(amazon_api.search_public_items, "retry product", "client-b")
+        import time
+        deadline = time.monotonic() + 2
+        while "client-b" not in amazon_api._search_requests and time.monotonic() < deadline:
+            time.sleep(0.005)
+        assert "client-b" in amazon_api._search_requests
+        release.set()
+        for future in (leader, waiter):
+            with pytest.raises(amazon_api.AmazonApiError, match="temporary upstream failure"):
+                future.result(timeout=3)
+
+    assert amazon_api._search_inflight == {}
+    assert amazon_api.search_public_items("retry product", "client-c") == {"items": [], "total": 0}
+    assert len(calls) == 2
