@@ -111,16 +111,24 @@ app = FastAPI(
     version="0.1.0",
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
+DEFAULT_CORS_ORIGINS = [
     "http://localhost:5173",
     "https://benoj67.github.io",
     "https://worthly.benoj67.workers.dev",
-],
+]
+configured_cors_origins = os.getenv("WORTHLY_CORS_ORIGINS")
+cors_origins = (
+    [origin.strip().rstrip("/") for origin in configured_cors_origins.split(",") if origin.strip()]
+    if configured_cors_origins
+    else DEFAULT_CORS_ORIGINS
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 def get_db():
