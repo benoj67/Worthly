@@ -35,8 +35,6 @@ jobs:
         run: |
           test -s bun.lock
           bun install --frozen-lockfile
-      - name: Install Playwright test runner
-        run: bun add --no-save @playwright/test @axe-core/playwright
       - name: Build Worthly for browser testing
         run: bun run build
         env:
