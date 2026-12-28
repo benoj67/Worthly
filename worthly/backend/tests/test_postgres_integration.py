@@ -1,5 +1,8 @@
 import os
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from decimal import Decimal
 from pathlib import Path
 
@@ -9,11 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pytest
 from sqlalchemy import create_engine, inspect, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 from testcontainers.community.postgres import PostgresContainer
 
 import models
 from database import Base
+from rakuten_feed import ParsedCatalog, RakutenProduct
+from rakuten_import import import_rakuten_catalog
 
 
 @pytest.mark.integration
@@ -167,3 +172,80 @@ def test_alembic_migrations_upgrade_and_downgrade_on_postgres():
                 os.environ.pop("DATABASE_URL_MIGRATIONS", None)
             else:
                 os.environ["DATABASE_URL_MIGRATIONS"] = previous_migration_url
+
+
+@pytest.mark.integration
+def test_concurrent_rakuten_imports_for_same_retailer_are_serialized():
+    with PostgresContainer("postgres:16-alpine", driver=None) as postgres:
+        connection_url = postgres.get_connection_url(driver=None).replace(
+            "postgresql://", "postgresql+psycopg://", 1
+        )
+        engine = create_engine(connection_url, pool_size=5)
+        session_factory = sessionmaker(bind=engine)
+        try:
+            Base.metadata.create_all(bind=engine)
+            with session_factory() as setup:
+                retailer = models.Retailer(
+                    name="Concurrent Rakuten Integration Retailer",
+                    website="https://example.com",
+                )
+                setup.add(retailer)
+                setup.commit()
+                retailer_id = retailer.id
+
+            item = RakutenProduct(
+                product_id="concurrent-product-1",
+                name="Concurrent Import Product",
+                sku="CONCURRENT-SKU-1",
+                category="Computers",
+                product_url="https://example.com/product",
+                image_url="https://example.com/image.jpg",
+                buy_url="https://example.com/buy",
+                description=None,
+                price=Decimal("899.99"),
+                retail_price=Decimal("999.99"),
+                brand="Example Brand",
+                manufacturer_part_number=None,
+                availability="in-stock",
+                upc="012345678905",
+                currency="CAD",
+                attributes=(),
+            )
+            catalog = ParsedCatalog(
+                merchant_id="concurrent-merchant",
+                merchant_name="Concurrent Merchant",
+                generated_at="2026-12-28T00:00:00Z",
+                products=(item,),
+                declared_product_count=1,
+                is_delta=False,
+            )
+
+            first_session = session_factory()
+            first_session.query(models.Retailer).filter(
+                models.Retailer.id == retailer_id
+            ).with_for_update().one()
+            started = threading.Event()
+
+            def import_in_second_session():
+                with session_factory() as second_session:
+                    started.set()
+                    return import_rakuten_catalog(second_session, catalog, retailer_id)
+
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                future = executor.submit(import_in_second_session)
+                assert started.wait(timeout=5)
+                # The second transaction must wait for the first retailer lock.
+                assert not future.done()
+                first_session.commit()
+                result = future.result(timeout=15)
+
+            assert result["created_products"] == 1
+            assert result["created_offers"] == 1
+            with session_factory() as verify:
+                assert verify.query(models.Product).count() == 1
+                assert verify.query(models.RetailerOffer).count() == 1
+                assert verify.query(models.ProductPrice).count() == 1
+        finally:
+            if "first_session" in locals():
+                first_session.close()
+            engine.dispose()
