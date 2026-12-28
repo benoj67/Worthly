@@ -48,6 +48,8 @@ jobs:
         run: |
           bunx prettier tests/e2e/home.spec.ts > /tmp/home.spec.formatted.ts
           diff -u tests/e2e/home.spec.ts /tmp/home.spec.formatted.ts || true
+          bunx prettier tests/unit/storage.test.ts > /tmp/storage.test.formatted.ts
+          diff -u tests/unit/storage.test.ts /tmp/storage.test.formatted.ts || true
 
       - name: Check formatting across the frontend
         run: bun run format:check

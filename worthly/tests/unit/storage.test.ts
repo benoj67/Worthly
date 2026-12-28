@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { persistWatchlist } from '../../src/lib/storage'
+import { parsePriceAlerts, persistPriceAlerts, readPriceAlerts } from '../../src/lib/priceAlerts'
 
 describe('watchlist storage', () => {
   it('persists current and legacy watchlists as JSON', () => {
@@ -22,5 +23,62 @@ describe('watchlist storage', () => {
 
     expect(() => persistWatchlist(storage, [4], [])).not.toThrow()
     expect(persistWatchlist(storage, [4], [])).toBe(false)
+  })
+})
+
+describe('price alert storage', () => {
+  it('loads valid targets and ignores malformed or unsafe entries', () => {
+    expect(parsePriceAlerts('{invalid json')).toEqual([])
+    expect(
+      parsePriceAlerts(JSON.stringify({ productName: 'Headphones', targetPrice: 50 })),
+    ).toEqual([])
+    expect(
+      parsePriceAlerts(
+        JSON.stringify([
+          { productName: 'Headphones', targetPrice: 50 },
+          { productName: ' ', targetPrice: 20 },
+          { productName: 'Keyboard', targetPrice: null },
+          { productName: 'Mouse', targetPrice: -1 },
+          null,
+          { productName: 'Laptop', targetPrice: 900 },
+        ]),
+      ),
+    ).toEqual([
+      { productName: 'Headphones', targetPrice: 50 },
+      { productName: 'Laptop', targetPrice: 900 },
+    ])
+  })
+
+  it('keeps the newest duplicate target and safely handles unavailable storage', () => {
+    const values = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    }
+    const targets = [
+      { productName: 'Headphones', targetPrice: 75 },
+      { productName: 'Headphones', targetPrice: 60 },
+    ]
+
+    expect(parsePriceAlerts(JSON.stringify(targets))).toEqual([targets[1]])
+    expect(persistPriceAlerts(storage, [targets[1]])).toBe(true)
+    expect(readPriceAlerts(storage)).toEqual([targets[1]])
+    expect(
+      readPriceAlerts({
+        getItem: () => {
+          throw new Error('Storage blocked')
+        },
+      }),
+    ).toEqual([])
+    expect(
+      persistPriceAlerts(
+        {
+          setItem: () => {
+            throw new Error('Storage full')
+          },
+        },
+        targets,
+      ),
+    ).toBe(false)
   })
 })
