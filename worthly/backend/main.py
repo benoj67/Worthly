@@ -1,31 +1,27 @@
-import logging
 import gzip
 import io
-from fastapi import Request
-from rakuten_feed import parse_product_catalog
-from rakuten_import import import_rakuten_catalog
-import ebay_api
-import amazon_api
+import logging
 import os
 import secrets
 import threading
 import time
 from collections import deque
 
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-
-from fastapi import FastAPI, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
-from database import engine
-from fastapi import Depends, HTTPException
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+import amazon_api
 import crud
-import schemas
-from database import SessionLocal
+import ebay_api
 import models
+import schemas
+from database import SessionLocal, engine
+from rakuten_feed import parse_product_catalog
+from rakuten_import import import_rakuten_catalog
 
 logger = logging.getLogger(__name__)
 admin_bearer = HTTPBearer(auto_error=False)

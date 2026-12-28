@@ -1,10 +1,9 @@
+from datetime import datetime
+from decimal import Decimal
 from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-
-from datetime import datetime
-from decimal import Decimal
 
 from identifier_utils import has_valid_gtin_check_digit, normalize_identifier
 

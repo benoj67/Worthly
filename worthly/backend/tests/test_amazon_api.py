@@ -6,6 +6,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
+
 import amazon_api
 
 
@@ -266,8 +267,8 @@ def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch):
 
 
 def test_public_search_shares_failure_and_allows_retry(monkeypatch):
-    from concurrent.futures import ThreadPoolExecutor
     import threading
+    from concurrent.futures import ThreadPoolExecutor
 
     started = threading.Event()
     release = threading.Event()

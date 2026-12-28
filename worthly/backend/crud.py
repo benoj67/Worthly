@@ -1,7 +1,8 @@
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
-from sqlalchemy import and_, or_, func
-from datetime import datetime, timedelta, timezone
 
 import models
 import schemas
