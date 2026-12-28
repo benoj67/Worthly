@@ -28,7 +28,9 @@ def db():
         engine.dispose()
 
 
-def add_price(db, product, retailer, amount, recorded_at, *, offer=None, in_stock=True, currency="CAD"):
+def add_price(
+    db, product, retailer, amount, recorded_at, *, offer=None, in_stock=True, currency="CAD"
+):
     value = models.ProductPrice(
         product_id=product.id,
         retailer_id=retailer.id,
@@ -135,7 +137,10 @@ def test_comparison_groups_currencies_before_comparing_amounts(db):
     add_price(db, product, usd_store, "599.99", now, currency="USD")
     db.commit()
     results = crud.compare_product_prices(db, product.id)
-    assert [(row[0].currency, row[0].price) for row in results] == [("CAD", Decimal("899.99")), ("USD", Decimal("599.99"))]
+    assert [(row[0].currency, row[0].price) for row in results] == [
+        ("CAD", Decimal("899.99")),
+        ("USD", Decimal("599.99")),
+    ]
 
 
 def test_price_analytics_uses_only_cad_records(db):
@@ -154,7 +159,6 @@ def test_price_analytics_uses_only_cad_records(db):
     assert analytics["average_price"] == Decimal("850.00")
     assert analytics["lowest_price"] == Decimal("800.00")
     assert analytics["highest_price"] == Decimal("900.00")
-
 
 
 def test_comparison_returns_offers_from_multiple_retailers_with_shipping(db):

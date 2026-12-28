@@ -14,61 +14,70 @@ def get_affiliate_click_summary(db: Session):
     since_7_days = now - timedelta(days=7)
     since_30_days = now - timedelta(days=30)
 
-    clicks_7_days = db.query(func.count(models.AffiliateClick.id)).filter(
-        models.AffiliateClick.created_at >= since_7_days
-    ).scalar() or 0
-    clicks_30_days = db.query(func.count(models.AffiliateClick.id)).filter(
-        models.AffiliateClick.created_at >= since_30_days
-    ).scalar() or 0
+    clicks_7_days = (
+        db.query(func.count(models.AffiliateClick.id))
+        .filter(models.AffiliateClick.created_at >= since_7_days)
+        .scalar()
+        or 0
+    )
+    clicks_30_days = (
+        db.query(func.count(models.AffiliateClick.id))
+        .filter(models.AffiliateClick.created_at >= since_30_days)
+        .scalar()
+        or 0
+    )
 
-    retailer_rows = db.query(
-        models.AffiliateClick.retailer,
-        func.count(models.AffiliateClick.id),
-    ).filter(
-        models.AffiliateClick.created_at >= since_30_days
-    ).group_by(
-        models.AffiliateClick.retailer
-    ).order_by(
-        func.count(models.AffiliateClick.id).desc()
-    ).limit(10).all()
+    retailer_rows = (
+        db.query(
+            models.AffiliateClick.retailer,
+            func.count(models.AffiliateClick.id),
+        )
+        .filter(models.AffiliateClick.created_at >= since_30_days)
+        .group_by(models.AffiliateClick.retailer)
+        .order_by(func.count(models.AffiliateClick.id).desc())
+        .limit(10)
+        .all()
+    )
 
-    placement_rows = db.query(
-        models.AffiliateClick.placement,
-        func.count(models.AffiliateClick.id),
-    ).filter(
-        models.AffiliateClick.created_at >= since_30_days
-    ).group_by(
-        models.AffiliateClick.placement
-    ).order_by(
-        func.count(models.AffiliateClick.id).desc()
-    ).all()
+    placement_rows = (
+        db.query(
+            models.AffiliateClick.placement,
+            func.count(models.AffiliateClick.id),
+        )
+        .filter(models.AffiliateClick.created_at >= since_30_days)
+        .group_by(models.AffiliateClick.placement)
+        .order_by(func.count(models.AffiliateClick.id).desc())
+        .all()
+    )
 
-    product_rows = db.query(
-        models.Product.id,
-        models.Product.name,
-        func.count(models.AffiliateClick.id),
-    ).join(
-        models.AffiliateClick,
-        models.AffiliateClick.product_id == models.Product.id,
-    ).filter(
-        models.AffiliateClick.created_at >= since_30_days
-    ).group_by(
-        models.Product.id,
-        models.Product.name,
-    ).order_by(
-        func.count(models.AffiliateClick.id).desc()
-    ).limit(10).all()
+    product_rows = (
+        db.query(
+            models.Product.id,
+            models.Product.name,
+            func.count(models.AffiliateClick.id),
+        )
+        .join(
+            models.AffiliateClick,
+            models.AffiliateClick.product_id == models.Product.id,
+        )
+        .filter(models.AffiliateClick.created_at >= since_30_days)
+        .group_by(
+            models.Product.id,
+            models.Product.name,
+        )
+        .order_by(func.count(models.AffiliateClick.id).desc())
+        .limit(10)
+        .all()
+    )
 
     return {
         "last_7_days": clicks_7_days,
         "last_30_days": clicks_30_days,
         "by_retailer_30_days": [
-            {"retailer": retailer, "clicks": count}
-            for retailer, count in retailer_rows
+            {"retailer": retailer, "clicks": count} for retailer, count in retailer_rows
         ],
         "by_placement_30_days": [
-            {"placement": placement, "clicks": count}
-            for placement, count in placement_rows
+            {"placement": placement, "clicks": count} for placement, count in placement_rows
         ],
         "top_products_30_days": [
             {"product_id": product_id, "product_name": name, "clicks": count}
@@ -90,9 +99,7 @@ def record_affiliate_click(db: Session, click: schemas.AffiliateClickCreate):
 
 def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
     """Create or refresh one eBay offer and its price history atomically."""
-    retailer = db.query(models.Retailer).filter(
-        models.Retailer.name.ilike("eBay Canada")
-    ).first()
+    retailer = db.query(models.Retailer).filter(models.Retailer.name.ilike("eBay Canada")).first()
     if retailer is None:
         retailer = models.Retailer(
             name="eBay Canada",
@@ -101,17 +108,25 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
         db.add(retailer)
         db.flush()
 
-    offer = db.query(models.RetailerOffer).filter(
-        models.RetailerOffer.retailer_id == retailer.id,
-        models.RetailerOffer.external_product_id == listing.item_id,
-    ).first()
+    offer = (
+        db.query(models.RetailerOffer)
+        .filter(
+            models.RetailerOffer.retailer_id == retailer.id,
+            models.RetailerOffer.external_product_id == listing.item_id,
+        )
+        .first()
+    )
 
     matched_by_gtin = None
     if listing.gtin:
-        matching_identifiers = db.query(models.ProductIdentifier).filter(
-            models.ProductIdentifier.identifier_type.in_({"GTIN", "UPC", "EAN"}),
-            models.ProductIdentifier.normalized_value == listing.gtin,
-        ).all()
+        matching_identifiers = (
+            db.query(models.ProductIdentifier)
+            .filter(
+                models.ProductIdentifier.identifier_type.in_({"GTIN", "UPC", "EAN"}),
+                models.ProductIdentifier.normalized_value == listing.gtin,
+            )
+            .all()
+        )
         matched_product_ids = {item.product_id for item in matching_identifiers}
         if len(matched_product_ids) > 1:
             raise ValueError("This GTIN is associated with conflicting catalogue products.")
@@ -119,20 +134,26 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
             matched_by_gtin = db.get(models.Product, next(iter(matched_product_ids)))
 
     if offer is not None:
-        product = db.query(models.Product).filter(
-            models.Product.id == offer.product_id
-        ).first()
+        product = db.query(models.Product).filter(models.Product.id == offer.product_id).first()
         if product is None:
             raise ValueError("The existing eBay listing is linked to a missing product.")
         if matched_by_gtin is not None and matched_by_gtin.id != product.id:
             raise ValueError("The eBay listing GTIN conflicts with its existing product link.")
         if listing.gtin:
-            existing_product_gtins = db.query(models.ProductIdentifier).filter(
-                models.ProductIdentifier.product_id == product.id,
-                models.ProductIdentifier.identifier_type.in_({"GTIN", "UPC", "EAN"}),
-            ).all()
-            if any(identifier.normalized_value != listing.gtin for identifier in existing_product_gtins):
-                raise ValueError("The eBay listing GTIN conflicts with its existing product identifiers.")
+            existing_product_gtins = (
+                db.query(models.ProductIdentifier)
+                .filter(
+                    models.ProductIdentifier.product_id == product.id,
+                    models.ProductIdentifier.identifier_type.in_({"GTIN", "UPC", "EAN"}),
+                )
+                .all()
+            )
+            if any(
+                identifier.normalized_value != listing.gtin for identifier in existing_product_gtins
+            ):
+                raise ValueError(
+                    "The eBay listing GTIN conflicts with its existing product identifiers."
+                )
         # Keep the canonical product title stable when a seller edits a listing.
         if not product.image_url and listing.image_url:
             product.image_url = listing.image_url
@@ -152,19 +173,25 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
         db.flush()
 
     if listing.gtin:
-        existing_gtin = db.query(models.ProductIdentifier).filter(
-            models.ProductIdentifier.product_id == product.id,
-            models.ProductIdentifier.identifier_type == "GTIN",
-            models.ProductIdentifier.normalized_value == listing.gtin,
-        ).first()
+        existing_gtin = (
+            db.query(models.ProductIdentifier)
+            .filter(
+                models.ProductIdentifier.product_id == product.id,
+                models.ProductIdentifier.identifier_type == "GTIN",
+                models.ProductIdentifier.normalized_value == listing.gtin,
+            )
+            .first()
+        )
         if existing_gtin is None:
-            db.add(models.ProductIdentifier(
-                product_id=product.id,
-                identifier_type="GTIN",
-                identifier_value=listing.gtin,
-                normalized_value=listing.gtin,
-                source="eBay Browse API",
-            ))
+            db.add(
+                models.ProductIdentifier(
+                    product_id=product.id,
+                    identifier_type="GTIN",
+                    identifier_value=listing.gtin,
+                    normalized_value=listing.gtin,
+                    source="eBay Browse API",
+                )
+            )
 
     if offer is None:
         offer = models.RetailerOffer(
@@ -186,12 +213,15 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
     # Track the latest successful retailer verification separately from price changes.
     offer.source_updated_at = datetime.now(timezone.utc)
 
-    latest_price = db.query(models.ProductPrice).filter(
-        models.ProductPrice.offer_id == offer.id
-    ).order_by(
-        models.ProductPrice.recorded_at.desc(),
-        models.ProductPrice.id.desc(),
-    ).first()
+    latest_price = (
+        db.query(models.ProductPrice)
+        .filter(models.ProductPrice.offer_id == offer.id)
+        .order_by(
+            models.ProductPrice.recorded_at.desc(),
+            models.ProductPrice.id.desc(),
+        )
+        .first()
+    )
 
     price_changed = (
         latest_price is None
@@ -200,15 +230,17 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
         or not latest_price.in_stock
     )
     if price_changed:
-        db.add(models.ProductPrice(
-            product_id=product.id,
-            retailer_id=retailer.id,
-            offer_id=offer.id,
-            price=listing.price,
-            currency=listing.currency,
-            product_url=listing.item_url,
-            in_stock=True,
-        ))
+        db.add(
+            models.ProductPrice(
+                product_id=product.id,
+                retailer_id=retailer.id,
+                offer_id=offer.id,
+                price=listing.price,
+                currency=listing.currency,
+                product_url=listing.item_url,
+                in_stock=True,
+            )
+        )
 
     try:
         db.commit()
@@ -228,15 +260,19 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
 
 
 def create_product(db: Session, product: schemas.ProductCreate):
-    existing_product = db.query(models.Product).filter(
-        models.Product.name.ilike(product.name),
-        models.Product.brand.ilike(product.brand)
-        if product.brand
-        else models.Product.brand.is_(None),
-        models.Product.model_number.ilike(product.model_number)
-        if product.model_number
-        else models.Product.model_number.is_(None),
-    ).first()
+    existing_product = (
+        db.query(models.Product)
+        .filter(
+            models.Product.name.ilike(product.name),
+            models.Product.brand.ilike(product.brand)
+            if product.brand
+            else models.Product.brand.is_(None),
+            models.Product.model_number.ilike(product.model_number)
+            if product.model_number
+            else models.Product.model_number.is_(None),
+        )
+        .first()
+    )
 
     if existing_product:
         return existing_product
@@ -283,7 +319,6 @@ def get_products(
     return query.offset(offset).limit(limit).all()
 
 
-
 def search_catalogue_offers(
     db: Session,
     search: str,
@@ -307,49 +342,62 @@ def search_catalogue_offers(
             newer_price.retailer_id == price.retailer_id,
         ),
     )
-    newer_exists = db.query(newer_price.id).filter(
-        same_listing,
-        or_(
-            newer_price.recorded_at > price.recorded_at,
-            and_(
-                newer_price.recorded_at == price.recorded_at,
-                newer_price.id > price.id,
+    newer_exists = (
+        db.query(newer_price.id)
+        .filter(
+            same_listing,
+            or_(
+                newer_price.recorded_at > price.recorded_at,
+                and_(
+                    newer_price.recorded_at == price.recorded_at,
+                    newer_price.id > price.id,
+                ),
             ),
-        ),
-    ).exists()
+        )
+        .exists()
+    )
 
-    query = db.query(
-        price.id.label("price_id"),
-        price.product_id,
-        price.price,
-        price.currency,
-        price.recorded_at,
-        models.Product.name.label("product_name"),
-        models.Product.brand,
-        models.Retailer.name.label("retailer_name"),
-        models.RetailerOffer.buy_url,
-        models.RetailerOffer.product_url.label("offer_product_url"),
-        models.RetailerOffer.image_url.label("offer_image_url"),
-        models.RetailerOffer.shipping_information,
-        models.RetailerOffer.availability,
-        models.RetailerOffer.source_updated_at,
-        models.Product.image_url.label("product_image_url"),
-    ).join(
-        models.Product, models.Product.id == price.product_id,
-    ).join(
-        models.Retailer, models.Retailer.id == price.retailer_id,
-    ).outerjoin(
-        models.RetailerOffer, models.RetailerOffer.id == price.offer_id,
-    ).filter(
-        or_(
-            models.Product.name.ilike(f"%{query_text}%"),
-            models.Product.brand.ilike(f"%{query_text}%"),
-            models.Product.model_number.ilike(f"%{query_text}%"),
-            models.Product.category.ilike(f"%{query_text}%"),
-        ),
-        price.in_stock.is_(True),
-        or_(price.offer_id.is_(None), models.RetailerOffer.is_active.is_(True)),
-        ~newer_exists,
+    query = (
+        db.query(
+            price.id.label("price_id"),
+            price.product_id,
+            price.price,
+            price.currency,
+            price.recorded_at,
+            models.Product.name.label("product_name"),
+            models.Product.brand,
+            models.Retailer.name.label("retailer_name"),
+            models.RetailerOffer.buy_url,
+            models.RetailerOffer.product_url.label("offer_product_url"),
+            models.RetailerOffer.image_url.label("offer_image_url"),
+            models.RetailerOffer.shipping_information,
+            models.RetailerOffer.availability,
+            models.RetailerOffer.source_updated_at,
+            models.Product.image_url.label("product_image_url"),
+        )
+        .join(
+            models.Product,
+            models.Product.id == price.product_id,
+        )
+        .join(
+            models.Retailer,
+            models.Retailer.id == price.retailer_id,
+        )
+        .outerjoin(
+            models.RetailerOffer,
+            models.RetailerOffer.id == price.offer_id,
+        )
+        .filter(
+            or_(
+                models.Product.name.ilike(f"%{query_text}%"),
+                models.Product.brand.ilike(f"%{query_text}%"),
+                models.Product.model_number.ilike(f"%{query_text}%"),
+                models.Product.category.ilike(f"%{query_text}%"),
+            ),
+            price.in_stock.is_(True),
+            or_(price.offer_id.is_(None), models.RetailerOffer.is_active.is_(True)),
+            ~newer_exists,
+        )
     )
 
     if sort_by == "price":
@@ -357,7 +405,9 @@ def search_catalogue_offers(
     elif sort_by == "newest":
         query = query.order_by(price.recorded_at.desc(), price.id.desc())
     else:
-        query = query.order_by(models.Product.name.asc(), models.Retailer.name.asc(), price.price.asc())
+        query = query.order_by(
+            models.Product.name.asc(), models.Retailer.name.asc(), price.price.asc()
+        )
 
     rows = query.offset(offset).limit(limit).all()
     return [
@@ -395,15 +445,11 @@ def get_product_categories(db: Session):
 
 
 def get_product(db: Session, product_id: int):
-    return db.query(models.Product).filter(
-        models.Product.id == product_id
-    ).first()
+    return db.query(models.Product).filter(models.Product.id == product_id).first()
 
 
 def create_retailer(db: Session, retailer: schemas.RetailerCreate):
-    existing = db.query(models.Retailer).filter(
-        models.Retailer.name.ilike(retailer.name)
-    ).first()
+    existing = db.query(models.Retailer).filter(models.Retailer.name.ilike(retailer.name)).first()
 
     if existing:
         return existing
@@ -418,33 +464,32 @@ def create_retailer(db: Session, retailer: schemas.RetailerCreate):
 
 
 def get_retailers(db: Session):
-    return db.query(models.Retailer).order_by(
-        models.Retailer.name
-    ).all()
+    return db.query(models.Retailer).order_by(models.Retailer.name).all()
 
 
 def create_product_price(
     db: Session,
     price: schemas.ProductPriceCreate,
 ):
-    product = db.query(models.Product).filter(
-        models.Product.id == price.product_id
-    ).first()
+    product = db.query(models.Product).filter(models.Product.id == price.product_id).first()
 
-    retailer = db.query(models.Retailer).filter(
-        models.Retailer.id == price.retailer_id
-    ).first()
+    retailer = db.query(models.Retailer).filter(models.Retailer.id == price.retailer_id).first()
 
     if not product or not retailer:
         return None
 
-    latest_price = db.query(models.ProductPrice).filter(
-        models.ProductPrice.product_id == price.product_id,
-        models.ProductPrice.retailer_id == price.retailer_id,
-    ).order_by(
-        models.ProductPrice.recorded_at.desc(),
-        models.ProductPrice.id.desc(),
-    ).first()
+    latest_price = (
+        db.query(models.ProductPrice)
+        .filter(
+            models.ProductPrice.product_id == price.product_id,
+            models.ProductPrice.retailer_id == price.retailer_id,
+        )
+        .order_by(
+            models.ProductPrice.recorded_at.desc(),
+            models.ProductPrice.id.desc(),
+        )
+        .first()
+    )
 
     if (
         latest_price
@@ -489,16 +534,20 @@ def compare_product_prices(db: Session, product_id: int):
             newer_price.retailer_id == price.retailer_id,
         ),
     )
-    newer_record_exists = db.query(newer_price.id).filter(
-        same_listing,
-        or_(
-            newer_price.recorded_at > price.recorded_at,
-            and_(
-                newer_price.recorded_at == price.recorded_at,
-                newer_price.id > price.id,
+    newer_record_exists = (
+        db.query(newer_price.id)
+        .filter(
+            same_listing,
+            or_(
+                newer_price.recorded_at > price.recorded_at,
+                and_(
+                    newer_price.recorded_at == price.recorded_at,
+                    newer_price.id > price.id,
+                ),
             ),
-        ),
-    ).exists()
+        )
+        .exists()
+    )
 
     return (
         db.query(
@@ -532,25 +581,32 @@ def compare_product_prices(db: Session, product_id: int):
 
 def get_product_price_analytics(db: Session, product_id: int):
     # Keep averages and deal-score inputs in one currency.
-    prices = db.query(
-        func.count(models.ProductPrice.id).label("price_count"),
-        func.avg(models.ProductPrice.price).label("average_price"),
-        func.min(models.ProductPrice.price).label("lowest_price"),
-        func.max(models.ProductPrice.price).label("highest_price"),
-    ).filter(
-        models.ProductPrice.product_id == product_id,
-        models.ProductPrice.currency == "CAD",
-    ).first()
+    prices = (
+        db.query(
+            func.count(models.ProductPrice.id).label("price_count"),
+            func.avg(models.ProductPrice.price).label("average_price"),
+            func.min(models.ProductPrice.price).label("lowest_price"),
+            func.max(models.ProductPrice.price).label("highest_price"),
+        )
+        .filter(
+            models.ProductPrice.product_id == product_id,
+            models.ProductPrice.currency == "CAD",
+        )
+        .first()
+    )
 
-    latest_price = db.query(
-        models.ProductPrice
-    ).filter(
-        models.ProductPrice.product_id == product_id,
-        models.ProductPrice.currency == "CAD",
-    ).order_by(
-        models.ProductPrice.recorded_at.desc(),
-        models.ProductPrice.id.desc(),
-    ).first()
+    latest_price = (
+        db.query(models.ProductPrice)
+        .filter(
+            models.ProductPrice.product_id == product_id,
+            models.ProductPrice.currency == "CAD",
+        )
+        .order_by(
+            models.ProductPrice.recorded_at.desc(),
+            models.ProductPrice.id.desc(),
+        )
+        .first()
+    )
 
     # A most-recent observation that is out of stock is not a current
     # purchasable price. Keep it in historical statistics, but do not expose
@@ -579,13 +635,11 @@ def get_product_deal_score(db: Session, product_id: int):
     if average <= 0:
         return None
 
-    discount_from_average = (
-        (float(average) - float(current)) / float(average)
-    ) * 100
+    discount_from_average = ((float(average) - float(current)) / float(average)) * 100
 
     distance_from_lowest = (
-        (float(current) - float(lowest)) / float(lowest)
-    ) * 100 if lowest > 0 else 0
+        ((float(current) - float(lowest)) / float(lowest)) * 100 if lowest > 0 else 0
+    )
 
     score = 50 + (discount_from_average * 5)
 
@@ -604,12 +658,8 @@ def get_product_deal_score(db: Session, product_id: int):
         "current_price": current,
         "average_price": average,
         "lowest_price": lowest,
-        "discount_from_average_percent": round(
-            discount_from_average, 2
-        ),
-        "distance_from_lowest_percent": round(
-            distance_from_lowest, 2
-        ),
+        "discount_from_average_percent": round(discount_from_average, 2),
+        "distance_from_lowest_percent": round(distance_from_lowest, 2),
     }
 
 
@@ -636,20 +686,28 @@ def create_product_identifier(
 
     normalized_value = normalize_identifier(identifier.identifier_value)
 
-    existing_for_product = db.query(models.ProductIdentifier).filter(
-        models.ProductIdentifier.product_id == product_id,
-        models.ProductIdentifier.identifier_type == identifier.identifier_type,
-        models.ProductIdentifier.normalized_value == normalized_value,
-    ).first()
+    existing_for_product = (
+        db.query(models.ProductIdentifier)
+        .filter(
+            models.ProductIdentifier.product_id == product_id,
+            models.ProductIdentifier.identifier_type == identifier.identifier_type,
+            models.ProductIdentifier.normalized_value == normalized_value,
+        )
+        .first()
+    )
     if existing_for_product:
         return existing_for_product
 
     globally_unique_types = {"GTIN", "UPC", "EAN", "ASIN", "ISBN"}
     if identifier.identifier_type in globally_unique_types:
-        existing_global = db.query(models.ProductIdentifier).filter(
-            models.ProductIdentifier.identifier_type == identifier.identifier_type,
-            models.ProductIdentifier.normalized_value == normalized_value,
-        ).first()
+        existing_global = (
+            db.query(models.ProductIdentifier)
+            .filter(
+                models.ProductIdentifier.identifier_type == identifier.identifier_type,
+                models.ProductIdentifier.normalized_value == normalized_value,
+            )
+            .first()
+        )
         if existing_global:
             return None
 
@@ -695,26 +753,28 @@ def get_catalogue_duplicate_candidates(db: Session, limit: int = 100):
     for (brand, name, model_number), matches in groups.items():
         if len(matches) < 2:
             continue
-        candidates.append({
-            "match_type": "brand_name_model" if model_number else "brand_name",
-            "confidence": "high" if model_number else "review",
-            "reason": (
-                "Same normalized brand, product name, and model number."
-                if model_number
-                else "Same normalized brand and product name; model numbers are missing."
-            ),
-            "products": [
-                {
-                    "id": item.id,
-                    "name": item.name,
-                    "brand": item.brand,
-                    "model_number": item.model_number,
-                    "category": item.category,
-                    "image_url": item.image_url,
-                }
-                for item in matches
-            ],
-        })
+        candidates.append(
+            {
+                "match_type": "brand_name_model" if model_number else "brand_name",
+                "confidence": "high" if model_number else "review",
+                "reason": (
+                    "Same normalized brand, product name, and model number."
+                    if model_number
+                    else "Same normalized brand and product name; model numbers are missing."
+                ),
+                "products": [
+                    {
+                        "id": item.id,
+                        "name": item.name,
+                        "brand": item.brand,
+                        "model_number": item.model_number,
+                        "category": item.category,
+                        "image_url": item.image_url,
+                    }
+                    for item in matches
+                ],
+            }
+        )
 
     candidates.sort(
         key=lambda group: (
@@ -766,28 +826,26 @@ def get_catalogue_health(db: Session, stale_days: int = 7):
         "active_offers": (
             db.query(func.count(models.RetailerOffer.id))
             .filter(models.RetailerOffer.is_active.is_(True))
-            .scalar() or 0
+            .scalar()
+            or 0
         ),
         "inactive_offers": (
             db.query(func.count(models.RetailerOffer.id))
             .filter(models.RetailerOffer.is_active.is_(False))
-            .scalar() or 0
+            .scalar()
+            or 0
         ),
         "price_records": db.query(func.count(models.ProductPrice.id)).scalar() or 0,
         "products_missing_images": (
             db.query(func.count(models.Product.id))
             .filter(
-                (models.Product.image_url.is_(None))
-                | (func.trim(models.Product.image_url) == "")
+                (models.Product.image_url.is_(None)) | (func.trim(models.Product.image_url) == "")
             )
-            .scalar() or 0
+            .scalar()
+            or 0
         ),
         "products_missing_identifiers": products_missing_identifiers,
         "products_with_stale_prices_7d": stale_products,
-        "latest_price_at": db.query(
-            func.max(models.ProductPrice.recorded_at)
-        ).scalar(),
-        "latest_offer_update_at": db.query(
-            func.max(models.RetailerOffer.updated_at)
-        ).scalar(),
+        "latest_price_at": db.query(func.max(models.ProductPrice.recorded_at)).scalar(),
+        "latest_offer_update_at": db.query(func.max(models.RetailerOffer.updated_at)).scalar(),
     }

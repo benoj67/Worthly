@@ -160,8 +160,7 @@ def test_mpn_can_be_reused_by_different_products():
             identifier_value="RTX-4090",
         )
         created = [
-            crud.create_product_identifier(session, product.id, payload)
-            for product in products
+            crud.create_product_identifier(session, product.id, payload) for product in products
         ]
 
         assert all(identifier is not None for identifier in created)

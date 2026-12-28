@@ -1,4 +1,3 @@
-
 import logging
 import gzip
 import io
@@ -50,8 +49,7 @@ def _consume_affiliate_click_quota(client_key: str, now: float | None = None) ->
             expired = [
                 key
                 for key, timestamps in _affiliate_click_requests.items()
-                if not timestamps
-                or current_time - timestamps[-1] >= AFFILIATE_CLICK_WINDOW_SECONDS
+                if not timestamps or current_time - timestamps[-1] >= AFFILIATE_CLICK_WINDOW_SECONDS
             ]
             for key in expired:
                 _affiliate_click_requests.pop(key, None)
@@ -93,9 +91,7 @@ def require_admin(
             detail="Admin access is not configured on the server.",
         )
 
-    if credentials is None or not secrets.compare_digest(
-        credentials.credentials, expected_token
-    ):
+    if credentials is None or not secrets.compare_digest(credentials.credentials, expected_token):
         raise HTTPException(
             status_code=401,
             detail="A valid admin token is required.",
@@ -131,12 +127,14 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+
 def get_db():
     db = SessionLocal()
     try:
         yield db
     finally:
         db.close()
+
 
 @app.get("/api/admin/verify")
 def verify_admin(_: bool = Depends(require_admin)):
@@ -192,8 +190,12 @@ def read_products(
     db: Session = Depends(get_db),
 ):
     return crud.get_products(
-        db, search, limit=limit, offset=offset,
-        category=category, sort_by=sort_by,
+        db,
+        search,
+        limit=limit,
+        offset=offset,
+        category=category,
+        sort_by=sort_by,
     )
 
 
@@ -300,6 +302,7 @@ def database_health():
             content={"database": "disconnected"},
         )
 
+
 @app.post("/api/retailers", response_model=schemas.RetailerResponse)
 def create_retailer(
     retailer: schemas.RetailerCreate,
@@ -312,6 +315,7 @@ def create_retailer(
 @app.get("/api/retailers", response_model=list[schemas.RetailerResponse])
 def read_retailers(db: Session = Depends(get_db)):
     return crud.get_retailers(db)
+
 
 @app.post(
     "/api/prices",
@@ -364,6 +368,7 @@ def get_product_analytics(product_id: int, db: Session = Depends(get_db)):
 
     return crud.get_product_price_analytics(db, product_id)
 
+
 @app.get("/api/products/{product_id}/deal-score")
 def get_product_deal_score(
     product_id: int,
@@ -379,11 +384,11 @@ def get_product_deal_score(
 
     return crud.get_product_deal_score(db, product_id)
 
+
 @app.get(
     "/api/products/{product_id}/compare",
     response_model=list[schemas.PriceComparisonResponse],
 )
-
 def compare_prices(
     product_id: int,
     db: Session = Depends(get_db),
@@ -437,6 +442,7 @@ def search_ebay_items(
     except ebay_api.EbayApiError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
+
 @app.post("/api/admin/ebay/import")
 def import_ebay_listing(
     listing: schemas.EbayListingImport,
@@ -480,20 +486,26 @@ def search_public_ebay_items(
     client_key = request.client.host if request.client else "unknown"
     try:
         return ebay_api.search_public_items(
-            q.strip(), client_key=client_key, limit=limit, offset=offset, sort=sort,
-            condition=condition, buying_option=buying_option, item_location=item_location,
-            min_price=min_price, max_price=max_price, free_shipping=free_shipping,
+            q.strip(),
+            client_key=client_key,
+            limit=limit,
+            offset=offset,
+            sort=sort,
+            condition=condition,
+            buying_option=buying_option,
+            item_location=item_location,
+            min_price=min_price,
+            max_price=max_price,
+            free_shipping=free_shipping,
         )
     except ebay_api.EbayApiError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
-
 
 
 @app.get("/api/admin/amazon/status")
 def read_amazon_status(_: bool = Depends(require_admin)):
     """Report Amazon integration configuration without exposing credentials."""
     return amazon_api.configuration_status()
-
 
 
 @app.get("/api/marketplace/catalogue-search")
@@ -506,7 +518,11 @@ def search_catalogue_marketplace_offers(
 ):
     """Search the latest in-stock offers imported from connected retailer catalogues."""
     items = crud.search_catalogue_offers(
-        db, q.strip(), limit=limit, offset=offset, sort_by=sort,
+        db,
+        q.strip(),
+        limit=limit,
+        offset=offset,
+        sort_by=sort,
     )
     return {"total_returned": len(items), "items": items}
 
@@ -523,7 +539,11 @@ def search_public_amazon_items(
     client_key = request.client.host if request.client else "unknown"
     try:
         return amazon_api.search_public_items(
-            q.strip(), client_key=client_key, limit=limit, offset=offset, sort=sort,
+            q.strip(),
+            client_key=client_key,
+            limit=limit,
+            offset=offset,
+            sort=sort,
         )
     except amazon_api.AmazonApiError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
@@ -534,8 +554,11 @@ MAX_RAKUTEN_FEED_BYTES = 25 * 1024 * 1024
 
 @app.post("/api/admin/imports/rakuten/preview")
 async def preview_rakuten_feed_endpoint(
-    retailer_id: int, request: Request, expected_merchant_id: str,
-    is_delta: bool = False, db: Session = Depends(get_db),
+    retailer_id: int,
+    request: Request,
+    expected_merchant_id: str,
+    is_delta: bool = False,
+    db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
 ):
     """Validate a feed and summarize it without changing the database."""
@@ -545,7 +568,11 @@ async def preview_rakuten_feed_endpoint(
     if len(raw) > MAX_RAKUTEN_FEED_BYTES:
         raise HTTPException(status_code=413, detail="Feed exceeds the 25 MB upload limit.")
     try:
-        payload = gzip.GzipFile(fileobj=io.BytesIO(raw)).read(MAX_RAKUTEN_FEED_BYTES + 1) if raw.startswith(bytes((31, 139))) else raw
+        payload = (
+            gzip.GzipFile(fileobj=io.BytesIO(raw)).read(MAX_RAKUTEN_FEED_BYTES + 1)
+            if raw.startswith(bytes((31, 139)))
+            else raw
+        )
         if len(payload) > MAX_RAKUTEN_FEED_BYTES:
             raise ValueError("Decompressed feed exceeds the 25 MB limit")
         catalog = parse_product_catalog(payload.decode("utf-8-sig"), is_delta=is_delta)
@@ -561,19 +588,26 @@ async def preview_rakuten_feed_endpoint(
             availability[key] = availability.get(key, 0) + 1
             currencies[item.currency] = currencies.get(item.currency, 0) + 1
         return {
-            "valid": True, "merchant_id": catalog.merchant_id,
-            "merchant_name": catalog.merchant_name, "generated_at": catalog.generated_at,
-            "retailer_name": retailer.name, "is_delta": catalog.is_delta,
+            "valid": True,
+            "merchant_id": catalog.merchant_id,
+            "merchant_name": catalog.merchant_name,
+            "generated_at": catalog.generated_at,
+            "retailer_name": retailer.name,
+            "is_delta": catalog.is_delta,
             "record_count": len(catalog.products),
             "records_with_price": sum(item.price is not None for item in catalog.products),
             "records_with_upc": sum(bool(item.upc) for item in catalog.products),
-            "records_with_mpn": sum(bool(item.manufacturer_part_number) for item in catalog.products),
-            "availability": availability, "currencies": currencies,
+            "records_with_mpn": sum(
+                bool(item.manufacturer_part_number) for item in catalog.products
+            ),
+            "availability": availability,
+            "currencies": currencies,
             "sample_products": [item.name for item in catalog.products[:5]],
             "database_changed": False,
         }
     except (UnicodeDecodeError, gzip.BadGzipFile, EOFError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
 
 @app.post("/api/admin/imports/rakuten")
 async def import_rakuten_feed_endpoint(
@@ -592,7 +626,11 @@ async def import_rakuten_feed_endpoint(
         raise HTTPException(status_code=413, detail="Feed exceeds the 25 MB upload limit.")
 
     try:
-        payload = gzip.GzipFile(fileobj=io.BytesIO(raw)).read(MAX_RAKUTEN_FEED_BYTES + 1) if raw.startswith(bytes((31, 139))) else raw
+        payload = (
+            gzip.GzipFile(fileobj=io.BytesIO(raw)).read(MAX_RAKUTEN_FEED_BYTES + 1)
+            if raw.startswith(bytes((31, 139)))
+            else raw
+        )
         if len(payload) > MAX_RAKUTEN_FEED_BYTES:
             raise ValueError("Decompressed feed exceeds the 25 MB limit")
         source = payload.decode("utf-8-sig")

@@ -3,6 +3,7 @@
 Revision ID: 0003_affiliate_clicks
 Revises: 0002_retailer_offers
 """
+
 from alembic import op
 
 revision = "0003_affiliate_clicks"
@@ -22,8 +23,12 @@ def upgrade() -> None:
             created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
     """)
-    op.execute("CREATE INDEX IF NOT EXISTS ix_affiliate_clicks_product_id ON affiliate_clicks (product_id)")
-    op.execute("CREATE INDEX IF NOT EXISTS ix_affiliate_clicks_created_at ON affiliate_clicks (created_at)")
+    op.execute(
+        "CREATE INDEX IF NOT EXISTS ix_affiliate_clicks_product_id ON affiliate_clicks (product_id)"
+    )
+    op.execute(
+        "CREATE INDEX IF NOT EXISTS ix_affiliate_clicks_created_at ON affiliate_clicks (created_at)"
+    )
 
 
 def downgrade() -> None:

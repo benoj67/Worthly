@@ -89,7 +89,9 @@ class EbayListingImport(BaseModel):
     @classmethod
     def require_fixed_price(cls, value: list[str]) -> list[str]:
         if "FIXED_PRICE" not in value:
-            raise ValueError("Only fixed-price eBay listings can be imported into price comparisons.")
+            raise ValueError(
+                "Only fixed-price eBay listings can be imported into price comparisons."
+            )
         return value
 
     @field_validator("currency")
@@ -107,7 +109,12 @@ class EbayListingImport(BaseModel):
             return value
         parsed = urlsplit(value)
         host = (parsed.hostname or "").lower()
-        if parsed.scheme != "https" or host not in {"ebay.ca", "www.ebay.ca", "ebay.com", "www.ebay.com"}:
+        if parsed.scheme != "https" or host not in {
+            "ebay.ca",
+            "www.ebay.ca",
+            "ebay.com",
+            "www.ebay.com",
+        }:
             raise ValueError("Listing links must use an official eBay domain over HTTPS.")
         return value
 
@@ -185,9 +192,7 @@ class ProductIdentifierCreate(BaseModel):
             if not has_valid_gtin_check_digit(compact):
                 raise ValueError(f"Invalid {identifier_type} GS1 check digit.")
 
-        if identifier_type == "ASIN" and (
-            len(compact) != 10 or not compact.isalnum()
-        ):
+        if identifier_type == "ASIN" and (len(compact) != 10 or not compact.isalnum()):
             raise ValueError("ASIN identifiers must contain 10 letters or digits.")
 
         if identifier_type == "ISBN" and not (
@@ -201,7 +206,11 @@ class ProductIdentifierCreate(BaseModel):
             checksum += 10 if compact[-1] == "X" else int(compact[-1])
             if checksum % 11 != 0:
                 raise ValueError("ISBN-10 has an invalid checksum.")
-        if identifier_type == "ISBN" and len(compact) == 13 and not has_valid_gtin_check_digit(compact):
+        if (
+            identifier_type == "ISBN"
+            and len(compact) == 13
+            and not has_valid_gtin_check_digit(compact)
+        ):
             raise ValueError("ISBN-13 has an invalid GS1 check digit.")
 
         return value

@@ -33,18 +33,38 @@ def db():
 
 def make_feed():
     fields = [
-        "merchant-product-1", "Example Laptop", "SKU-1", "Computers", "Laptops",
-        "https://example.ca/product", "https://example.ca/image.jpg",
-        "https://click.example/offer", "Short description", "Long description",
-        "", "", "899.99", "999.99", "", "", "Example Brand", "",
-        "laptop", "MODEL-1", "Example Manufacturer", "Free shipping",
-        "in-stock", "012345678905", "40", "CAD", "", "<img />",
+        "merchant-product-1",
+        "Example Laptop",
+        "SKU-1",
+        "Computers",
+        "Laptops",
+        "https://example.ca/product",
+        "https://example.ca/image.jpg",
+        "https://click.example/offer",
+        "Short description",
+        "Long description",
+        "",
+        "",
+        "899.99",
+        "999.99",
+        "",
+        "",
+        "Example Brand",
+        "",
+        "laptop",
+        "MODEL-1",
+        "Example Manufacturer",
+        "Free shipping",
+        "in-stock",
+        "012345678905",
+        "40",
+        "CAD",
+        "",
+        "<img />",
     ]
     fields.extend([""] * 10)
     return (
-        "HDR|12345|Newegg Canada|2026-12-21T10:00:00Z\n"
-        + "|".join(fields)
-        + "\nTRL|1\n"
+        "HDR|12345|Newegg Canada|2026-12-21T10:00:00Z\n" + "|".join(fields) + "\nTRL|1\n"
     ).encode()
 
 
@@ -59,23 +79,31 @@ def make_request(body):
         return {"type": "http.request", "body": body, "more_body": False}
 
     scope = {
-        "type": "http", "http_version": "1.1", "method": "POST",
-        "scheme": "http", "path": "/", "raw_path": b"/",
-        "query_string": b"", "headers": [], "client": ("test", 1),
+        "type": "http",
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/",
+        "raw_path": b"/",
+        "query_string": b"",
+        "headers": [],
+        "client": ("test", 1),
         "server": ("test", 80),
     }
     return Request(scope, receive)
 
 
 def call_preview(db, retailer_id, body, expected_mid="12345"):
-    return asyncio.run(preview_rakuten_feed_endpoint(
-        retailer_id=retailer_id,
-        request=make_request(body),
-        expected_merchant_id=expected_mid,
-        is_delta=False,
-        db=db,
-        _=True,
-    ))
+    return asyncio.run(
+        preview_rakuten_feed_endpoint(
+            retailer_id=retailer_id,
+            request=make_request(body),
+            expected_merchant_id=expected_mid,
+            is_delta=False,
+            db=db,
+            _=True,
+        )
+    )
 
 
 def test_preview_validates_feed_and_does_not_write_to_database(db):

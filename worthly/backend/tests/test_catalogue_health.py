@@ -35,13 +35,15 @@ def test_catalogue_health_reports_coverage_and_price_freshness():
         session.add_all([retailer, complete, incomplete])
         session.flush()
 
-        session.add(models.ProductIdentifier(
-            product_id=complete.id,
-            identifier_type="UPC",
-            identifier_value="012345678905",
-            normalized_value="012345678905",
-            source="test",
-        ))
+        session.add(
+            models.ProductIdentifier(
+                product_id=complete.id,
+                identifier_type="UPC",
+                identifier_value="012345678905",
+                normalized_value="012345678905",
+                source="test",
+            )
+        )
         offer = models.RetailerOffer(
             product_id=complete.id,
             retailer_id=retailer.id,
@@ -50,15 +52,17 @@ def test_catalogue_health_reports_coverage_and_price_freshness():
         )
         session.add(offer)
         session.flush()
-        session.add(models.ProductPrice(
-            product_id=complete.id,
-            retailer_id=retailer.id,
-            offer_id=offer.id,
-            price=899.99,
-            currency="CAD",
-            in_stock=True,
-            recorded_at=datetime.now(timezone.utc) - timedelta(days=10),
-        ))
+        session.add(
+            models.ProductPrice(
+                product_id=complete.id,
+                retailer_id=retailer.id,
+                offer_id=offer.id,
+                price=899.99,
+                currency="CAD",
+                in_stock=True,
+                recorded_at=datetime.now(timezone.utc) - timedelta(days=10),
+            )
+        )
         session.commit()
 
         health = crud.get_catalogue_health(session)

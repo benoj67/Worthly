@@ -78,7 +78,9 @@ def test_reimport_is_idempotent_and_records_only_changed_prices():
     assert third["price_recorded"] is True
     assert db.query(models.ProductPrice).count() == 2
     assert offer.source_updated_at is not None
-    assert offer.source_updated_at > datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=1)
+    assert offer.source_updated_at > datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(
+        minutes=1
+    )
     db.close()
 
 
@@ -137,9 +139,11 @@ def test_gtin_conflict_does_not_relink_an_existing_offer():
     else:
         raise AssertionError("A GTIN conflict must not relink an existing offer")
 
-    offer = db.query(models.RetailerOffer).filter(
-        models.RetailerOffer.external_product_id == "v1|67890|0"
-    ).one()
+    offer = (
+        db.query(models.RetailerOffer)
+        .filter(models.RetailerOffer.external_product_id == "v1|67890|0")
+        .one()
+    )
     assert offer.product_id == second["product_id"]
     db.close()
 
@@ -158,12 +162,12 @@ def test_existing_offer_cannot_acquire_a_different_gtin():
     else:
         raise AssertionError("An existing offer must not change to a different GTIN")
 
-    product = db.query(models.Product).filter(
-        models.Product.id == first["product_id"]
-    ).one()
-    identifiers = db.query(models.ProductIdentifier).filter(
-        models.ProductIdentifier.product_id == product.id
-    ).all()
+    product = db.query(models.Product).filter(models.Product.id == first["product_id"]).one()
+    identifiers = (
+        db.query(models.ProductIdentifier)
+        .filter(models.ProductIdentifier.product_id == product.id)
+        .all()
+    )
     assert [identifier.normalized_value for identifier in identifiers] == ["012345678905"]
     assert db.query(models.ProductPrice).count() == 1
     db.close()
@@ -179,9 +183,7 @@ def test_reimport_does_not_overwrite_canonical_product_title_or_image():
             image_url="https://i.ebayimg.com/images/updated.jpg",
         ),
     )
-    product = db.query(models.Product).filter(
-        models.Product.id == first["product_id"]
-    ).one()
+    product = db.query(models.Product).filter(models.Product.id == first["product_id"]).one()
     assert product.name == "Example Laptop"
     assert product.image_url == "https://i.ebayimg.com/images/example.jpg"
     db.close()
@@ -201,7 +203,6 @@ def test_import_rejects_auction_only_listings():
     except ValueError:
         return
     raise AssertionError("Auction listings must not be imported as fixed prices")
-
 
 
 def test_gtin_import_rejects_invalid_gs1_check_digit():

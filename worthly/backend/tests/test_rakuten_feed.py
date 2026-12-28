@@ -7,23 +7,41 @@ from rakuten_feed import parse_product_catalog
 
 def _record(*, sale_price="89.99", retail_price="99.99", upc="012345678905"):
     fields = [
-        "123", "Example Laptop", "SKU-123", "Computers", "Laptops",
-        "https://example.com/product", "https://example.com/image.jpg",
-        "https://click.example/affiliate", "Short description", "Long description",
-        "", "", sale_price, retail_price, "", "", "Example Brand", "",
-        "laptop~~computer", "MPN-123", "Example Manufacturer", "Free shipping",
-        "in-stock", upc, "40", "CAD", "", "<img />",
+        "123",
+        "Example Laptop",
+        "SKU-123",
+        "Computers",
+        "Laptops",
+        "https://example.com/product",
+        "https://example.com/image.jpg",
+        "https://click.example/affiliate",
+        "Short description",
+        "Long description",
+        "",
+        "",
+        sale_price,
+        retail_price,
+        "",
+        "",
+        "Example Brand",
+        "",
+        "laptop~~computer",
+        "MPN-123",
+        "Example Manufacturer",
+        "Free shipping",
+        "in-stock",
+        upc,
+        "40",
+        "CAD",
+        "",
+        "<img />",
     ]
     fields.extend([""] * 10)
     return "|".join(fields)
 
 
 def test_parse_full_catalog_and_choose_sale_price():
-    source = (
-        "HDR|12345|Newegg Canada|12/21/2026 10:00:00\n"
-        + _record()
-        + "\nTRL|1\n"
-    )
+    source = "HDR|12345|Newegg Canada|12/21/2026 10:00:00\n" + _record() + "\nTRL|1\n"
 
     catalog = parse_product_catalog(source)
 
@@ -59,7 +77,6 @@ def test_delta_catalog_rejects_unknown_modification():
 
     with pytest.raises(ValueError, match="invalid modification"):
         parse_product_catalog(source, is_delta=True)
-
 
 
 def test_feed_requires_header_before_trailer():
@@ -110,7 +127,6 @@ def test_feed_rejects_product_without_any_listing_identity():
     source = "HDR|12345|Merchant|now\n" + "|".join(fields) + "\nTRL|1\n"
     with pytest.raises(ValueError, match="product ID and SKU"):
         parse_product_catalog(source)
-
 
 
 def test_feed_accepts_prices_with_only_trailing_zeroes_beyond_cents():

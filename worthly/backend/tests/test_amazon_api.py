@@ -46,6 +46,7 @@ def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch):
 
     def fake_request(url, headers, body, **kwargs):
         import json
+
         payload = json.loads(body)
         calls.append((url, headers, payload))
         if url == amazon_api.AMAZON_TOKEN_URL:
@@ -53,19 +54,27 @@ def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch):
         return {
             "searchResult": {
                 "totalResultCount": 27,
-                "items": [{
-                    "asin": "B012345678",
-                    "detailPageURL": "https://www.amazon.ca/dp/B012345678?tag=benoj07-20",
-                    "images": {"primary": {"large": {"url": "https://images.example/image.jpg"}}},
-                    "itemInfo": {"title": {"displayValue": "Example Product"}},
-                    "offersV2": {"listings": [{
-                        "isBuyBoxWinner": True,
-                        "availability": {"type": "IN_STOCK"},
-                        "condition": {"value": "New"},
-                        "merchantInfo": {"name": "Amazon.ca"},
-                        "price": {"money": {"amount": 49.99, "currency": "CAD"}},
-                    }]},
-                }],
+                "items": [
+                    {
+                        "asin": "B012345678",
+                        "detailPageURL": "https://www.amazon.ca/dp/B012345678?tag=benoj07-20",
+                        "images": {
+                            "primary": {"large": {"url": "https://images.example/image.jpg"}}
+                        },
+                        "itemInfo": {"title": {"displayValue": "Example Product"}},
+                        "offersV2": {
+                            "listings": [
+                                {
+                                    "isBuyBoxWinner": True,
+                                    "availability": {"type": "IN_STOCK"},
+                                    "condition": {"value": "New"},
+                                    "merchantInfo": {"name": "Amazon.ca"},
+                                    "price": {"money": {"amount": 49.99, "currency": "CAD"}},
+                                }
+                            ]
+                        },
+                    }
+                ],
             }
         }
 
@@ -112,7 +121,8 @@ def test_search_rejects_invalid_page_and_sort():
 def test_public_search_caches_normalized_queries(monkeypatch):
     calls = []
     monkeypatch.setattr(
-        amazon_api, "search_items",
+        amazon_api,
+        "search_items",
         lambda query, **kwargs: calls.append((query, kwargs)) or {"items": [], "total": 0},
     )
     first = amazon_api.search_public_items("  RTX   5070 ", client_key="client")
@@ -122,13 +132,14 @@ def test_public_search_caches_normalized_queries(monkeypatch):
 
 
 def test_public_search_rate_limits_each_client(monkeypatch):
-    monkeypatch.setattr(amazon_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0})
+    monkeypatch.setattr(
+        amazon_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0}
+    )
     for index in range(amazon_api.SEARCH_MAX_REQUESTS):
         amazon_api.search_public_items(f"product {index}", client_key="client")
     with pytest.raises(amazon_api.AmazonApiError) as error:
         amazon_api.search_public_items("another product", client_key="client")
     assert error.value.status_code == 429
-
 
 
 @pytest.mark.parametrize(
@@ -156,20 +167,45 @@ def test_auth_failures_identify_the_rejected_stage(monkeypatch, stage, expected)
     ("stage", "status", "payload", "expected"),
     [
         ("oauth", 400, {"error": "invalid_client"}, "invalid_client"),
-        ("catalog", 400, {"type": "ValidationException", "reason": "InvalidAssociate"}, "not linked"),
-        ("catalog", 400, {"type": "ValidationException", "reason": "InvalidPartnerTag"}, "rejected Partner Tag"),
-        ("catalog", 403, {"type": "AccessDeniedException", "reason": "AssociateNotEligible"}, "10 qualified sales"),
-        ("catalog", 403, {"type": "AccessDeniedException", "reason": "AuthorizationFailed"}, "denied Creators API access"),
+        (
+            "catalog",
+            400,
+            {"type": "ValidationException", "reason": "InvalidAssociate"},
+            "not linked",
+        ),
+        (
+            "catalog",
+            400,
+            {"type": "ValidationException", "reason": "InvalidPartnerTag"},
+            "rejected Partner Tag",
+        ),
+        (
+            "catalog",
+            403,
+            {"type": "AccessDeniedException", "reason": "AssociateNotEligible"},
+            "10 qualified sales",
+        ),
+        (
+            "catalog",
+            403,
+            {"type": "AccessDeniedException", "reason": "AuthorizationFailed"},
+            "denied Creators API access",
+        ),
     ],
 )
-def test_amazon_error_codes_are_translated_to_safe_actionable_messages(monkeypatch, stage, status, payload, expected):
+def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
+    monkeypatch, stage, status, payload, expected
+):
     import json
     from io import BytesIO
     from urllib.error import HTTPError
 
     def reject_request(*args, **kwargs):
         raise HTTPError(
-            "https://amazon.example", status, "Rejected", {},
+            "https://amazon.example",
+            status,
+            "Rejected",
+            {},
             BytesIO(json.dumps(payload).encode("utf-8")),
         )
 
@@ -181,10 +217,11 @@ def test_amazon_error_codes_are_translated_to_safe_actionable_messages(monkeypat
     assert "client-secret" not in str(error.value)
 
 
-
 def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(monkeypatch):
     monkeypatch.setattr(amazon_api, "SEARCH_MAX_CLIENTS", 2)
-    monkeypatch.setattr(amazon_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0})
+    monkeypatch.setattr(
+        amazon_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0}
+    )
     clock = [100.0]
     monkeypatch.setattr(amazon_api.time, "monotonic", lambda: clock[0])
 
@@ -250,6 +287,7 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch):
         assert started.wait(timeout=2)
         waiter = pool.submit(amazon_api.search_public_items, "retry product", "client-b")
         import time
+
         deadline = time.monotonic() + 2
         while "client-b" not in amazon_api._search_requests and time.monotonic() < deadline:
             time.sleep(0.005)

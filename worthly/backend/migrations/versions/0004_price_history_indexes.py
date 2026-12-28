@@ -3,6 +3,7 @@
 Revision ID: 0004_price_history_indexes
 Revises: 0003_affiliate_clicks
 """
+
 from alembic import op
 
 revision = "0004_price_history_indexes"
@@ -34,9 +35,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     with op.get_context().autocommit_block():
-        op.execute(
-            "DROP INDEX CONCURRENTLY IF EXISTS ix_product_prices_offer_recorded_id"
-        )
+        op.execute("DROP INDEX CONCURRENTLY IF EXISTS ix_product_prices_offer_recorded_id")
         op.execute(
             "DROP INDEX CONCURRENTLY IF EXISTS ix_product_prices_product_retailer_recorded_id"
         )

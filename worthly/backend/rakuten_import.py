@@ -1,4 +1,5 @@
 """Transactional import of validated Rakuten catalogue records into Worthly."""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -17,10 +18,14 @@ def _find_product(db: Session, item: RakutenProduct) -> models.Product | None:
         # a global product key: a typo could silently join unrelated products.
         if not normalized.isdigit() or not has_valid_gtin_check_digit(normalized):
             normalized = None
-        identifiers = db.query(models.ProductIdentifier).filter(
-            models.ProductIdentifier.identifier_type.in_(("UPC", "EAN", "GTIN")),
-            models.ProductIdentifier.normalized_value == normalized,
-        ).all()
+        identifiers = (
+            db.query(models.ProductIdentifier)
+            .filter(
+                models.ProductIdentifier.identifier_type.in_(("UPC", "EAN", "GTIN")),
+                models.ProductIdentifier.normalized_value == normalized,
+            )
+            .all()
+        )
         product_ids = {identifier.product_id for identifier in identifiers}
         # A cross-type identifier collision is ambiguous; never pick an
         # arbitrary product and attach another retailer's offer to it.
@@ -52,7 +57,11 @@ def _find_product(db: Session, item: RakutenProduct) -> models.Product | None:
 
 
 def _save_identifier(
-    db: Session, product: models.Product, kind: str, value: str | None, source: str,
+    db: Session,
+    product: models.Product,
+    kind: str,
+    value: str | None,
+    source: str,
 ) -> None:
     if not value:
         return
@@ -61,43 +70,60 @@ def _save_identifier(
         not normalized.isdigit() or not has_valid_gtin_check_digit(normalized)
     ):
         return
-    existing = db.query(models.ProductIdentifier).filter(
-        models.ProductIdentifier.identifier_type == kind,
-        models.ProductIdentifier.normalized_value == normalized,
-    ).first()
+    existing = (
+        db.query(models.ProductIdentifier)
+        .filter(
+            models.ProductIdentifier.identifier_type == kind,
+            models.ProductIdentifier.normalized_value == normalized,
+        )
+        .first()
+    )
     if existing:
         return
-    db.add(models.ProductIdentifier(
-        product_id=product.id,
-        identifier_type=kind,
-        identifier_value=value.strip(),
-        normalized_value=normalized,
-        source=source,
-    ))
-
+    db.add(
+        models.ProductIdentifier(
+            product_id=product.id,
+            identifier_type=kind,
+            identifier_value=value.strip(),
+            normalized_value=normalized,
+            source=source,
+        )
+    )
 
 
 def _find_offer(
-    db: Session, retailer_id: int, item: RakutenProduct,
+    db: Session,
+    retailer_id: int,
+    item: RakutenProduct,
 ) -> models.RetailerOffer | None:
     """Resolve a retailer listing only when its external ID/SKU identity is consistent."""
     by_external_id = []
     if item.product_id:
-        by_external_id = db.query(models.RetailerOffer).filter(
-            models.RetailerOffer.retailer_id == retailer_id,
-            models.RetailerOffer.external_product_id == item.product_id,
-        ).all()
+        by_external_id = (
+            db.query(models.RetailerOffer)
+            .filter(
+                models.RetailerOffer.retailer_id == retailer_id,
+                models.RetailerOffer.external_product_id == item.product_id,
+            )
+            .all()
+        )
     if len(by_external_id) > 1:
         raise ValueError("Retailer external product ID maps to multiple offers.")
 
     by_sku = []
     if item.sku:
-        by_sku = db.query(models.RetailerOffer).filter(
-            models.RetailerOffer.retailer_id == retailer_id,
-            models.RetailerOffer.retailer_sku == item.sku,
-        ).all()
+        by_sku = (
+            db.query(models.RetailerOffer)
+            .filter(
+                models.RetailerOffer.retailer_id == retailer_id,
+                models.RetailerOffer.retailer_sku == item.sku,
+            )
+            .all()
+        )
     if len(by_sku) > 1:
-        raise ValueError("Retailer SKU maps to multiple offers; resolve the duplicate listings first.")
+        raise ValueError(
+            "Retailer SKU maps to multiple offers; resolve the duplicate listings first."
+        )
 
     external_offer = by_external_id[0] if by_external_id else None
     sku_offer = by_sku[0] if by_sku else None
@@ -115,7 +141,10 @@ def _find_offer(
 
 
 def _upsert_offer(
-    db: Session, retailer_id: int, product: models.Product, item: RakutenProduct,
+    db: Session,
+    retailer_id: int,
+    product: models.Product,
+    item: RakutenProduct,
     offer: models.RetailerOffer | None = None,
 ) -> models.RetailerOffer:
     if offer is None:
@@ -143,18 +172,26 @@ def _upsert_offer(
 
 
 def _record_price(
-    db: Session, offer: models.RetailerOffer, retailer_id: int, product_id: int,
+    db: Session,
+    offer: models.RetailerOffer,
+    retailer_id: int,
+    product_id: int,
     item: RakutenProduct,
 ) -> bool:
     if item.price is None:
         return False
     in_stock = item.availability == "in-stock"
-    latest = db.query(models.ProductPrice).filter(
-        models.ProductPrice.offer_id == offer.id,
-    ).order_by(
-        models.ProductPrice.recorded_at.desc(),
-        models.ProductPrice.id.desc(),
-    ).first()
+    latest = (
+        db.query(models.ProductPrice)
+        .filter(
+            models.ProductPrice.offer_id == offer.id,
+        )
+        .order_by(
+            models.ProductPrice.recorded_at.desc(),
+            models.ProductPrice.id.desc(),
+        )
+        .first()
+    )
     if latest and (
         latest.price == item.price
         and latest.retail_price == item.retail_price
@@ -162,21 +199,25 @@ def _record_price(
         and latest.in_stock == in_stock
     ):
         return False
-    db.add(models.ProductPrice(
-        product_id=product_id,
-        retailer_id=retailer_id,
-        offer_id=offer.id,
-        price=item.price,
-        retail_price=item.retail_price,
-        currency=item.currency,
-        product_url=item.buy_url or item.product_url or None,
-        in_stock=in_stock,
-    ))
+    db.add(
+        models.ProductPrice(
+            product_id=product_id,
+            retailer_id=retailer_id,
+            offer_id=offer.id,
+            price=item.price,
+            retail_price=item.retail_price,
+            currency=item.currency,
+            product_url=item.buy_url or item.product_url or None,
+            in_stock=in_stock,
+        )
+    )
     return True
 
 
 def import_rakuten_catalog(
-    db: Session, catalog: ParsedCatalog, retailer_id: int,
+    db: Session,
+    catalog: ParsedCatalog,
+    retailer_id: int,
 ) -> dict[str, int | str | bool]:
     """Apply a validated full/delta feed atomically; delta deletions deactivate offers."""
     retailer = db.get(models.Retailer, retailer_id)
@@ -238,11 +279,7 @@ def import_rakuten_catalog(
             if item.upc:
                 digits = normalize_identifier(item.upc)
                 identifier_kind = {8: "GTIN", 12: "UPC", 13: "EAN", 14: "GTIN"}.get(len(digits))
-                if (
-                    identifier_kind
-                    and digits.isdigit()
-                    and has_valid_gtin_check_digit(digits)
-                ):
+                if identifier_kind and digits.isdigit() and has_valid_gtin_check_digit(digits):
                     _save_identifier(db, product, identifier_kind, item.upc, "rakuten")
             if item.manufacturer_part_number:
                 _save_identifier(db, product, "MPN", item.manufacturer_part_number, "rakuten")
