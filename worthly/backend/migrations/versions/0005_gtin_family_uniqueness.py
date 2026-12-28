@@ -41,9 +41,7 @@ def upgrade() -> None:
         # A failed concurrent index build can leave an invalid index behind.
         # Since this revision is not marked applied until the migration completes,
         # remove any leftover index before retrying the build.
-        op.execute(
-            "DROP INDEX CONCURRENTLY IF EXISTS uq_product_identifiers_gtin_family"
-        )
+        op.execute("DROP INDEX CONCURRENTLY IF EXISTS uq_product_identifiers_gtin_family")
         op.execute(
             """
             CREATE UNIQUE INDEX CONCURRENTLY
@@ -56,6 +54,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     with op.get_context().autocommit_block():
-        op.execute(
-            "DROP INDEX CONCURRENTLY IF EXISTS uq_product_identifiers_gtin_family"
-        )
+        op.execute("DROP INDEX CONCURRENTLY IF EXISTS uq_product_identifiers_gtin_family")
