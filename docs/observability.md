@@ -21,5 +21,6 @@ or other server credentials in a `VITE_*` variable.
 - Monitoring does not initialize when the DSN is absent.
 
 The app-level error boundary shows a recovery message if a React rendering error escapes local
-component handling. Until a DSN is configured, the boundary still works locally but events are
+component handling. The Sentry SDK is dynamically imported only when a DSN is configured, so
+unconfigured deployments do not load the monitoring SDK into the initial application bundle. Until a DSN is configured, the boundary still works locally but events are
 not sent to Sentry.
