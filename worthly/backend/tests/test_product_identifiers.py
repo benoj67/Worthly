@@ -18,6 +18,7 @@ from identifier_utils import normalize_identifier
         ("ASIN", "B000123456"),
         ("ISBN", "9780306406157"),
         ("ISBN", "0306406152"),
+        ("ISBN", "080442957X"),
         ("MPN", "RTX-4090"),
     ],
 )
@@ -39,6 +40,7 @@ def test_accepts_supported_product_identifiers(identifier_type, identifier_value
         ("EAN", "123456789012"),
         ("ASIN", "NOT-AN-ASIN"),
         ("ISBN", "123456789"),
+        ("ISBN", "0306406153"),
     ],
 )
 def test_rejects_malformed_product_identifiers(identifier_type, identifier_value):

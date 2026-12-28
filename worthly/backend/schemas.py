@@ -195,6 +195,12 @@ class ProductIdentifierCreate(BaseModel):
             or (len(compact) == 13 and compact.isdigit())
         ):
             raise ValueError("ISBN must be a valid 10- or 13-character identifier.")
+        if identifier_type == "ISBN" and len(compact) == 10:
+            # ISBN-10 uses a modulo-11 weighted checksum; X represents ten.
+            checksum = sum((10 - index) * int(digit) for index, digit in enumerate(compact[:9]))
+            checksum += 10 if compact[-1] == "X" else int(compact[-1])
+            if checksum % 11 != 0:
+                raise ValueError("ISBN-10 has an invalid checksum.")
         if identifier_type == "ISBN" and len(compact) == 13 and not has_valid_gtin_check_digit(compact):
             raise ValueError("ISBN-13 has an invalid GS1 check digit.")
 
