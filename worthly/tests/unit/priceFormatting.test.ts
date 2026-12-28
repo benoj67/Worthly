@@ -19,9 +19,7 @@ describe('price comparison formatting', () => {
   it('rejects invalid and implausibly future price record timestamps', () => {
     expect(getPriceRecordTimestamp('not-a-date', now)).toBeNull()
     expect(getPriceRecordTimestamp('2026-12-28T12:00:00.000Z', now)).toBeNull()
-    expect(getPriceRecordTimestamp('2026-12-27T12:02:00.000Z', now)).toBe(
-      now + 2 * 60_000,
-    )
+    expect(getPriceRecordTimestamp('2026-12-27T12:02:00.000Z', now)).toBe(now + 2 * 60_000)
   })
 
   it('calculates age only from trustworthy timestamps', () => {
