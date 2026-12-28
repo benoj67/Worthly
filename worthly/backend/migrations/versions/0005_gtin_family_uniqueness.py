@@ -39,9 +39,15 @@ def upgrade() -> None:
 
     # Concurrent index creation keeps the live catalogue writable.
     with op.get_context().autocommit_block():
+        # A failed concurrent index build can leave an invalid index behind.
+        # Since this revision is not marked applied until the migration completes,
+        # remove any leftover index before retrying the build.
+        op.execute(
+            "DROP INDEX CONCURRENTLY IF EXISTS uq_product_identifiers_gtin_family"
+        )
         op.execute(
             """
-            CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS
+            CREATE UNIQUE INDEX CONCURRENTLY
             uq_product_identifiers_gtin_family
             ON product_identifiers (normalized_value)
             WHERE identifier_type IN ('GTIN', 'UPC', 'EAN')
