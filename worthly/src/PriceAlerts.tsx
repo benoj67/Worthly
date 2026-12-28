@@ -98,7 +98,7 @@ function PriceAlerts({ products }: PriceAlertsProps) {
 
   function saveEditedTarget(productId: number) {
     const price = Number(editingTargetPrice)
-    if (!Number.isFinite(price) || price <= 0 || !/^\\d+(\\.\\d{1,2})?$/.test(editingTargetPrice.trim())) {
+    if (!Number.isFinite(price) || price <= 0 || !/^\d+(\.\d{1,2})?$/.test(editingTargetPrice.trim())) {
       setEditError('Enter a valid target price with up to two decimal places.')
       return
     }
