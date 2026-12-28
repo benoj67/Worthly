@@ -11,6 +11,7 @@ describe('price comparison formatting', () => {
   it('formats valid currencies and falls back safely for malformed amounts or currency codes', () => {
     expect(formatProductPrice(12.5, 'CAD')).toContain('12.50')
     expect(formatProductPrice(12.5, '??')).toBe('12.50 ??')
+    expect(formatProductPrice(12.5, null)).toBe('12.50 Unknown currency')
     expect(formatProductPrice(Number.NaN, 'CAD')).toBe('Price unavailable')
     expect(formatProductPrice(-1, 'CAD')).toBe('Price unavailable')
   })
