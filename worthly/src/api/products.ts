@@ -5,7 +5,7 @@ export function trackAffiliateClick(event: {
   retailer: string
   placement: 'product_comparison' | 'ebay_search' | 'amazon_search'
 }) {
-  // Fire-and-forget: analytics must never delay or block the retailer navigation.
+  // Fire-and-forget: analytics must never delay or block retailer navigation.
   void fetch(apiUrl('/api/affiliate-clicks'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -48,7 +48,9 @@ export async function getProductById(productId: number): Promise<ApiProduct> {
   return requestJson<ApiProduct>(`/api/products/${productId}`, {
     fallbackMessage: 'Unable to retrieve saved product',
     errorMessage: (status, detail) =>
-      status === 404 ? 'Saved product is no longer available' : detail || 'Unable to retrieve saved product',
+      status === 404
+        ? 'Saved product is no longer available'
+        : detail || 'Unable to retrieve saved product',
   })
 }
 
