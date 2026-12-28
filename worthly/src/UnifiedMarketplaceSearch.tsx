@@ -808,6 +808,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                       <div className="text-muted-foreground mt-1 space-y-1 text-[11px]">
                         <p>{offer.source}</p>
                         {(() => {
+                          const freshness = verificationFreshness(offer.sourceUpdatedAt)
                           const toneClass =
                             freshness.tone === 'fresh'
                               ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
