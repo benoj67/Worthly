@@ -18,6 +18,9 @@ import {
 
 type PriceAlertsProps = { products: ApiProduct[] }
 
+const STORAGE_WARNING =
+  'Your changes are saved for this session, but browser storage is unavailable.'
+
 function PriceAlerts({ products }: PriceAlertsProps) {
   const [alerts, setAlerts] = useState<PriceAlert[]>(() => {
     try {
@@ -40,6 +43,15 @@ function PriceAlerts({ products }: PriceAlertsProps) {
   const [selectedProduct, setSelectedProduct] = useState('')
   const [targetPrice, setTargetPrice] = useState('')
 
+  function persistAlerts(updated: PriceAlert[]) {
+    try {
+      const saved = persistPriceAlerts(window.localStorage, updated)
+      setStorageWarning(saved ? '' : STORAGE_WARNING)
+    } catch {
+      setStorageWarning(STORAGE_WARNING)
+    }
+  }
+
   function saveAlert() {
     const price = Number(targetPrice)
     if (!selectedProduct || !Number.isFinite(price) || price <= 0) return
@@ -48,16 +60,7 @@ function PriceAlerts({ products }: PriceAlertsProps) {
       { productName: selectedProduct, targetPrice: price },
     ]
     setAlerts(updated)
-    try {
-      const saved = persistPriceAlerts(window.localStorage, updated)
-      setStorageWarning(
-        saved ? '' : 'Your changes are saved for this session, but browser storage is unavailable.',
-      )
-    } catch {
-      setStorageWarning(
-        'Your changes are saved for this session, but browser storage is unavailable.',
-      )
-    }
+    persistAlerts(updated)
     setSelectedProduct('')
     setTargetPrice('')
   }
@@ -65,16 +68,7 @@ function PriceAlerts({ products }: PriceAlertsProps) {
   function removeAlert(productName: string) {
     const updated = alerts.filter((alert) => alert.productName !== productName)
     setAlerts(updated)
-    try {
-      const saved = persistPriceAlerts(window.localStorage, updated)
-      setStorageWarning(
-        saved ? '' : 'Your changes are saved for this session, but browser storage is unavailable.',
-      )
-    } catch {
-      setStorageWarning(
-        'Your changes are saved for this session, but browser storage is unavailable.',
-      )
-    }
+    persistAlerts(updated)
   }
 
   return (
@@ -139,7 +133,7 @@ function PriceAlerts({ products }: PriceAlertsProps) {
               <Bell size={16} /> Save price target
             </Button>
             {storageWarning && (
-              <p role="status" className="text-amber-700 text-xs dark:text-amber-300">
+              <p role="status" className="text-xs text-amber-700 dark:text-amber-300">
                 {storageWarning}
               </p>
             )}
