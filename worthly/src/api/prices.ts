@@ -16,9 +16,13 @@ export type ProductPrice = {
   recorded_at: string
 }
 
-export async function getProductPrices(productId: number): Promise<ProductPrice[]> {
+export async function getProductPrices(
+  productId: number,
+  signal?: AbortSignal,
+): Promise<ProductPrice[]> {
   return requestJson<ProductPrice[]>(`/api/products/${productId}/compare`, {
     fallbackMessage: 'Unable to retrieve price comparisons',
+    signal,
   })
 }
 

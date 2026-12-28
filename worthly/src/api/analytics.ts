@@ -8,8 +8,12 @@ export type ProductAnalytics = {
   highest_price: number | null
 }
 
-export async function getProductAnalytics(productId: number): Promise<ProductAnalytics> {
+export async function getProductAnalytics(
+  productId: number,
+  signal?: AbortSignal,
+): Promise<ProductAnalytics> {
   return requestJson<ProductAnalytics>(`/api/products/${productId}/analytics`, {
     fallbackMessage: 'Unable to retrieve product analytics',
+    signal,
   })
 }

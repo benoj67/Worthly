@@ -11,8 +11,12 @@ export type PriceHistoryRecord = {
   recorded_at: string
 }
 
-export async function getPriceHistory(productId: number): Promise<PriceHistoryRecord[]> {
+export async function getPriceHistory(
+  productId: number,
+  signal?: AbortSignal,
+): Promise<PriceHistoryRecord[]> {
   return requestJson<PriceHistoryRecord[]>(`/api/products/${productId}/prices`, {
     fallbackMessage: 'Unable to retrieve price history',
+    signal,
   })
 }

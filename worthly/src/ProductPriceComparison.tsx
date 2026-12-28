@@ -1,7 +1,8 @@
 import { Skeleton } from './components/ui/skeleton'
 import { Alert, AlertDescription } from './components/ui/alert'
 import { Label } from './components/ui/label'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { getProductPrices, type ProductPrice } from './api/prices'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card'
 import { Badge } from './components/ui/badge'
@@ -46,33 +47,19 @@ function getFreshness(recordedAt: string) {
 }
 
 function ProductPriceComparison({ productId }: Props) {
-  const [prices, setPrices] = useState<ProductPrice[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const {
+    data: prices = [],
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ['product-prices', productId],
+    queryFn: ({ signal }) => getProductPrices(productId, signal),
+    staleTime: 60_000,
+  })
+  const error = queryError?.message ?? ''
   const [retailerFilter, setRetailerFilter] = useState('all')
   const [sortMode, setSortMode] = useState<SortMode>('lowest')
   const [hideOlderPrices, setHideOlderPrices] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    async function loadPrices() {
-      try {
-        setLoading(true)
-        setError('')
-        const data = await getProductPrices(productId)
-        if (!cancelled) setPrices(data)
-      } catch (err) {
-        if (!cancelled)
-          setError(err instanceof Error ? err.message : 'Unable to load retailer prices')
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    void loadPrices()
-    return () => {
-      cancelled = true
-    }
-  }, [productId])
 
   const retailers = useMemo(
     () =>
