@@ -9,12 +9,15 @@ export type ProductListParams = {
   sortBy?: string
 }
 
+const productRootKey = ['products'] as const
+const productListRootKey = [...productRootKey, 'list'] as const
+
 export const productQueryKeys = {
-  all: ['products'] as const,
-  lists: () => [...productQueryKeys.all, 'list'] as const,
+  all: productRootKey,
+  lists: () => productListRootKey,
   list: (params: ProductListParams) =>
     [
-      ...productQueryKeys.lists(),
+      ...productListRootKey,
       {
         search: params.search?.trim() ?? '',
         limit: params.limit ?? 50,
@@ -23,8 +26,8 @@ export const productQueryKeys = {
         sortBy: params.sortBy ?? 'name',
       },
     ] as const,
-  details: () => [...productQueryKeys.all, 'detail'] as const,
-  detail: (productId: number) => [...productQueryKeys.details(), productId] as const,
+  details: () => [...productRootKey, 'detail'] as const,
+  detail: (productId: number) => [...productRootKey, 'detail', productId] as const,
   categories: ['product-categories'] as const,
 }
 
