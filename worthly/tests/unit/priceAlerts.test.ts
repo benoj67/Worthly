@@ -1,5 +1,6 @@
 import { describe, expect, it, mock } from 'bun:test'
 import {
+  parsePriceAlertTarget,
   parsePriceAlerts,
   persistPriceAlerts,
   readPriceAlerts,
@@ -12,6 +13,18 @@ const savedAlerts: PriceAlert[] = [
 ]
 
 describe('price alert storage helpers', () => {
+  it('validates target prices consistently for creation and editing', () => {
+    expect(parsePriceAlertTarget('99')).toBe(99)
+    expect(parsePriceAlertTarget(' 99.9 ')).toBe(99.9)
+    expect(parsePriceAlertTarget('0.01')).toBe(0.01)
+    expect(parsePriceAlertTarget('0')).toBeNull()
+    expect(parsePriceAlertTarget('-1')).toBeNull()
+    expect(parsePriceAlertTarget('1.234')).toBeNull()
+    expect(parsePriceAlertTarget('1e3')).toBeNull()
+    expect(parsePriceAlertTarget('Infinity')).toBeNull()
+    expect(parsePriceAlertTarget('')).toBeNull()
+    expect(parsePriceAlertTarget('   ')).toBeNull()
+  })
   it('returns an empty list for absent, malformed, or non-array saved data', () => {
     expect(parsePriceAlerts(null)).toEqual([])
     expect(parsePriceAlerts('')).toEqual([])
