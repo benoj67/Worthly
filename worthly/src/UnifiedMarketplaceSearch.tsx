@@ -158,21 +158,21 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       })
 
       const requests = await Promise.allSettled([
-        fetch(`${apiUrl('/api/ebay/search?${ebayParams}`, { signal: controller.signal }).then(
+        fetch(apiUrl(`/api/ebay/search?${ebayParams}`), { signal: controller.signal }).then(
           async (response) => {
             const data = await response.json().catch(() => null)
             if (!response.ok) throw new Error(data?.detail || 'eBay Canada search is unavailable.')
             return data
           },
         ),
-        fetch(`${apiUrl('/api/amazon/search?${amazonParams}`, { signal: controller.signal }).then(
+        fetch(apiUrl(`/api/amazon/search?${amazonParams}`), { signal: controller.signal }).then(
           async (response) => {
             const data = await response.json().catch(() => null)
             if (!response.ok) throw new Error(data?.detail || 'Amazon.ca search is unavailable.')
             return data
           },
         ),
-        fetch(`${apiUrl('/api/marketplace/catalogue-search?${catalogueParams}`, {
+        fetch(apiUrl(`/api/marketplace/catalogue-search?${catalogueParams}`), {
           signal: controller.signal,
         }).then(async (response) => {
           const data = await response.json().catch(() => null)
