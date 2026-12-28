@@ -6,6 +6,7 @@ import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { Badge } from './components/ui/badge'
 import { parsePriceAlerts, persistPriceAlerts, readPriceAlerts } from './lib/priceAlerts'
+import { formatProductPrice } from './lib/priceFormatting'
 import type { PriceAlert } from './lib/priceAlerts'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './components/ui/card'
 import {
@@ -54,6 +55,9 @@ function PriceAlerts({ products }: PriceAlertsProps) {
   }, [])
   const [selectedProduct, setSelectedProduct] = useState('')
   const [targetPrice, setTargetPrice] = useState('')
+  const [editingProductId, setEditingProductId] = useState<number | null>(null)
+  const [editingTargetPrice, setEditingTargetPrice] = useState('')
+  const [editError, setEditError] = useState('')
 
   function persistAlerts(updated: PriceAlert[]) {
     try {
@@ -77,6 +81,37 @@ function PriceAlerts({ products }: PriceAlertsProps) {
     persistAlerts(updated)
     setSelectedProduct('')
     setTargetPrice('')
+  }
+
+  function beginEdit(alert: PriceAlert) {
+    if (alert.productId === null) return
+    setEditingProductId(alert.productId)
+    setEditingTargetPrice(String(alert.targetPrice))
+    setEditError('')
+  }
+
+  function cancelEdit() {
+    setEditingProductId(null)
+    setEditingTargetPrice('')
+    setEditError('')
+  }
+
+  function saveEditedTarget(productId: number) {
+    const price = Number(editingTargetPrice)
+    if (
+      !Number.isFinite(price) ||
+      price <= 0 ||
+      !/^\d+(\.\d{1,2})?$/.test(editingTargetPrice.trim())
+    ) {
+      setEditError('Enter a valid target price with up to two decimal places.')
+      return
+    }
+    const updated = alerts.map((alert) =>
+      alert.productId === productId ? { ...alert, targetPrice: price } : alert,
+    )
+    setAlerts(updated)
+    persistAlerts(updated)
+    cancelEdit()
   }
 
   function removeAlert(productId: number | null, productName: string) {
@@ -211,24 +246,66 @@ function PriceAlerts({ products }: PriceAlertsProps) {
                           </span>
                         )}
                       </p>
-                      <p className="text-muted-foreground mt-1 text-sm">
-                        Target below{' '}
-                        <span className="text-foreground font-semibold">
-                          {new Intl.NumberFormat('en-CA', {
-                            style: 'currency',
-                            currency: 'CAD',
-                          }).format(alert.targetPrice)}
-                        </span>
-                      </p>
+                      {editingProductId === alert.productId && alert.productId !== null ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <Label className="sr-only" htmlFor={`edit-target-${alert.productId}`}>
+                            New target price for {alert.productName}
+                          </Label>
+                          <Input
+                            id={`edit-target-${alert.productId}`}
+                            aria-label={`New target price for ${alert.productName}`}
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            inputMode="decimal"
+                            className="h-9 w-32"
+                            value={editingTargetPrice}
+                            onChange={(event) => {
+                              setEditingTargetPrice(event.target.value)
+                              setEditError('')
+                            }}
+                          />
+                          <Button size="sm" onClick={() => saveEditedTarget(alert.productId!)}>
+                            Save
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={cancelEdit}>
+                            Cancel
+                          </Button>
+                        </div>
+                      ) : (
+                        <p className="text-muted-foreground mt-1 text-sm">
+                          Target below{' '}
+                          <span className="text-foreground font-semibold">
+                            {formatProductPrice(alert.targetPrice, 'CAD')}
+                          </span>
+                        </p>
+                      )}
+                      {editingProductId === alert.productId && editError && (
+                        <p role="alert" className="text-destructive mt-1 text-xs">
+                          {editError}
+                        </p>
+                      )}
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeAlert(alert.productId, alert.productName)}
-                      aria-label={`Remove alert for ${alert.productName}${alert.productId === null ? '' : `, product ${alert.productId}`}`}
-                    >
-                      <Trash2 size={16} />
-                    </Button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {alert.productId !== null && editingProductId !== alert.productId && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => beginEdit(alert)}
+                          aria-label={`Edit target for ${alert.productName}, product ${alert.productId}`}
+                        >
+                          Edit
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removeAlert(alert.productId, alert.productName)}
+                        aria-label={`Remove alert for ${alert.productName}${alert.productId === null ? '' : `, product ${alert.productId}`}`}
+                      >
+                        <Trash2 size={16} />
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
