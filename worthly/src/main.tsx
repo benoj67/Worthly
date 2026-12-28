@@ -1,8 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import * as Sentry from '@sentry/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { initializeMonitoring } from './monitoring'
+
+initializeMonitoring()
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -17,8 +21,26 @@ const queryClient = new QueryClient({
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <App />
-    </QueryClientProvider>
+    <Sentry.ErrorBoundary
+      fallback={
+        <main className="bg-background text-foreground flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+          <h1 className="text-2xl font-semibold">Something went wrong</h1>
+          <p className="text-muted-foreground max-w-md text-sm">
+            Worthly hit an unexpected error. Reload the page to try again.
+          </p>
+          <button
+            type="button"
+            className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium"
+            onClick={() => window.location.reload()}
+          >
+            Reload Worthly
+          </button>
+        </main>
+      }
+    >
+      <QueryClientProvider client={queryClient}>
+        <App />
+      </QueryClientProvider>
+    </Sentry.ErrorBoundary>
   </StrictMode>,
 )
