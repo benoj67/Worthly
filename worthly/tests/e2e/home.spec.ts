@@ -489,3 +489,38 @@ test('does not crash when saved price alert data is malformed', async ({ page })
   await expect(page.getByRole('heading', { name: 'Price alerts' })).toBeVisible()
   await expect(page.getByText('No price targets yet')).toBeVisible()
 })
+
+
+test('allows shoppers to edit a saved price target', async ({ page }) => {
+  await page.route('**/api/products?**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        {
+          id: 42,
+          name: 'Wireless headphones',
+          brand: 'Worthly Audio',
+          category: 'Electronics',
+          description: null,
+          model_number: null,
+          image_url: null,
+        },
+      ]),
+    }),
+  )
+
+  await page.goto('/')
+  await page.getByRole('heading', { name: 'Price alerts' }).scrollIntoViewIfNeeded()
+  await page.getByRole('combobox', { name: 'Choose a product for your price alert' }).click()
+  await page.getByRole('option', { name: 'Wireless headphones' }).click()
+  await page.getByLabel('Target price (CAD)').fill('99.99')
+  await page.getByRole('button', { name: 'Save price target' }).click()
+  await expect(page.getByText('Target below $99.99')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Edit target for Wireless headphones, product 42' }).click()
+  await page.getByRole('spinbutton', { name: 'New target price for Wireless headphones' }).fill('75.50')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Target below $75.50')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit target for Wireless headphones, product 42' })).toBeVisible()
+})
