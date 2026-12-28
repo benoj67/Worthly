@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: backend-${{ github.event.pull_request.number || github.ref }}
@@ -28,8 +28,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Setup Python
         uses: actions/setup-python@v7
@@ -44,28 +42,13 @@ jobs:
             worthly/backend/requirements*.txt
             worthly/backend/pyproject.toml
 
-      - name: Compile pinned Python dependency lockfiles
+      - name: Verify Python dependency lockfiles are current
         run: |
-          uv pip compile --python-version 3.12 --generate-hashes -o requirements.txt requirements.in
-          uv pip compile --python-version 3.12 --generate-hashes -o requirements-dev.txt requirements-dev.in
-
-      - name: Commit generated Python lockfiles
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git add requirements.txt requirements-dev.txt
-          if git diff --cached --quiet; then
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: lock Python dependencies with uv"
-          gh auth setup-git
-          git push origin "HEAD:${GITHUB_HEAD_REF}"
+          uv pip compile --check --python-version 3.12 --generate-hashes -o requirements.txt requirements.in
+          uv pip compile --check --python-version 3.12 --generate-hashes -o requirements-dev.txt requirements-dev.in
 
       - name: Install backend and development dependencies
-        run: uv pip install --system -r requirements.txt -r requirements-dev.txt
+        run: uv pip sync --system requirements-dev.txt
 
       - name: Compile backend
         run: python -m compileall -q .
