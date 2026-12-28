@@ -288,9 +288,7 @@ def _normalise_item(item: dict, partner_tag: str) -> dict | None:
                 and bool(parsed_image_url.hostname)
                 and parsed_image_url.username is None
                 and parsed_image_url.password is None
-                and not any(
-                    character.isspace() or ord(character) < 32 for character in image_url
-                )
+                and not any(character.isspace() or ord(character) < 32 for character in image_url)
                 and chr(92) not in image_url
             )
         except ValueError:
