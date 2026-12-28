@@ -1,52 +1,23 @@
-import { useEffect, useState } from 'react'
-import { getPriceHistory, type PriceHistoryRecord } from './api/priceHistory'
+import { useQuery } from '@tanstack/react-query'
+import { getPriceHistory } from './api/priceHistory'
 
 type Props = {
   productId: number
 }
 
 export default function PriceHistoryChart({ productId }: Props) {
-  const [history, setHistory] = useState<PriceHistoryRecord[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadHistory() {
-      try {
-        setLoading(true)
-        setError('')
-
-        const data = await getPriceHistory(productId)
-
-        if (!cancelled) {
-          setHistory(data)
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to load price history')
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      }
-    }
-
-    loadHistory()
-
-    return () => {
-      cancelled = true
-    }
-  }, [productId])
+  const { data: history = [], isLoading: loading, error } = useQuery({
+    queryKey: ['product-price-history', productId],
+    queryFn: ({ signal }) => getPriceHistory(productId, signal),
+    staleTime: 60_000,
+  })
 
   if (loading) {
     return <p className="mt-4 text-sm text-(--muted)">Loading price history...</p>
   }
 
   if (error) {
-    return <p className="mt-4 text-sm text-red-500">{error}</p>
+    return <p className="mt-4 text-sm text-red-500">{error.message}</p>
   }
 
   const cadHistory = history.filter((record) => record.currency === 'CAD')
@@ -63,9 +34,7 @@ export default function PriceHistoryChart({ productId }: Props) {
   const points = prices
     .map((price, index) => {
       const x = cadHistory.length === 1 ? 50 : (index / (cadHistory.length - 1)) * 300
-
       const y = 130 - ((price - minPrice) / range) * 110
-
       return `${x},${y}`
     })
     .join(' ')
@@ -111,9 +80,7 @@ export default function PriceHistoryChart({ productId }: Props) {
 
           {prices.map((price, index) => {
             const x = cadHistory.length === 1 ? 50 : (index / (cadHistory.length - 1)) * 300
-
             const y = 130 - ((price - minPrice) / range) * 110
-
             return <circle key={cadHistory[index].id} cx={x} cy={y} r="4" fill="#16a36a" />
           })}
         </svg>

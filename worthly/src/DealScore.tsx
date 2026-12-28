@@ -1,53 +1,24 @@
+import { useQuery } from '@tanstack/react-query'
 import { Progress } from './components/ui/progress'
-import { useEffect, useState } from 'react'
-import { getProductDealScore, type DealScore as DealScoreData } from './api/dealScore'
+import { getProductDealScore } from './api/dealScore'
 
 type Props = {
   productId: number
 }
 
 export default function DealScore({ productId }: Props) {
-  const [data, setData] = useState<DealScoreData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadDealScore() {
-      try {
-        setLoading(true)
-        setError('')
-
-        const result = await getProductDealScore(productId)
-
-        if (!cancelled) {
-          setData(result)
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to load deal score')
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      }
-    }
-
-    loadDealScore()
-
-    return () => {
-      cancelled = true
-    }
-  }, [productId])
+  const { data, isLoading: loading, error } = useQuery({
+    queryKey: ['product-deal-score', productId],
+    queryFn: ({ signal }) => getProductDealScore(productId, signal),
+    staleTime: 60_000,
+  })
 
   if (loading) {
     return <p className="mt-4 text-sm text-(--muted)">Calculating deal score...</p>
   }
 
   if (error) {
-    return <p className="mt-4 text-sm text-red-500">{error}</p>
+    return <p className="mt-4 text-sm text-red-500">{error.message}</p>
   }
 
   if (!data) {

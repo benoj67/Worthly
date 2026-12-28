@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { getProductAnalytics, type ProductAnalytics as AnalyticsData } from './api/analytics'
+import { useQuery } from '@tanstack/react-query'
+import { getProductAnalytics } from './api/analytics'
 
 type Props = {
   productId: number
@@ -15,47 +15,22 @@ function formatPrice(price: number | null) {
 }
 
 export default function ProductAnalytics({ productId }: Props) {
-  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadAnalytics() {
-      try {
-        setLoading(true)
-        setError('')
-
-        const data = await getProductAnalytics(productId)
-
-        if (!cancelled) {
-          setAnalytics(data)
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to load analytics')
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      }
-    }
-
-    loadAnalytics()
-
-    return () => {
-      cancelled = true
-    }
-  }, [productId])
+  const {
+    data: analytics,
+    isLoading: loading,
+    error,
+  } = useQuery({
+    queryKey: ['product-analytics', productId],
+    queryFn: ({ signal }) => getProductAnalytics(productId, signal),
+    staleTime: 60_000,
+  })
 
   if (loading) {
     return <p className="mt-4 text-sm text-(--muted)">Loading analytics...</p>
   }
 
   if (error) {
-    return <p className="mt-4 text-sm text-red-500">{error}</p>
+    return <p className="mt-4 text-sm text-red-500">{error.message}</p>
   }
 
   if (!analytics || analytics.price_count === 0) {

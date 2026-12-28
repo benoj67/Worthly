@@ -10,8 +10,12 @@ export type DealScore = {
   distance_from_lowest_percent: number
 }
 
-export async function getProductDealScore(productId: number): Promise<DealScore | null> {
+export async function getProductDealScore(
+  productId: number,
+  signal?: AbortSignal,
+): Promise<DealScore | null> {
   return requestJson<DealScore | null>(`/api/products/${productId}/deal-score`, {
     fallbackMessage: 'Unable to retrieve deal score',
+    signal,
   })
 }
