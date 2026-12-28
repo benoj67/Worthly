@@ -42,8 +42,14 @@ jobs:
             worthly/backend/requirements*.txt
             worthly/backend/pyproject.toml
 
+      - name: Verify Python dependency lockfiles are current
+        run: |
+          uv pip compile --python-version 3.12 --generate-hashes -o requirements.txt requirements.in
+          uv pip compile --python-version 3.12 --generate-hashes -o requirements-dev.txt requirements-dev.in
+          git diff --exit-code -- requirements.txt requirements-dev.txt
+
       - name: Install backend and development dependencies
-        run: uv pip install --system -r requirements.txt -r requirements-dev.txt
+        run: uv pip sync --system requirements-dev.txt
 
       - name: Compile backend
         run: python -m compileall -q .
