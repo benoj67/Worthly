@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: quality-${{ github.event.pull_request.number || github.ref }}
@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
@@ -35,12 +37,20 @@ jobs:
         run: |
           test -s bun.lock
           bun install
-      - name: Upload resolved Bun lockfile for review
-        uses: actions/upload-artifact@v4
-        with:
-          name: worthly-sentry-bun-lock
-          path: worthly/bun.lock
-          if-no-files-found: error
+      - name: Commit resolved Bun lockfile
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- bun.lock; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bun.lock
+          git commit -m "chore: update Bun lockfile for Sentry"
+          gh auth setup-git
+          git push origin "HEAD:${GITHUB_HEAD_REF}"
       - name: Verify pinned Bun toolchain and lockfile
         run: |
           test "$(bun --version)" = "1.5.0"

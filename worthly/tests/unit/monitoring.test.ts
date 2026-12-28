@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { sanitizeMonitoringEvent } from '../../src/monitoring'
+import { sanitizeMonitoringEvent } from '../../src/lib/monitoringPrivacy'
 
 describe('monitoring privacy safeguards', () => {
   it('removes query strings, fragments, headers, cookies, and request bodies', () => {
