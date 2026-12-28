@@ -399,7 +399,7 @@ test('sorts verified catalogue offers by freshness and clears comparisons for a 
   await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('headphones')
   await page.getByRole('button', { name: /^search$/i }).click()
   await expect(page.getByText('Older verified headphones')).toBeVisible()
-  await page.getByLabel('Sort combined results').click()
+  await page.getByLabel('Sort retailer offers').click()
   await page.getByRole('option', { name: 'Recently listed / verified / recorded' }).click()
   const cards = page.locator('#marketplace-results article.group')
   await expect(cards.first()).toContainText('Recently verified headphones')
