@@ -2,7 +2,6 @@ import * as Sentry from '@sentry/react'
 
 import { sanitizeMonitoringEvent } from './lib/monitoringPrivacy'
 
-
 export function initializeMonitoring(): void {
   const dsn = import.meta.env.VITE_SENTRY_DSN?.trim()
   if (!dsn) return
