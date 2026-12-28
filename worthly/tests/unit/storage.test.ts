@@ -30,14 +30,13 @@ describe('watchlist storage', () => {
   })
 })
 
-
 describe('price alert storage', () => {
   it('loads valid targets and ignores malformed or unsafe entries', () => {
 
     expect(parsePriceAlerts('{invalid json')).toEqual([])
-    expect(parsePriceAlerts(JSON.stringify({ productName: 'Headphones', targetPrice: 50 }))).toEqual(
-      [],
-    )
+    expect(
+      parsePriceAlerts(JSON.stringify({ productName: 'Headphones', targetPrice: 50 })),
+    ).toEqual([])
     expect(
       parsePriceAlerts(
         JSON.stringify([
@@ -69,9 +68,11 @@ describe('price alert storage', () => {
     expect(parsePriceAlerts(JSON.stringify(targets))).toEqual([targets[1]])
     expect(persistPriceAlerts(storage, [targets[1]])).toBe(true)
     expect(readPriceAlerts(storage)).toEqual([targets[1]])
-    expect(readPriceAlerts({ getItem: () => { throw new Error('Storage blocked') } })).toEqual([])
-    expect(persistPriceAlerts({ setItem: () => { throw new Error('Storage full') } }, targets)).toBe(
-      false,
-    )
+    expect(
+      readPriceAlerts({ getItem: () => { throw new Error('Storage blocked') } }),
+    ).toEqual([])
+    expect(
+      persistPriceAlerts({ setItem: () => { throw new Error('Storage full') } }, targets),
+    ).toBe(false)
   })
 })
