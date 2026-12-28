@@ -135,9 +135,13 @@ def test_alembic_migrations_upgrade_and_downgrade_on_postgres():
             assert revision == "0004_price_history_indexes"
 
             command.downgrade(config, "base")
-            assert "products" not in inspect(engine).get_table_names()
+            downgraded_tables = set(inspect(engine).get_table_names())
+            assert {"products", "retailers", "product_prices"}.issubset(downgraded_tables)
+            assert "product_identifiers" not in downgraded_tables
             command.upgrade(config, "head")
-            assert "products" in inspect(engine).get_table_names()
+            upgraded_tables = set(inspect(engine).get_table_names())
+            assert "products" in upgraded_tables
+            assert "product_identifiers" in upgraded_tables
         finally:
             engine.dispose()
             if previous_migration_url is None:
