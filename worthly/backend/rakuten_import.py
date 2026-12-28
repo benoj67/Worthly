@@ -70,15 +70,23 @@ def _save_identifier(
         not normalized.isdigit() or not has_valid_gtin_check_digit(normalized)
     ):
         return
-    existing = (
-        db.query(models.ProductIdentifier)
-        .filter(
-            models.ProductIdentifier.identifier_type == kind,
-            models.ProductIdentifier.normalized_value == normalized,
-        )
-        .first()
+    identifier_query = db.query(models.ProductIdentifier).filter(
+        models.ProductIdentifier.normalized_value == normalized,
     )
+    if kind in {"GTIN", "UPC", "EAN"}:
+        identifier_query = identifier_query.filter(
+            models.ProductIdentifier.identifier_type.in_({"GTIN", "UPC", "EAN"})
+        )
+    else:
+        identifier_query = identifier_query.filter(
+            models.ProductIdentifier.identifier_type == kind
+        )
+    existing = identifier_query.first()
     if existing:
+        if existing.product_id != product.id:
+            raise ValueError(
+                "Product identifier is already assigned to a different catalogue product."
+            )
         return
     db.add(
         models.ProductIdentifier(
