@@ -533,7 +533,10 @@ export default function UnifiedMarketplaceSearch({
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="marketplace-sort" className="text-muted-foreground text-xs font-medium">
+            <Label
+              htmlFor="marketplace-sort"
+              className="text-muted-foreground text-xs font-medium"
+            >
               Sort retailer offers
             </Label>
             <Select
