@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/react'
 
-import { sanitizeMonitoringEvent } from './lib/monitoringPrivacy'
+import { sanitizeMonitoringBreadcrumb, sanitizeMonitoringEvent } from './lib/monitoringPrivacy'
 
 export function initializeMonitoring(): void {
   const dsn = import.meta.env.VITE_SENTRY_DSN?.trim()
@@ -12,5 +12,6 @@ export function initializeMonitoring(): void {
     sendDefaultPii: false,
     tracesSampleRate: 0.05,
     beforeSend: (event) => sanitizeMonitoringEvent(event),
+    beforeBreadcrumb: (breadcrumb) => sanitizeMonitoringBreadcrumb(breadcrumb),
   })
 }
