@@ -61,7 +61,6 @@ def test_invalid_ean8_check_digits_are_rejected(payload: str) -> None:
     assert not has_valid_gtin_check_digit(identifier[:-1] + incorrect_check_digit)
 
 
-
 def _isbn10_check_digit(payload: str) -> str:
     checksum = sum((10 - index) * int(digit) for index, digit in enumerate(payload))
     check_digit = (-checksum) % 11
