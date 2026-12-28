@@ -1,10 +1,12 @@
 import { Label } from './components/ui/label'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bell, Trash2, Info } from 'lucide-react'
 import type { ApiProduct } from './api/products'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { Badge } from './components/ui/badge'
+import { parsePriceAlerts, persistPriceAlerts, readPriceAlerts } from './lib/priceAlerts'
+import type { PriceAlert } from './lib/priceAlerts'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './components/ui/card'
 import {
   Select,
@@ -14,26 +16,36 @@ import {
   SelectValue,
 } from './components/ui/select'
 
-type PriceAlert = { productName: string; targetPrice: number }
 type PriceAlertsProps = { products: ApiProduct[] }
 
 function PriceAlerts({ products }: PriceAlertsProps) {
-  const [alerts, setAlerts] = useState<PriceAlert[]>(() => {
-    const saved = localStorage.getItem('worthly-price-alerts')
-    return saved ? JSON.parse(saved) : []
-  })
+  const [alerts, setAlerts] = useState<PriceAlert[]>(() => readPriceAlerts(window.localStorage))
+  const [storageWarning, setStorageWarning] = useState('')
+
+  useEffect(() => {
+    function syncAlerts(event: StorageEvent) {
+      if (event.key !== 'worthly-price-alerts' && event.key !== null) return
+      setAlerts(parsePriceAlerts(event.newValue))
+    }
+
+    window.addEventListener('storage', syncAlerts)
+    return () => window.removeEventListener('storage', syncAlerts)
+  }, [])
   const [selectedProduct, setSelectedProduct] = useState('')
   const [targetPrice, setTargetPrice] = useState('')
 
   function saveAlert() {
     const price = Number(targetPrice)
-    if (!selectedProduct || !price || price <= 0) return
+    if (!selectedProduct || !Number.isFinite(price) || price <= 0) return
     const updated = [
       ...alerts.filter((alert) => alert.productName !== selectedProduct),
       { productName: selectedProduct, targetPrice: price },
     ]
     setAlerts(updated)
-    localStorage.setItem('worthly-price-alerts', JSON.stringify(updated))
+    const saved = persistPriceAlerts(window.localStorage, updated)
+    setStorageWarning(
+      saved ? '' : 'Your changes are saved for this session, but browser storage is unavailable.',
+    )
     setSelectedProduct('')
     setTargetPrice('')
   }
@@ -105,6 +117,11 @@ function PriceAlerts({ products }: PriceAlertsProps) {
             >
               <Bell size={16} /> Save price target
             </Button>
+            {storageWarning && (
+              <p role="status" className="text-amber-700 text-xs dark:text-amber-300">
+                {storageWarning}
+              </p>
+            )}
             <div className="bg-muted/60 text-muted-foreground flex items-start gap-2 rounded-xl p-3 text-xs leading-5">
               <Info size={15} className="mt-0.5 shrink-0" /> Alerts are stored locally in this
               browser. Automatic price monitoring and push notifications are not active yet.
