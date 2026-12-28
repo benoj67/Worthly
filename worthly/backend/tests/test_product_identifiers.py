@@ -198,9 +198,7 @@ def test_gtin_upc_and_ean_share_one_global_identifier_namespace():
         )
 
         first = crud.create_product_identifier(session, first_product.id, ean)
-        same_product_alias = crud.create_product_identifier(
-            session, first_product.id, gtin_alias
-        )
+        same_product_alias = crud.create_product_identifier(session, first_product.id, gtin_alias)
         cross_product_collision = crud.create_product_identifier(
             session, second_product.id, gtin_alias
         )
