@@ -1,6 +1,7 @@
 import os
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from decimal import Decimal
@@ -224,23 +225,27 @@ def test_concurrent_rakuten_imports_for_same_retailer_are_serialized():
             first_session.query(models.Retailer).filter(
                 models.Retailer.id == retailer_id
             ).with_for_update().one()
-            started = threading.Event()
+            started = [threading.Event(), threading.Event()]
 
-            def import_in_second_session():
+            def import_in_second_session(index):
                 with session_factory() as second_session:
-                    started.set()
+                    started[index].set()
                     return import_rakuten_catalog(second_session, catalog, retailer_id)
 
-            with ThreadPoolExecutor(max_workers=1) as executor:
-                future = executor.submit(import_in_second_session)
-                assert started.wait(timeout=5)
-                # The second transaction must wait for the first retailer lock.
-                assert not future.done()
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                futures = [
+                    executor.submit(import_in_second_session, index)
+                    for index in range(2)
+                ]
+                assert all(event.wait(timeout=5) for event in started)
+                # Both imports must wait for the first transaction's retailer lock.
+                time.sleep(0.2)
+                assert all(not future.done() for future in futures)
                 first_session.commit()
-                result = future.result(timeout=15)
+                results = [future.result(timeout=15) for future in futures]
 
-            assert result["created_products"] == 1
-            assert result["created_offers"] == 1
+            assert sum(result["created_products"] for result in results) == 1
+            assert sum(result["created_offers"] for result in results) == 1
             with session_factory() as verify:
                 assert verify.query(models.Product).count() == 1
                 assert verify.query(models.RetailerOffer).count() == 1
