@@ -9,10 +9,5 @@
     "eslint.config.js",
     "lighthouserc.cjs"
   ],
-  "project": [
-    "src/**/*.{ts,tsx}",
-    "tests/**/*.{ts,tsx}",
-    "*.config.{js,ts}",
-    "*.cjs"
-  ]
+  "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "*.config.{js,ts}", "*.cjs"]
 }
