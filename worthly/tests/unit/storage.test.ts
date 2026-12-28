@@ -41,14 +41,14 @@ describe('price alert storage', () => {
           { productName: 'Mouse', targetPrice: -1 },
           null,
           { productId: null, productName: 'Laptop', targetPrice: 900 },
+          { productId: 'invalid', productName: 'Tablet', targetPrice: 300 },
         ]),
       ),
     ).toEqual([
-      { productName: 'Headphones', targetPrice: 50 },
+      { productId: null, productName: 'Headphones', targetPrice: 50 },
       { productName: 'Laptop', targetPrice: 900 },
     ])
   })
-
 
   it('preserves distinct products that share the same display name', () => {
     const saved = JSON.stringify([
