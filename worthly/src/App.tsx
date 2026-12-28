@@ -224,7 +224,7 @@ function App() {
           setAvailableCategories(categories)
           if (initialSearch) {
             setSearchMessage(
-              `Searching live eBay Canada and Worthly’s catalogue for "${initialSearch}"`,
+              `Searching connected marketplaces and Worthly’s catalogue for "${initialSearch}"`,
             )
           }
         }
@@ -406,7 +406,7 @@ function App() {
         window.history.replaceState({}, '', url)
         setSearchMessage(
           normalizedQuery
-            ? `Searching live eBay Canada and Worthly’s catalogue for "${normalizedQuery}"`
+            ? `Searching connected marketplaces and Worthly’s catalogue for "${normalizedQuery}"`
             : 'Showing all products.',
         )
       } catch (error) {
@@ -766,6 +766,7 @@ function App() {
               </div>
             </div>
           </div>
+          <div id="products">
           <Suspense
             fallback={
               <div
@@ -787,13 +788,14 @@ function App() {
               onOpenProduct={openProduct}
             />
           </Suspense>
+          </div>
         </section>
 
         <section className="border-border bg-card border-b">
           <div className="mx-auto max-w-7xl px-5 py-6 lg:px-8">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-sm font-semibold tracking-tight">Explore categories</h2>
-              <a href="#products" className="text-primary text-xs font-semibold hover:underline">
+              <a href="#catalogue-browser" className="text-primary text-xs font-semibold hover:underline">
                 Browse catalogue <ArrowRight size={13} className="inline" />
               </a>
             </div>
@@ -808,7 +810,7 @@ function App() {
                     setSearch('')
                     void runSearch('', category)
                     document
-                      .getElementById('products')
+                      .getElementById('catalogue-browser')
                       ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                   }}
                   className={`group focus-visible:outline-ring flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border px-3 py-4 text-center transition hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 ${selectedDatabaseCategory === category ? 'border-primary bg-primary/[0.08] shadow-sm' : 'border-border/80 bg-background hover:border-primary/40 hover:bg-primary/[0.04]'}`}
@@ -835,7 +837,7 @@ function App() {
 
         {activeSearch.trim().length < 2 && (
         <section
-          id="products"
+          id="catalogue-browser"
           aria-busy={apiLoading}
           className="mx-auto max-w-7xl scroll-mt-24 px-5 py-12 lg:px-8"
         >
