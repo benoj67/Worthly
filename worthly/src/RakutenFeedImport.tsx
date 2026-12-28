@@ -11,8 +11,7 @@ import {
   SelectValue,
 } from './components/ui/select'
 import { getRetailers, type ApiRetailer } from './api/retailers'
-
-const API_URL = 'https://worthly-api.onrender.com'
+import { apiUrl } from './api/client'
 const MAX_FILE_BYTES = 25 * 1024 * 1024
 
 type ImportResult = {
@@ -79,7 +78,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
         is_delta: String(isDelta),
       })
       const response = await fetch(
-        `${API_URL}/api/admin/imports/rakuten/preview?${query.toString()}`,
+        apiUrl(`/api/admin/imports/rakuten/preview?${query.toString()}`),
         {
           method: 'POST',
           headers: {
@@ -113,7 +112,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
         expected_merchant_id: expectedMerchantId.trim(),
         is_delta: String(isDelta),
       })
-      const response = await fetch(`${API_URL}/api/admin/imports/rakuten?${query.toString()}`, {
+      const response = await fetch(apiUrl(`/api/admin/imports/rakuten?${query.toString()}`), {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${adminToken}`,
