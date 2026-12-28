@@ -70,9 +70,7 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
                 session.commit()
 
                 saved_price = session.scalar(
-                    select(models.ProductPrice).where(
-                        models.ProductPrice.product_id == product.id
-                    )
+                    select(models.ProductPrice).where(models.ProductPrice.product_id == product.id)
                 )
                 saved_identifier = session.scalar(
                     select(models.ProductIdentifier).where(
