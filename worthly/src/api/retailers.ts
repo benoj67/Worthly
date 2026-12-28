@@ -1,4 +1,4 @@
-const API_URL = 'https://worthly-api.onrender.com'
+import { requestJson } from './client'
 
 export type ApiRetailer = {
   id: number
@@ -12,31 +12,22 @@ export type RetailerCreate = {
 }
 
 export async function getRetailers(): Promise<ApiRetailer[]> {
-  const response = await fetch(`${API_URL}/api/retailers`)
-
-  if (!response.ok) {
-    throw new Error('Unable to retrieve retailers')
-  }
-
-  return response.json()
+  return requestJson<ApiRetailer[]>('/api/retailers', {
+    fallbackMessage: 'Unable to retrieve retailers',
+  })
 }
 
 export async function createRetailer(
   retailer: RetailerCreate,
   adminToken: string,
 ): Promise<ApiRetailer> {
-  const response = await fetch(`${API_URL}/api/retailers`, {
+  return requestJson<ApiRetailer>('/api/retailers', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${adminToken}`,
     },
     body: JSON.stringify(retailer),
+    fallbackMessage: 'Unable to create retailer',
   })
-
-  if (!response.ok) {
-    throw new Error('Unable to create retailer')
-  }
-
-  return response.json()
 }

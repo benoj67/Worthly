@@ -1,12 +1,12 @@
-const API_URL = 'https://worthly-api.onrender.com'
+import { apiUrl, requestJson } from './client'
 
 export function trackAffiliateClick(event: {
   product_id?: number
   retailer: string
   placement: 'product_comparison' | 'ebay_search' | 'amazon_search'
 }) {
-  // Fire-and-forget: analytics must never delay or block the retailer navigation.
-  void fetch(`${API_URL}/api/affiliate-clicks`, {
+  // Fire-and-forget: analytics must never delay or block retailer navigation.
+  void fetch(apiUrl('/api/affiliate-clicks'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(event),
@@ -38,32 +38,26 @@ export async function getProducts(
   })
   if (search?.trim()) params.set('search', search.trim())
   if (category) params.set('category', category)
-  const endpoint = `${API_URL}/api/products?${params.toString()}`
-  const response = await fetch(endpoint)
 
-  if (!response.ok) {
-    throw new Error('Unable to retrieve products')
-  }
-
-  return response.json()
+  return requestJson<ApiProduct[]>(`/api/products?${params.toString()}`, {
+    fallbackMessage: 'Unable to retrieve products',
+  })
 }
 
 export async function getProductById(productId: number): Promise<ApiProduct> {
-  const response = await fetch(`${API_URL}/api/products/${productId}`)
-  if (!response.ok) {
-    throw new Error(
-      response.status === 404
+  return requestJson<ApiProduct>(`/api/products/${productId}`, {
+    fallbackMessage: 'Unable to retrieve saved product',
+    errorMessage: (status, detail) =>
+      status === 404
         ? 'Saved product is no longer available'
-        : 'Unable to retrieve saved product',
-    )
-  }
-  return response.json()
+        : detail || 'Unable to retrieve saved product',
+  })
 }
 
 export async function getProductCategories(): Promise<string[]> {
-  const response = await fetch(`${API_URL}/api/categories`)
-  if (!response.ok) throw new Error('Unable to retrieve product categories')
-  return response.json()
+  return requestJson<string[]>('/api/categories', {
+    fallbackMessage: 'Unable to retrieve product categories',
+  })
 }
 
 export type ProductCreate = {
@@ -78,18 +72,13 @@ export async function createProduct(
   product: ProductCreate,
   adminToken: string,
 ): Promise<ApiProduct> {
-  const response = await fetch(`${API_URL}/api/products`, {
+  return requestJson<ApiProduct>('/api/products', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${adminToken}`,
     },
     body: JSON.stringify(product),
+    fallbackMessage: 'Unable to create product',
   })
-
-  if (!response.ok) {
-    throw new Error('Unable to create product')
-  }
-
-  return response.json()
 }

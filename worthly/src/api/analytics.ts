@@ -1,4 +1,4 @@
-const API_URL = 'https://worthly-api.onrender.com'
+import { requestJson } from './client'
 
 export type ProductAnalytics = {
   price_count: number
@@ -9,11 +9,7 @@ export type ProductAnalytics = {
 }
 
 export async function getProductAnalytics(productId: number): Promise<ProductAnalytics> {
-  const response = await fetch(`${API_URL}/api/products/${productId}/analytics`)
-
-  if (!response.ok) {
-    throw new Error('Unable to retrieve product analytics')
-  }
-
-  return response.json()
+  return requestJson<ProductAnalytics>(`/api/products/${productId}/analytics`, {
+    fallbackMessage: 'Unable to retrieve product analytics',
+  })
 }
