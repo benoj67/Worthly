@@ -16,6 +16,7 @@ from sqlalchemy.pool import StaticPool
 import amazon_api
 import main
 import models
+import schemas
 from database import Base
 
 
@@ -224,3 +225,29 @@ def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
     assert analytics.json()["lowest_price"] == 799.99
     assert deal_score.status_code == 200
     assert deal_score.json() is None
+
+
+@pytest.mark.parametrize(
+    ("currency", "expected"),
+    [("cad", "CAD"), (" USD ", "USD"), ("eur", "EUR")],
+)
+def test_product_price_create_normalizes_currency_codes(currency, expected):
+    price = schemas.ProductPriceCreate(
+        product_id=1,
+        retailer_id=1,
+        price=Decimal("19.99"),
+        currency=currency,
+    )
+
+    assert price.currency == expected
+
+
+@pytest.mark.parametrize("currency", ["US", "USDD", "12A", "???", ""])
+def test_product_price_create_rejects_malformed_currency_codes(currency):
+    with pytest.raises(ValueError, match="three-letter alphabetic code"):
+        schemas.ProductPriceCreate(
+            product_id=1,
+            retailer_id=1,
+            price=Decimal("19.99"),
+            currency=currency,
+        )
