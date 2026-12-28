@@ -755,13 +755,8 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
               </section>
             )}
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-              {visibleOffers.map((offer) => {
-                const freshness = verificationFreshness(offer.sourceUpdatedAt)
-                const needsPriceRecheck = offer.source
-                  ? marketplacePriceNeedsRecheck(offer.sourceUpdatedAt)
-                  : false
-                return (
-                  <article
+              {visibleOffers.map((offer) => (
+                <article
                   key={offer.id}
                   className="group border-border/80 bg-background hover:border-primary/40 flex min-w-0 flex-col overflow-hidden rounded-xl border transition-all hover:-translate-y-0.5 hover:shadow-lg"
                 >
@@ -783,9 +778,11 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                       {offer.title}
                     </h3>
                     <p className="text-muted-foreground mt-3 text-[11px] font-medium tracking-wide uppercase">
-                      {needsPriceRecheck ? 'Last recorded price' : 'Item price'}
+                      {offer.source && marketplacePriceNeedsRecheck(offer.sourceUpdatedAt)
+                        ? 'Last recorded price'
+                        : 'Item price'}
                     </p>
-                    {needsPriceRecheck && (
+                    {offer.source && marketplacePriceNeedsRecheck(offer.sourceUpdatedAt) && (
                       <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
                         Price may have changed. Check the retailer listing before buying.
                       </p>
@@ -893,9 +890,8 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                       </span>
                     )}
                   </div>
-                  </article>
-                )
-              })}
+                </article>
+              ))}
             </div>
           </>
         )}
