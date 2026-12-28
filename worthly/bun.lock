@@ -7,7 +7,6 @@
       "dependencies": {
         "@base-ui/react": "^1.10.0",
         "@fontsource-variable/geist": "^5.3.1",
-        "@tailwindcss/vite": "^4.3.5",
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
         "lucide-react": "^1.94.0",
@@ -20,6 +19,7 @@
         "@axe-core/playwright": "^4.14.1",
         "@eslint/js": "^10.0.1",
         "@playwright/test": "^1.66.1",
+        "@tailwindcss/vite": "^4.3.5",
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
