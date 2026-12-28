@@ -1,4 +1,4 @@
-name: Deploy Worthly to GitHub Pages
+name: Worthly backend validation
 
 on:
   pull_request:
@@ -11,16 +11,16 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages-${{ github.event_name }}
+  group: backend-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   backend-check:
+    name: Backend compile and schema tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
@@ -42,44 +42,3 @@ jobs:
       - name: Test backend schemas
         run: pytest -q
         working-directory: worthly/backend
-
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.5.0
-
-      - name: Install frontend dependencies
-        run: |
-          cd worthly
-          test -s bun.lock
-          bun install --frozen-lockfile
-
-      - name: Build Worthly
-        run: bun run build
-        working-directory: worthly
-
-      - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: worthly/dist
-
-  deploy:
-    if: github.event_name != 'pull_request'
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: [build, backend-check]
-
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
