@@ -1,4 +1,4 @@
-const API_URL = 'https://worthly-api.onrender.com'
+import { requestJson } from './client'
 
 export type PriceHistoryRecord = {
   id: number
@@ -12,11 +12,7 @@ export type PriceHistoryRecord = {
 }
 
 export async function getPriceHistory(productId: number): Promise<PriceHistoryRecord[]> {
-  const response = await fetch(`${API_URL}/api/products/${productId}/prices`)
-
-  if (!response.ok) {
-    throw new Error('Unable to retrieve price history')
-  }
-
-  return response.json()
+  return requestJson<PriceHistoryRecord[]>(`/api/products/${productId}/prices`, {
+    fallbackMessage: 'Unable to retrieve price history',
+  })
 }

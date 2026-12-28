@@ -1,4 +1,4 @@
-const API_URL = 'https://worthly-api.onrender.com'
+import { requestJson } from './client'
 
 export type ProductPrice = {
   id: number
@@ -17,13 +17,9 @@ export type ProductPrice = {
 }
 
 export async function getProductPrices(productId: number): Promise<ProductPrice[]> {
-  const response = await fetch(`${API_URL}/api/products/${productId}/compare`)
-
-  if (!response.ok) {
-    throw new Error('Unable to retrieve price comparisons')
-  }
-
-  return response.json()
+  return requestJson<ProductPrice[]>(`/api/products/${productId}/compare`, {
+    fallbackMessage: 'Unable to retrieve price comparisons',
+  })
 }
 
 export type ProductPriceCreate = {
@@ -36,20 +32,13 @@ export type ProductPriceCreate = {
 }
 
 export async function createProductPrice(price: ProductPriceCreate, adminToken: string) {
-  const response = await fetch(`${API_URL}/api/prices`, {
+  return requestJson('/api/prices', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${adminToken}`,
     },
     body: JSON.stringify(price),
+    fallbackMessage: 'Unable to save product price',
   })
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => null)
-
-    throw new Error(errorData?.detail || 'Unable to save product price')
-  }
-
-  return response.json()
 }

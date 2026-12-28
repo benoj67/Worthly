@@ -1,4 +1,4 @@
-const API_URL = 'https://worthly-api.onrender.com'
+import { requestJson } from './client'
 
 export type DealScore = {
   product_id: number
@@ -11,11 +11,7 @@ export type DealScore = {
 }
 
 export async function getProductDealScore(productId: number): Promise<DealScore | null> {
-  const response = await fetch(`${API_URL}/api/products/${productId}/deal-score`)
-
-  if (!response.ok) {
-    throw new Error('Unable to retrieve deal score')
-  }
-
-  return response.json()
+  return requestJson<DealScore | null>(`/api/products/${productId}/deal-score`, {
+    fallbackMessage: 'Unable to retrieve deal score',
+  })
 }
