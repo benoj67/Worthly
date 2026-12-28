@@ -1,5 +1,5 @@
 import { Label } from './components/ui/label'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Bell, Trash2, Info } from 'lucide-react'
 import type { ApiProduct } from './api/products'
 import { Button } from './components/ui/button'
@@ -30,6 +30,18 @@ function PriceAlerts({ products }: PriceAlertsProps) {
     }
   })
   const [storageWarning, setStorageWarning] = useState('')
+  const duplicateProductIds = useMemo(() => {
+    const nameCounts = new Map<string, number>()
+    for (const product of products) {
+      const normalizedName = product.name.trim().toLocaleLowerCase()
+      nameCounts.set(normalizedName, (nameCounts.get(normalizedName) ?? 0) + 1)
+    }
+    return new Set(
+      products
+        .filter((product) => (nameCounts.get(product.name.trim().toLocaleLowerCase()) ?? 0) > 1)
+        .map((product) => product.id),
+    )
+  }, [products])
 
   useEffect(() => {
     function syncAlerts(event: StorageEvent) {
@@ -54,10 +66,12 @@ function PriceAlerts({ products }: PriceAlertsProps) {
 
   function saveAlert() {
     const price = Number(targetPrice)
-    if (!selectedProduct || !Number.isFinite(price) || price <= 0) return
+    const productId = Number(selectedProduct)
+    const product = products.find((item) => item.id === productId)
+    if (!product || !Number.isFinite(price) || price <= 0) return
     const updated = [
-      ...alerts.filter((alert) => alert.productName !== selectedProduct),
-      { productName: selectedProduct, targetPrice: price },
+      ...alerts.filter((alert) => alert.productId !== product.id),
+      { productId: product.id, productName: product.name, targetPrice: price },
     ]
     setAlerts(updated)
     persistAlerts(updated)
@@ -65,8 +79,12 @@ function PriceAlerts({ products }: PriceAlertsProps) {
     setTargetPrice('')
   }
 
-  function removeAlert(productName: string) {
-    const updated = alerts.filter((alert) => alert.productName !== productName)
+  function removeAlert(productId: number | null, productName: string) {
+    const updated = alerts.filter((alert) =>
+      productId === null
+        ? alert.productId !== null || alert.productName !== productName
+        : alert.productId !== productId,
+    )
     setAlerts(updated)
     persistAlerts(updated)
   }
@@ -104,8 +122,13 @@ function PriceAlerts({ products }: PriceAlertsProps) {
                 </SelectTrigger>
                 <SelectContent>
                   {products.map((product) => (
-                    <SelectItem key={product.id} value={product.name}>
+                    <SelectItem key={product.id} value={String(product.id)}>
                       {product.name}
+                      {duplicateProductIds.has(product.id) && (
+                        <span className="text-muted-foreground ml-1 text-xs">
+                          · {product.brand || product.category} (#{product.id})
+                        </span>
+                      )}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -168,11 +191,26 @@ function PriceAlerts({ products }: PriceAlertsProps) {
               <div className="divide-border divide-y">
                 {alerts.map((alert) => (
                   <div
-                    key={alert.productName}
+                    key={
+                      alert.productId === null
+                        ? `legacy:${alert.productName}`
+                        : `product:${alert.productId}`
+                    }
                     className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{alert.productName}</p>
+                      <p className="truncate text-sm font-semibold">
+                        {alert.productName}
+                        {alert.productId !== null && duplicateProductIds.has(alert.productId) && (
+                          <span className="text-muted-foreground ml-1 text-xs font-normal">
+                            ·{' '}
+                            {products.find((product) => product.id === alert.productId)?.brand ||
+                              products.find((product) => product.id === alert.productId)
+                                ?.category}{' '}
+                            (#{alert.productId})
+                          </span>
+                        )}
+                      </p>
                       <p className="text-muted-foreground mt-1 text-sm">
                         Target below{' '}
                         <span className="text-foreground font-semibold">
@@ -186,8 +224,8 @@ function PriceAlerts({ products }: PriceAlertsProps) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => removeAlert(alert.productName)}
-                      aria-label={`Remove alert for ${alert.productName}`}
+                      onClick={() => removeAlert(alert.productId, alert.productName)}
+                      aria-label={`Remove alert for ${alert.productName}${alert.productId === null ? '' : `, product ${alert.productId}`}`}
                     >
                       <Trash2 size={16} />
                     </Button>
