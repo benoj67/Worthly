@@ -50,4 +50,12 @@ WORTHLY_CORS_ORIGINS=https://benoj67.github.io,https://staging.example.com
 When this variable is set, it replaces the defaults rather than extending them. Review every
 origin before adding it; do not use a wildcard for a credential-enabled API. Restart or redeploy
 the API after changing the variable.
-\n## Price-history query indexes\n\nMigration `0004_price_history_indexes` adds three composite PostgreSQL indexes for the API's\nlatest-offer, legacy retailer-price, and currency-specific analytics queries. The migration uses\nPostgreSQL concurrent index creation so normal reads and writes can continue while the indexes\nare built. It requires a direct (non-pooler) Neon connection, as configured by\n`DATABASE_URL_MIGRATIONS`. Allow the migration to finish before considering the deployment\nhealthy; index creation can take longer as price history grows.\n
+
+## Price-history query indexes
+
+Migration `0004_price_history_indexes` adds three composite PostgreSQL indexes for the API's
+latest-offer, legacy retailer-price, and currency-specific analytics queries. The migration uses
+PostgreSQL concurrent index creation so normal reads and writes can continue while the indexes
+are built. It requires a direct (non-pooler) Neon connection, as configured by
+`DATABASE_URL_MIGRATIONS`. Allow the migration to finish before considering the deployment
+healthy; index creation can take longer as price history grows.
