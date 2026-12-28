@@ -299,10 +299,10 @@ function ProductPriceComparison({ productId }: Props) {
                     recordedTimestamp === null
                       ? 'Date unavailable'
                       : new Date(recordedTimestamp).toLocaleDateString('en-CA', {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                      })
+                          year: 'numeric',
+                          month: 'short',
+                          day: 'numeric',
+                        })
                   const isLowest = item.price === lowestPrice && sortMode === 'lowest'
 
                   return (
