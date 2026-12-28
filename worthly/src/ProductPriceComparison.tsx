@@ -15,23 +15,18 @@ import {
   SelectValue,
 } from './components/ui/select'
 import { trackAffiliateClick } from './api/products'
+import {
+  formatProductPrice,
+  getPriceRecordAgeInDays,
+  getPriceRecordTimestamp,
+} from './lib/priceFormatting'
 import { ArrowUpRight, Clock3, FilterX, Truck } from 'lucide-react'
 
 type Props = { productId: number }
 type SortMode = 'lowest' | 'highest' | 'newest'
 
-function formatPrice(amount: number, currency: string) {
-  return new Intl.NumberFormat('en-CA', { style: 'currency', currency }).format(Number(amount))
-}
-
-function getAgeInDays(recordedAt: string) {
-  const timestamp = new Date(recordedAt).getTime()
-  if (Number.isNaN(timestamp)) return null
-  return Math.max(0, Math.floor((Date.now() - timestamp) / 86_400_000))
-}
-
 function getFreshness(recordedAt: string) {
-  const ageInDays = getAgeInDays(recordedAt)
+  const ageInDays = getPriceRecordAgeInDays(recordedAt)
   if (ageInDays === null)
     return { label: 'Date unavailable', className: 'border-border text-muted-foreground' }
   if (ageInDays <= 7)
@@ -94,12 +89,22 @@ function ProductPriceComparison({ productId }: Props) {
         .filter(
           (item) =>
             !hideOlderPrices ||
-            (getAgeInDays(item.recorded_at) !== null && getAgeInDays(item.recorded_at)! <= 30),
+            (() => {
+              const ageInDays = getPriceRecordAgeInDays(item.recorded_at)
+              return ageInDays !== null && ageInDays <= 30
+            })(),
         )
         .sort((a, b) => {
           if (a.currency !== b.currency) return a.currency.localeCompare(b.currency)
-          if (sortMode === 'newest')
-            return new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime()
+          if (sortMode === 'newest') {
+            const aTimestamp = getPriceRecordTimestamp(a.recorded_at)
+            const bTimestamp = getPriceRecordTimestamp(b.recorded_at)
+            if (aTimestamp === null && bTimestamp === null)
+              return a.retailer_name.localeCompare(b.retailer_name)
+            if (aTimestamp === null) return 1
+            if (bTimestamp === null) return -1
+            return bTimestamp - aTimestamp
+          }
           if (sortMode === 'highest')
             return b.price - a.price || a.retailer_name.localeCompare(b.retailer_name)
           return a.price - b.price || a.retailer_name.localeCompare(b.retailer_name)
@@ -292,10 +297,11 @@ function ProductPriceComparison({ productId }: Props) {
                 {offers.map((item) => {
                   const ageInDays = getAgeInDays(item.recorded_at)
                   const freshness = getFreshness(item.recorded_at)
-                  const recordedAt = new Date(item.recorded_at)
-                  const recordedLabel = Number.isNaN(recordedAt.getTime())
-                    ? 'Date unavailable'
-                    : recordedAt.toLocaleDateString('en-CA', {
+                  const recordedTimestamp = getPriceRecordTimestamp(item.recorded_at)
+                  const recordedLabel =
+                    recordedTimestamp === null
+                      ? 'Date unavailable'
+                      : new Date(recordedTimestamp).toLocaleDateString('en-CA', {
                         year: 'numeric',
                         month: 'short',
                         day: 'numeric',
@@ -330,7 +336,7 @@ function ProductPriceComparison({ productId }: Props) {
                             <p className="text-muted-foreground text-xs">
                               Regular price:{' '}
                               <span className="line-through">
-                                {formatPrice(item.retail_price, item.currency)}
+                                {formatProductPrice(item.retail_price, item.currency)}
                               </span>
                             </p>
                           )}
@@ -347,7 +353,7 @@ function ProductPriceComparison({ productId }: Props) {
                               Item price
                             </p>
                             <p className="mt-0.5 text-lg font-bold tracking-tight tabular-nums sm:text-xl">
-                              {formatPrice(item.price, item.currency)}
+                              {formatProductPrice(item.price, item.currency)}
                             </p>
                           </div>
                           {item.product_url ? (
