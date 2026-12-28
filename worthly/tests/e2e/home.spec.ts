@@ -490,7 +490,6 @@ test('does not crash when saved price alert data is malformed', async ({ page })
   await expect(page.getByText('No price targets yet')).toBeVisible()
 })
 
-
 test('allows shoppers to edit a saved price target', async ({ page }) => {
   await page.route('**/api/products?**', (route) =>
     route.fulfill({
@@ -518,9 +517,15 @@ test('allows shoppers to edit a saved price target', async ({ page }) => {
   await page.getByRole('button', { name: 'Save price target' }).click()
   await expect(page.getByText('Target below $99.99')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Edit target for Wireless headphones, product 42' }).click()
-  await page.getByRole('spinbutton', { name: 'New target price for Wireless headphones' }).fill('75.50')
+  await page
+    .getByRole('button', { name: 'Edit target for Wireless headphones, product 42' })
+    .click()
+  await page
+    .getByRole('spinbutton', { name: 'New target price for Wireless headphones' })
+    .fill('75.50')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Target below $75.50')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Edit target for Wireless headphones, product 42' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Edit target for Wireless headphones, product 42' }),
+  ).toBeVisible()
 })
