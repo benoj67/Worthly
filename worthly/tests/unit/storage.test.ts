@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 import { persistWatchlist } from '../../src/lib/storage'
+import {
+  parsePriceAlerts,
+  persistPriceAlerts,
+  readPriceAlerts,
+} from '../../src/lib/priceAlerts'
 
 describe('watchlist storage', () => {
   it('persists current and legacy watchlists as JSON', () => {
@@ -27,8 +32,7 @@ describe('watchlist storage', () => {
 
 
 describe('price alert storage', () => {
-  it('loads valid targets and ignores malformed or unsafe entries', async () => {
-    const { parsePriceAlerts } = await import('../../src/lib/priceAlerts')
+  it('loads valid targets and ignores malformed or unsafe entries', () => {
 
     expect(parsePriceAlerts('{invalid json')).toEqual([])
     expect(parsePriceAlerts(JSON.stringify({ productName: 'Headphones', targetPrice: 50 }))).toEqual(
@@ -51,10 +55,7 @@ describe('price alert storage', () => {
     ])
   })
 
-  it('keeps the newest duplicate target and safely handles unavailable storage', async () => {
-    const { parsePriceAlerts, readPriceAlerts, persistPriceAlerts } = await import(
-      '../../src/lib/priceAlerts'
-    )
+  it('keeps the newest duplicate target and safely handles unavailable storage', () => {
     const values = new Map<string, string>()
     const storage = {
       getItem: (key: string) => values.get(key) ?? null,
