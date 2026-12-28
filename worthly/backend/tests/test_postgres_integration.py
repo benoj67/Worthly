@@ -110,6 +110,21 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
                 with pytest.raises(IntegrityError):
                     session.commit()
                 session.rollback()
+
+                # The same value must also be rejected when the identifier
+                # family label changes from GTIN to UPC.
+                session.add(
+                    models.ProductIdentifier(
+                        product_id=duplicate_candidate.id,
+                        identifier_type="UPC",
+                        identifier_value="00012345600012",
+                        normalized_value="00012345600012",
+                        source="cross-type-duplicate-integration-test",
+                    )
+                )
+                with pytest.raises(IntegrityError):
+                    session.commit()
+                session.rollback()
         finally:
             engine.dispose()
 
