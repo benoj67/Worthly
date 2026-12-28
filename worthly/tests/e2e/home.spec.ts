@@ -480,7 +480,6 @@ test.describe('Worthly visual and theme quality', () => {
   })
 })
 
-
 test('does not crash when saved price alert data is malformed', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('worthly-price-alerts', '{not valid json')
