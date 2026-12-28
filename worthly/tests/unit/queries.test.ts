@@ -3,9 +3,7 @@ import { productQueries, productQueryKeys } from '../../src/api/queries'
 
 describe('TanStack Query product cache keys', () => {
   it('normalizes equivalent search parameters to the same cache key', () => {
-    expect(
-      productQueryKeys.list({ search: '  headphones ', limit: 50, offset: 0 }),
-    ).toEqual(
+    expect(productQueryKeys.list({ search: '  headphones ', limit: 50, offset: 0 })).toEqual(
       productQueryKeys.list({ search: 'headphones', limit: 50, offset: 0 }),
     )
   })

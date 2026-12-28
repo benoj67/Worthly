@@ -283,7 +283,9 @@ function App() {
         const migrated = await Promise.all(
           legacyWatchlist.map(async (name) => {
             try {
-              const matches = await queryClient.fetchQuery(productQueries.list({ search: name, limit: 10 }))
+              const matches = await queryClient.fetchQuery(
+                productQueries.list({ search: name, limit: 10 }),
+              )
               return matches.find((product) => product.name === name)?.id ?? null
             } catch {
               return null

@@ -36,13 +36,7 @@ export const productQueries = {
     queryOptions({
       queryKey: productQueryKeys.list(params),
       queryFn: () =>
-        getProducts(
-          params.search,
-          params.limit,
-          params.offset,
-          params.category,
-          params.sortBy,
-        ),
+        getProducts(params.search, params.limit, params.offset, params.category, params.sortBy),
     }),
   byId: (productId: number) =>
     queryOptions({
