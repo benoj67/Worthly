@@ -30,7 +30,9 @@ describe('price alert storage', () => {
   it('loads valid targets and ignores malformed or unsafe entries', () => {
     expect(parsePriceAlerts('{invalid json')).toEqual([])
     expect(
-      parsePriceAlerts(JSON.stringify({ productId: null, productName: 'Headphones', targetPrice: 50 })),
+      parsePriceAlerts(
+        JSON.stringify({ productId: null, productName: 'Headphones', targetPrice: 50 }),
+      ),
     ).toEqual([])
     expect(
       parsePriceAlerts(
