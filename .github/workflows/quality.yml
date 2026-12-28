@@ -52,8 +52,37 @@ jobs:
       - name: Run Bun unit tests
         run: bun run test:unit
       - name: Check formatting of QA configuration and tests
-        run: bunx --bun prettier --check package.json knip.json playwright.config.ts tests/unit/bun-runtime.test.ts tests/unit/products.test.ts tests/e2e/home.spec.ts lighthouserc.cjs ../renovate.json ../.github/workflows/deploy-cloudflare.yml ../.github/workflows/deploy.yml ../.github/workflows/playwright.yml ../.github/workflows/quality.yml ../.github/workflows/lighthouse.yml ../.github/workflows/security.yml
+        run: bunx --bun prettier --check package.json knip.json playwright.config.ts tests/unit/bun-runtime.test.ts tests/unit/products.test.ts tests/e2e/home.spec.ts lighthouserc.cjs ../renovate.json ../.github/workflows/deploy-cloudflare.yml ../.github/workflows/deploy.yml ../.github/workflows/playwright.yml ../.github/workflows/quality.yml ../.github/workflows/lighthouse.yml ../.github/workflows/security.yml ../.github/workflows/codeql.yml ../.github/workflows/secrets.yml
       - name: Build and type-check frontend
         run: bun run build
         env:
           VITE_BASE_PATH: /
+      - name: Enforce compressed frontend asset budgets
+        run: |
+          node --input-type=module <<'NODE'
+          import { readdir, readFile } from "node:fs/promises";
+          import { gzipSync } from "node:zlib";
+
+          const files = await readdir("dist/assets");
+          const measure = async (extension) => {
+            const matching = files.filter((file) => file.endsWith(extension));
+            let bytes = 0;
+            for (const file of matching) {
+              bytes += gzipSync(await readFile(`dist/assets/${file}`)).byteLength;
+            }
+            return { files: matching.length, bytes };
+          };
+
+          const javascript = await measure(".js");
+          const stylesheets = await measure(".css");
+          const kibibytes = (bytes) => (bytes / 1024).toFixed(1);
+          console.log(`JavaScript: ${javascript.files} files, ${kibibytes(javascript.bytes)} KiB gzip`);
+          console.log(`CSS: ${stylesheets.files} files, ${kibibytes(stylesheets.bytes)} KiB gzip`);
+
+          if (javascript.bytes > 900 * 1024) {
+            throw new Error("Compressed JavaScript exceeds the 900 KiB budget.");
+          }
+          if (stylesheets.bytes > 200 * 1024) {
+            throw new Error("Compressed CSS exceeds the 200 KiB budget.");
+          }
+          NODE
