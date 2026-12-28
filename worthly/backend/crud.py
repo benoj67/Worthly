@@ -556,13 +556,13 @@ def get_product_price_analytics(db: Session, product_id: int):
     # purchasable price. Keep it in historical statistics, but do not expose
     # it as the current price or use it to calculate an actionable deal score.
     return {
-        "price_count": prices.price_count,
+        "price_count": prices.price_count if prices is not None else 0,
         "current_price": (
-            latest_price.price if latest_price and latest_price.in_stock else None
+            latest_price.price if latest_price is not None and latest_price.in_stock else None
         ),
-        "average_price": prices.average_price,
-        "lowest_price": prices.lowest_price,
-        "highest_price": prices.highest_price,
+        "average_price": prices.average_price if prices is not None else None,
+        "lowest_price": prices.lowest_price if prices is not None else None,
+        "highest_price": prices.highest_price if prices is not None else None,
     }
 
 
