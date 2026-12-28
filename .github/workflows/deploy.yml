@@ -60,8 +60,8 @@ jobs:
       - name: Check formatting of maintained Python quality baseline
         run: ruff format --check identifier_utils.py tests/test_identifier_properties.py tests/test_postgres_integration.py
 
-      - name: Type-check API, CRUD, database, models, identifiers, schemas and Rakuten feed parser
-        run: pyright main.py crud.py database.py models.py identifier_utils.py schemas.py rakuten_feed.py
+      - name: Type-check API, CRUD, database, models, identifiers, schemas, Rakuten feed and retailer clients
+        run: pyright main.py crud.py database.py models.py identifier_utils.py schemas.py rakuten_feed.py amazon_api.py ebay_api.py
 
       - name: Run backend tests with coverage
         run: pytest -q --cov --cov-report=term-missing
