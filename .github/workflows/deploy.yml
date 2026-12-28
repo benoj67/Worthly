@@ -58,7 +58,7 @@ jobs:
         run: ruff check .
 
       - name: Check formatting of maintained Python quality baseline
-        run: ruff format --check identifier_utils.py tests/test_identifier_properties.py tests/test_postgres_integration.py
+        run: ruff format --check identifier_utils.py rakuten_feed.py tests/test_identifier_properties.py tests/test_postgres_integration.py
 
       - name: Type-check API, CRUD, database, models, identifiers, schemas, Rakuten feed/import and retailer clients
         run: pyright main.py crud.py database.py models.py identifier_utils.py schemas.py rakuten_feed.py rakuten_import.py amazon_api.py ebay_api.py
