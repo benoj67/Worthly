@@ -1,6 +1,8 @@
+import pytest
 from hypothesis import given, strategies as st
 
 from identifier_utils import has_valid_gtin_check_digit, normalize_identifier
+from schemas import ProductIdentifierCreate
 
 
 def _append_gtin_check_digit(payload: str) -> str:
@@ -57,3 +59,34 @@ def test_invalid_ean8_check_digits_are_rejected(payload: str) -> None:
     incorrect_check_digit = str((int(identifier[-1]) + 1) % 10)
 
     assert not has_valid_gtin_check_digit(identifier[:-1] + incorrect_check_digit)
+
+
+def _isbn10_check_digit(payload: str) -> str:
+    checksum = sum((10 - index) * int(digit) for index, digit in enumerate(payload))
+    check_digit = (-checksum) % 11
+    return "X" if check_digit == 10 else str(check_digit)
+
+
+@given(st.text(alphabet="0123456789", min_size=9, max_size=9))
+def test_valid_isbn10_values_are_accepted(payload: str) -> None:
+    identifier = payload + _isbn10_check_digit(payload)
+
+    result = ProductIdentifierCreate(
+        identifier_type="ISBN",
+        identifier_value=identifier,
+    )
+
+    assert result.identifier_value == identifier
+
+
+@given(st.text(alphabet="0123456789", min_size=9, max_size=9))
+def test_invalid_isbn10_check_digits_are_rejected(payload: str) -> None:
+    valid_check_digit = _isbn10_check_digit(payload)
+    incorrect_digit = (int(valid_check_digit.replace("X", "10")) + 1) % 11
+    invalid_check_digit = "X" if incorrect_digit == 10 else str(incorrect_digit)
+
+    with pytest.raises(ValueError, match="ISBN-10 has an invalid checksum"):
+        ProductIdentifierCreate(
+            identifier_type="ISBN",
+            identifier_value=payload + invalid_check_digit,
+        )
