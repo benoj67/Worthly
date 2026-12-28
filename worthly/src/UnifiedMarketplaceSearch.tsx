@@ -445,7 +445,8 @@ export default function UnifiedMarketplaceSearch({
               Search results for “{query.trim()}”
             </h2>
             <p className="text-muted-foreground mt-2 text-sm">
-              Products and retailer offers from Worthly’s catalogue and connected marketplaces, together in one search.
+              Products and retailer offers from Worthly’s catalogue and connected marketplaces,
+              together in one search.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -462,7 +463,7 @@ export default function UnifiedMarketplaceSearch({
               htmlFor="marketplace-retailer"
               className="text-muted-foreground text-xs font-medium"
             >
-              Retailer
+              Retailer offers
             </Label>
             <Select
               value={retailer}
@@ -578,7 +579,8 @@ export default function UnifiedMarketplaceSearch({
                 </p>
               </div>
               <Badge variant="outline">
-                {catalogueProducts.length} {catalogueProducts.length === 1 ? 'product' : 'products'}
+                {catalogueProducts.length}{' '}
+                {catalogueProducts.length === 1 ? 'product' : 'products'}
               </Badge>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -661,7 +663,11 @@ export default function UnifiedMarketplaceSearch({
           </div>
         )}
 
-        {!loading && offers.length === 0 && catalogueProducts.length === 0 && !catalogueLoading && providerErrors.length === 0 && (
+        {!loading &&
+          offers.length === 0 &&
+          catalogueProducts.length === 0 &&
+          !catalogueLoading &&
+          providerErrors.length === 0 && (
           <p className="border-border text-muted-foreground mt-5 rounded-xl border border-dashed p-6 text-sm">
             No products or offers matched this search. Try a broader product name or a different search term.
           </p>
