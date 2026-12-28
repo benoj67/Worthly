@@ -68,10 +68,21 @@ describe('price alert storage', () => {
     expect(persistPriceAlerts(storage, [targets[1]])).toBe(true)
     expect(readPriceAlerts(storage)).toEqual([targets[1]])
     expect(
-      readPriceAlerts({ getItem: () => { throw new Error('Storage blocked') } }),
+      readPriceAlerts({
+        getItem: () => {
+          throw new Error('Storage blocked')
+        },
+      }),
     ).toEqual([])
     expect(
-      persistPriceAlerts({ setItem: () => { throw new Error('Storage full') } }, targets),
+      persistPriceAlerts(
+        {
+          setItem: () => {
+            throw new Error('Storage full')
+          },
+        },
+        targets,
+      ),
     ).toBe(false)
   })
 })
