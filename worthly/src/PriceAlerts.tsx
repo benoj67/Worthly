@@ -277,7 +277,7 @@ function PriceAlerts({ products }: PriceAlertsProps) {
                         </p>
                       )}
                       {editingProductId === alert.productId && editError && (
-                        <p role="alert" className="mt-1 text-xs text-destructive">
+                        <p role="alert" className="text-destructive mt-1 text-xs">
                           {editError}
                         </p>
                       )}
