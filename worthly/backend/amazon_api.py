@@ -13,7 +13,6 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlparse
 from urllib.request import Request, urlopen
 
-
 AMAZON_API_BASE = "https://creatorsapi.amazon"
 AMAZON_TOKEN_URL = "https://api.amazon.com/auth/o2/token"
 AMAZON_MARKETPLACE = "www.amazon.ca"

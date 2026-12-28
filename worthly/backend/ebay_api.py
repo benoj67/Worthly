@@ -20,7 +20,6 @@ from urllib.request import Request, urlopen
 
 from identifier_utils import has_valid_gtin_check_digit, normalize_identifier
 
-
 EBAY_API_BASE = "https://api.ebay.com"
 EBAY_TOKEN_URL = f"{EBAY_API_BASE}/identity/v1/oauth2/token"
 EBAY_BROWSE_URL = f"{EBAY_API_BASE}/buy/browse/v1/item_summary/search"

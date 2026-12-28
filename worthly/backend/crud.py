@@ -4,9 +4,9 @@ from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
-from identifier_utils import normalize_identifier
 import models
 import schemas
+from identifier_utils import normalize_identifier
 
 
 def get_affiliate_click_summary(db: Session):
