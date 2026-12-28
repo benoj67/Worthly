@@ -133,3 +133,44 @@ def test_feed_accepts_prices_with_only_trailing_zeroes_beyond_cents():
     source = "HDR|12345|Merchant|now\n" + _record(sale_price="89.990") + "\nTRL|1\n"
     catalog = parse_product_catalog(source)
     assert catalog.products[0].price == Decimal("89.99")
+
+
+@pytest.mark.parametrize(
+    ("field_index", "value"),
+    [
+        (5, "javascript:alert(1)"),
+        (5, "//example.com/product"),
+        (5, "https://user:password@example.com/product"),
+        (5, "https://example.com\\@evil.example/product"),
+        (6, "http://images.example.com/item.jpg"),
+        (6, "data:image/svg+xml,<svg></svg>"),
+        (7, "javascript:alert(1)"),
+        (7, "https://user:password@click.example/affiliate"),
+    ],
+)
+def test_feed_rejects_unsafe_product_purchase_and_image_urls(field_index, value):
+    fields = _record().split("|")
+    fields[field_index] = value
+    source = "HDR|12345|Merchant|now\n" + "|".join(fields) + "\nTRL|1\n"
+
+    with pytest.raises(ValueError, match="URL in Rakuten feed"):
+        parse_product_catalog(source)
+
+
+def test_feed_accepts_https_affiliate_redirect_on_unlisted_domain():
+    fields = _record().split("|")
+    fields[7] = "https://tracking.partner.example/click?url=https%3A%2F%2Fmerchant.example%2Fitem"
+    source = "HDR|12345|Merchant|now\n" + "|".join(fields) + "\nTRL|1\n"
+
+    catalog = parse_product_catalog(source)
+
+    assert catalog.products[0].buy_url == fields[7]
+
+
+def test_feed_rejects_overlong_urls():
+    fields = _record().split("|")
+    fields[7] = "https://example.com/" + "x" * 1500
+    source = "HDR|12345|Merchant|now\n" + "|".join(fields) + "\nTRL|1\n"
+
+    with pytest.raises(ValueError, match="purchase URL"):
+        parse_product_catalog(source)

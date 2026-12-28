@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from io import StringIO
 from typing import TextIO
+from urllib.parse import urlsplit
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,32 @@ class ParsedCatalog:
 def _optional(value: str) -> str | None:
     value = value.strip()
     return value or None
+
+
+def _feed_url(value: str, field_name: str, *, max_length: int, https_only: bool = False) -> str:
+    """Validate an externally supplied absolute URL without restricting affiliate hosts."""
+    value = value.strip()
+    if not value:
+        return ""
+    if len(value) > max_length or any(character.isspace() or ord(character) < 32 for character in value):
+        raise ValueError(f"Invalid {field_name} URL in Rakuten feed")
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+        # Accessing .port also validates malformed port syntax.
+        parsed.port
+    except ValueError as exc:
+        raise ValueError(f"Invalid {field_name} URL in Rakuten feed") from exc
+    allowed_schemes = {"https"} if https_only else {"http", "https"}
+    if (
+        parsed.scheme.lower() not in allowed_schemes
+        or not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or chr(92) in value
+    ):
+        raise ValueError(f"Invalid {field_name} URL in Rakuten feed")
+    return value
 
 
 def _price(value: str, field_name: str) -> Decimal | None:
@@ -169,9 +196,9 @@ def parse_product_catalog(
                 name=fields[1],
                 sku=sku or "",
                 category=fields[3],
-                product_url=fields[5],
-                image_url=fields[6],
-                buy_url=_optional(fields[7]),
+                product_url=_feed_url(fields[5], "product", max_length=1000),
+                image_url=_feed_url(fields[6], "image", max_length=1000, https_only=True),
+                buy_url=_feed_url(fields[7], "purchase", max_length=1500) or None,
                 description=_optional(fields[8]) or _optional(fields[9]),
                 price=price,
                 retail_price=retail,
