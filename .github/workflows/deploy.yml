@@ -60,8 +60,8 @@ jobs:
       - name: Check formatting of maintained Python quality baseline
         run: ruff format --check identifier_utils.py tests/test_identifier_properties.py tests/test_postgres_integration.py
 
-      - name: Type-check database, models, identifiers and API schemas
-        run: pyright database.py models.py identifier_utils.py schemas.py
+      - name: Type-check CRUD, database, models, identifiers and API schemas
+        run: pyright crud.py database.py models.py identifier_utils.py schemas.py
 
       - name: Run backend tests with coverage
         run: pytest -q --cov --cov-report=term-missing
