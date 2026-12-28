@@ -856,7 +856,7 @@ function App() {
                     offers.
                   </p>
                 </div>
-  
+
                 <Button
                   type="button"
                   variant="outline"
@@ -870,11 +870,11 @@ function App() {
                 </Button>
               </div>
             </div>
-  
+
             <p className="text-muted-foreground mt-2 text-sm">
               Compare products from Worthly's growing retailer catalogue.
             </p>
-  
+
             {apiLoading && apiProducts.length === 0 && (
               <div role="status" className="mb-5" aria-label="Loading catalogue products">
                 <p className="text-muted-foreground mb-3 text-sm">Updating catalogue…</p>
@@ -898,7 +898,7 @@ function App() {
                 </div>
               </div>
             )}
-  
+
             {apiError && (
               <p
                 role="alert"
@@ -907,13 +907,13 @@ function App() {
                 {apiError}
               </p>
             )}
-  
+
             {!apiLoading && !apiError && sortedApiProducts.length === 0 && (
               <p className="rounded-xl border border-(--border) p-6 text-sm text-(--muted)">
                 No Worthly catalogue matches yet. Live offers from connected retailers appear above.
               </p>
             )}
-  
+
             <div className="border-border/80 bg-card mb-6 rounded-2xl border p-4 shadow-sm sm:p-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div className="min-w-0">
@@ -927,7 +927,7 @@ function App() {
                     {hasMoreProducts ? ' · More results available' : ' · End of results'}
                   </p>
                 </div>
-  
+
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:items-end">
                   <div className="grid min-w-0 gap-1.5">
                     <Label
@@ -953,7 +953,7 @@ function App() {
                       </SelectContent>
                     </Select>
                   </div>
-  
+
                   <div className="grid min-w-0 gap-1.5">
                     <Label
                       htmlFor="catalogue-sort"
@@ -978,7 +978,7 @@ function App() {
                   </div>
                 </div>
               </div>
-  
+
               {(activeSearch || selectedDatabaseCategory !== 'All') && (
                 <div className="border-border/70 mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
                   <span className="text-muted-foreground mr-1 text-xs font-medium">
@@ -1010,7 +1010,7 @@ function App() {
                 </div>
               )}
             </div>
-  
+
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {sortedApiProducts.map((product) => (
                 <ProductCard
@@ -1037,7 +1037,7 @@ function App() {
                   </div>
                 ))}
             </div>
-  
+
             {hasMoreProducts && (
               <div className="mt-8 flex justify-center">
                 <Button
