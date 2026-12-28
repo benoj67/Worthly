@@ -5,8 +5,8 @@ import pytest
 from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from schemas import ProductIdentifierCreate
 from identifier_utils import normalize_identifier
+from schemas import ProductIdentifierCreate
 
 
 @pytest.mark.parametrize(

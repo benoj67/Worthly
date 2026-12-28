@@ -1,11 +1,11 @@
-from logging.config import fileConfig
 import os
+from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from database import Base, DATABASE_URL
 import models  # noqa: F401 - registers all models with Base.metadata
+from database import DATABASE_URL, Base
 
 config = context.config
 

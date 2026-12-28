@@ -1,5 +1,6 @@
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import given
+from hypothesis import strategies as st
 
 from identifier_utils import has_valid_gtin_check_digit, normalize_identifier
 from schemas import ProductIdentifierCreate

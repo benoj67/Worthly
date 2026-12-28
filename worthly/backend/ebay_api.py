@@ -7,15 +7,15 @@ leave the backend, and the token is reused until shortly before expiry.
 from __future__ import annotations
 
 import base64
-from concurrent.futures import Future
-from collections import deque
 import json
 import os
 import threading
 import time
+from collections import deque
+from concurrent.futures import Future
 from decimal import Decimal, InvalidOperation
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, quote
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 from identifier_utils import has_valid_gtin_check_digit, normalize_identifier
