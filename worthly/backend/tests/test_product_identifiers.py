@@ -171,7 +171,6 @@ def test_mpn_can_be_reused_by_different_products():
         engine.dispose()
 
 
-
 def test_gtin_upc_and_ean_share_one_global_identifier_namespace():
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
