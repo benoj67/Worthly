@@ -18,9 +18,12 @@ concurrency:
 
 jobs:
   backend-check:
-    name: Backend compile and schema tests
+    name: Backend tests, lint and type checks
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: worthly/backend
 
     steps:
       - name: Checkout repository
@@ -31,14 +34,28 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install backend dependencies
-        run: pip install -r requirements.txt
-        working-directory: worthly/backend
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            worthly/backend/requirements*.txt
+            worthly/backend/pyproject.toml
+
+      - name: Install backend and development dependencies
+        run: uv pip install --system -r requirements.txt -r requirements-dev.txt
 
       - name: Compile backend
         run: python -m compileall -q .
-        working-directory: worthly/backend
 
-      - name: Test backend schemas
-        run: pytest -q
-        working-directory: worthly/backend
+      - name: Lint backend utility and property tests
+        run: ruff check identifier_utils.py tests/test_identifier_properties.py
+
+      - name: Check formatting of backend utility and property tests
+        run: ruff format --check identifier_utils.py tests/test_identifier_properties.py
+
+      - name: Type-check identifier utilities
+        run: pyright identifier_utils.py
+
+      - name: Run backend tests with coverage
+        run: pytest -q --cov --cov-report=term-missing
