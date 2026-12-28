@@ -56,10 +56,6 @@ jobs:
           diff -u tests/unit/priceFormatting.test.ts /tmp/priceFormatting.test.formatted.ts || true
           bunx prettier src/PriceAlerts.tsx > /tmp/PriceAlerts.formatted.ts
           diff -u src/PriceAlerts.tsx /tmp/PriceAlerts.formatted.ts || true
-          bunx prettier src/DealScore.tsx > /tmp/DealScore.formatted.ts
-          diff -u src/DealScore.tsx /tmp/DealScore.formatted.ts || true
-          bunx prettier src/PriceHistoryChart.tsx > /tmp/PriceHistoryChart.formatted.ts
-          diff -u src/PriceHistoryChart.tsx /tmp/PriceHistoryChart.formatted.ts || true
 
       - name: Check formatting across the frontend
         run: bun run format:check

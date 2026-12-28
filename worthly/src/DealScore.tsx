@@ -7,7 +7,11 @@ type Props = {
 }
 
 export default function DealScore({ productId }: Props) {
-  const { data, isLoading: loading, error } = useQuery({
+  const {
+    data,
+    isLoading: loading,
+    error,
+  } = useQuery({
     queryKey: ['product-deal-score', productId],
     queryFn: ({ signal }) => getProductDealScore(productId, signal),
     staleTime: 60_000,

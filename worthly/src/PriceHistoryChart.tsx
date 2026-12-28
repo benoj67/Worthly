@@ -6,7 +6,11 @@ type Props = {
 }
 
 export default function PriceHistoryChart({ productId }: Props) {
-  const { data: history = [], isLoading: loading, error } = useQuery({
+  const {
+    data: history = [],
+    isLoading: loading,
+    error,
+  } = useQuery({
     queryKey: ['product-price-history', productId],
     queryFn: ({ signal }) => getPriceHistory(productId, signal),
     staleTime: 60_000,
