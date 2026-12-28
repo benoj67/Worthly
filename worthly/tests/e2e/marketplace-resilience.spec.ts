@@ -23,7 +23,7 @@ test('shows marketplace loading skeletons while retailer searches are pending', 
   await page.getByRole('button', { name: /^search$/i }).click()
 
   await expect(page.getByRole('status', { name: 'Loading marketplace offers' })).toBeVisible()
-  await expect(page.getByText('No offers matched this search.')).toBeVisible()
+  await expect(page.getByText('No products or offers matched this search.')).toBeVisible()
 })
 
 test('clears previous search offers while the next query is loading', async ({ page }) => {
@@ -646,4 +646,71 @@ test('changes marketplace sorting without repeating retailer searches', async ({
   await page.getByRole('option', { name: 'Retailer: A to Z' }).click()
 
   expect(requests).toEqual({ ebay: 1, amazon: 1, catalogue: 1 })
+})
+
+test('shows catalogue products and live retailer listings in one unified search result', async ({
+  page,
+}) => {
+  await page.route('https://worthly-api.onrender.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  )
+  await page.route('**/api/products?**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        {
+          id: 42,
+          name: 'Wireless Mouse Pro',
+          brand: 'Worthly Test',
+          category: 'Accessories',
+          description: 'Test catalogue product',
+          model_number: 'WM-PRO',
+          image_url: null,
+        },
+      ]),
+    }),
+  )
+  await page.route('**/api/ebay/search?**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        items: [
+          {
+            item_id: 'unified-live-mouse',
+            title: 'Wireless Mouse Pro listing',
+            price: 49.99,
+            currency: 'CAD',
+            item_url: 'https://www.ebay.ca/itm/unified-live-mouse',
+          },
+        ],
+      }),
+    }),
+  )
+  await page.route('**/api/amazon/search?**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    }),
+  )
+  await page.route('**/api/marketplace/catalogue-search?**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    }),
+  )
+
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'Search Worthly products' }).fill('wireless mouse')
+  await page.getByRole('button', { name: /^search$/i }).click()
+
+  await expect(page.getByRole('heading', { name: 'Search results for “wireless mouse”' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Worthly products' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Wireless Mouse Pro' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Retailer offers' })).toBeVisible()
+  await expect(page.getByText('Wireless Mouse Pro listing')).toBeVisible()
+  await expect(page.getByText('Worthly products', { exact: true })).toBeVisible()
 })
