@@ -195,7 +195,16 @@ function PriceAlerts({ products }: PriceAlertsProps) {
                     className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{alert.productName}</p>
+                      <p className="truncate text-sm font-semibold">
+                        {alert.productName}
+                        {alert.productId !== null && duplicateProductIds.has(alert.productId) && (
+                          <span className="text-muted-foreground ml-1 text-xs font-normal">
+                            · {products.find((product) => product.id === alert.productId)?.brand ||
+                            products.find((product) => product.id === alert.productId)?.category}{' '}
+                            (#{alert.productId})
+                          </span>
+                        )}
+                      </p>
                       <p className="text-muted-foreground mt-1 text-sm">
                         Target below{' '}
                         <span className="text-foreground font-semibold">
