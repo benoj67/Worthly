@@ -699,8 +699,27 @@ def create_product_identifier(
     if existing_for_product:
         return existing_for_product
 
-    globally_unique_types = {"GTIN", "UPC", "EAN", "ASIN", "ISBN"}
-    if identifier.identifier_type in globally_unique_types:
+    gtin_family_types = {"GTIN", "UPC", "EAN"}
+    if identifier.identifier_type in gtin_family_types:
+        existing_family_identifier = (
+            db.query(models.ProductIdentifier)
+            .filter(
+                models.ProductIdentifier.identifier_type.in_(gtin_family_types),
+                models.ProductIdentifier.normalized_value == normalized_value,
+            )
+            .first()
+        )
+        if existing_family_identifier:
+            # UPC, EAN, and GTIN are formats in one global identifier family.
+            # Reuse the existing record for the same product, but never link
+            # the same physical identifier to a different catalogue product.
+            return (
+                existing_family_identifier
+                if existing_family_identifier.product_id == product_id
+                else None
+            )
+
+    elif identifier.identifier_type in {"ASIN", "ISBN"}:
         existing_global = (
             db.query(models.ProductIdentifier)
             .filter(

@@ -173,6 +173,13 @@ class ProductIdentifier(Base):
             sqlite_where=text("identifier_type IN ('GTIN', 'UPC', 'EAN', 'ASIN', 'ISBN')"),
         ),
         Index(
+            "uq_product_identifiers_gtin_family",
+            "normalized_value",
+            unique=True,
+            postgresql_where=text("identifier_type IN ('GTIN', 'UPC', 'EAN')"),
+            sqlite_where=text("identifier_type IN ('GTIN', 'UPC', 'EAN')"),
+        ),
+        Index(
             "uq_product_identifiers_per_product",
             "product_id",
             "identifier_type",

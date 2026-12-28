@@ -38,6 +38,11 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
                 "ix_product_prices_product_retailer_recorded_id",
                 "ix_product_prices_product_currency_recorded_id",
             }.issubset(price_indexes)
+            identifier_indexes = {
+                index["name"]
+                for index in inspect(engine).get_indexes("product_identifiers")
+            }
+            assert "uq_product_identifiers_gtin_family" in identifier_indexes
 
             with Session(engine) as session:
                 product = models.Product(
@@ -132,7 +137,7 @@ def test_alembic_migrations_upgrade_and_downgrade_on_postgres():
             assert "product_prices" in inspector.get_table_names()
             with engine.connect() as connection:
                 revision = connection.scalar(text("SELECT version_num FROM alembic_version"))
-            assert revision == "0004_price_history_indexes"
+            assert revision == "0005_gtin_family_uniqueness"
 
             command.downgrade(config, "base")
             downgraded_tables = set(inspect(engine).get_table_names())
