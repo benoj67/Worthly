@@ -364,3 +364,86 @@ def test_openapi_contract_exposes_core_comparison_routes(client):
     }.issubset(paths)
     assert "get" in paths["/api/products"]
     assert "get" in paths["/api/products/{product_id}/compare"]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "javascript:alert(1)",
+        "//store.example/product",
+        "https://user:password@store.example/product",
+        "https://store.example\\\\@evil.example/product",
+        "https://store.example:invalid/product",
+        " https://store.example/product path ",
+    ],
+)
+def test_manual_retailer_and_price_urls_reject_unsafe_values(url):
+    with pytest.raises(ValueError):
+        schemas.RetailerCreate(name="Example Store", website=url)
+    with pytest.raises(ValueError):
+        schemas.ProductPriceCreate(
+            product_id=1,
+            retailer_id=1,
+            price=Decimal("19.99"),
+            product_url=url,
+        )
+
+
+def test_manual_retailer_and_price_urls_accept_http_and_https():
+    retailer = schemas.RetailerCreate(name="Example Store", website="https://store.example")
+    price = schemas.ProductPriceCreate(
+        product_id=1,
+        retailer_id=1,
+        price=Decimal("19.99"),
+        product_url="http://store.example/item",
+    )
+
+    assert retailer.website == "https://store.example"
+    assert price.product_url == "http://store.example/item"
+
+
+def test_manual_price_url_enforces_database_column_length():
+    with pytest.raises(ValueError):
+        schemas.ProductPriceCreate(
+            product_id=1,
+            retailer_id=1,
+            price=Decimal("19.99"),
+            product_url="https://store.example/" + "x" * 1000,
+        )
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.example/item",
+        "https://ebay.ca@evil.example/item",
+        "https://user@ebay.ca/item",
+        "https://ebay.ca\\\\@evil.example/item",
+        "http://www.ebay.ca/item",
+    ],
+)
+def test_ebay_listing_links_reject_unsafe_or_untrusted_urls(url):
+    with pytest.raises(ValueError):
+        schemas.EbayListingImport(
+            item_id="v1|12345|0",
+            title="Example Laptop",
+            price=Decimal("899.99"),
+            currency="CAD",
+            buying_options=["FIXED_PRICE"],
+            item_url=url,
+        )
+
+
+def test_ebay_image_url_requires_https_and_rejects_credentials():
+    payload = {
+        "item_id": "v1|12345|0",
+        "title": "Example Laptop",
+        "price": Decimal("899.99"),
+        "currency": "CAD",
+        "buying_options": ["FIXED_PRICE"],
+        "item_url": "https://www.ebay.ca/itm/12345",
+    }
+    with pytest.raises(ValueError):
+        schemas.EbayListingImport(**payload, image_url="http://images.example/item.jpg")
+    with pytest.raises(ValueError):
+        schemas.EbayListingImport(**payload, image_url="https://user@images.example/item.jpg")

@@ -8,6 +8,38 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from identifier_utils import has_valid_gtin_check_digit, normalize_identifier
 
 
+def _validate_web_url(
+    value: str | None,
+    *,
+    field_name: str,
+    https_only: bool = False,
+    allowed_hosts: set[str] | None = None,
+) -> str | None:
+    if value is None:
+        return None
+    value = value.strip()
+    try:
+        parsed = urlsplit(value)
+        hostname = (parsed.hostname or "").lower()
+        parsed.port
+    except ValueError as exc:
+        raise ValueError(f"{field_name} must be a valid absolute web URL.") from exc
+
+    allowed_schemes = {"https"} if https_only else {"http", "https"}
+    if (
+        len(value) == 0
+        or any(character.isspace() or ord(character) < 32 for character in value)
+        or chr(92) in value
+        or parsed.scheme.lower() not in allowed_schemes
+        or not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or (allowed_hosts is not None and hostname not in allowed_hosts)
+    ):
+        raise ValueError(f"{field_name} must be a valid absolute web URL.")
+    return value
+
+
 class ProductCreate(BaseModel):
     name: str = Field(min_length=2, max_length=255)
     brand: str | None = Field(default=None, max_length=100)
@@ -32,6 +64,11 @@ class RetailerCreate(BaseModel):
     name: str = Field(min_length=2, max_length=150)
     website: str | None = Field(default=None, max_length=500)
 
+    @field_validator("website")
+    @classmethod
+    def validate_website(cls, value: str | None) -> str | None:
+        return _validate_web_url(value, field_name="Retailer website")
+
 
 class RetailerResponse(BaseModel):
     id: int
@@ -46,8 +83,13 @@ class ProductPriceCreate(BaseModel):
     retailer_id: int
     price: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     currency: str = "CAD"
-    product_url: str | None = None
+    product_url: str | None = Field(default=None, max_length=1000)
     in_stock: bool = True
+
+    @field_validator("product_url")
+    @classmethod
+    def validate_product_url(cls, value: str | None) -> str | None:
+        return _validate_web_url(value, field_name="Product URL")
 
     @field_validator("currency")
     @classmethod
@@ -104,25 +146,17 @@ class EbayListingImport(BaseModel):
     @field_validator("item_url", "affiliate_url")
     @classmethod
     def validate_ebay_url(cls, value: str | None) -> str | None:
-        if value is None:
-            return value
-        parsed = urlsplit(value)
-        host = (parsed.hostname or "").lower()
-        if parsed.scheme != "https" or host not in {
-            "ebay.ca",
-            "www.ebay.ca",
-            "ebay.com",
-            "www.ebay.com",
-        }:
-            raise ValueError("Listing links must use an official eBay domain over HTTPS.")
-        return value
+        return _validate_web_url(
+            value,
+            field_name="eBay listing link",
+            https_only=True,
+            allowed_hosts={"ebay.ca", "www.ebay.ca", "ebay.com", "www.ebay.com"},
+        )
 
     @field_validator("image_url")
     @classmethod
     def validate_image_url(cls, value: str | None) -> str | None:
-        if value is not None and urlsplit(value).scheme != "https":
-            raise ValueError("Product images must use HTTPS.")
-        return value
+        return _validate_web_url(value, field_name="Product image URL", https_only=True)
 
 
 class ProductPriceResponse(BaseModel):
