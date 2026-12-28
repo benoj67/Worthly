@@ -78,9 +78,7 @@ def _save_identifier(
             models.ProductIdentifier.identifier_type.in_({"GTIN", "UPC", "EAN"})
         )
     else:
-        identifier_query = identifier_query.filter(
-            models.ProductIdentifier.identifier_type == kind
-        )
+        identifier_query = identifier_query.filter(models.ProductIdentifier.identifier_type == kind)
     existing = identifier_query.first()
     if existing:
         if existing.product_id != product.id:
