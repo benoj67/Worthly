@@ -5,7 +5,12 @@ import type { ApiProduct } from './api/products'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { Badge } from './components/ui/badge'
-import { parsePriceAlerts, persistPriceAlerts, readPriceAlerts } from './lib/priceAlerts'
+import {
+  parsePriceAlertTarget,
+  parsePriceAlerts,
+  persistPriceAlerts,
+  readPriceAlerts,
+} from './lib/priceAlerts'
 import { formatProductPrice } from './lib/priceFormatting'
 import type { PriceAlert } from './lib/priceAlerts'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './components/ui/card'
@@ -69,10 +74,10 @@ function PriceAlerts({ products }: PriceAlertsProps) {
   }
 
   function saveAlert() {
-    const price = Number(targetPrice)
+    const price = parsePriceAlertTarget(targetPrice)
     const productId = Number(selectedProduct)
     const product = products.find((item) => item.id === productId)
-    if (!product || !Number.isFinite(price) || price <= 0) return
+    if (!product || price === null) return
     const updated = [
       ...alerts.filter((alert) => alert.productId !== product.id),
       { productId: product.id, productName: product.name, targetPrice: price },
@@ -97,12 +102,8 @@ function PriceAlerts({ products }: PriceAlertsProps) {
   }
 
   function saveEditedTarget(productId: number) {
-    const price = Number(editingTargetPrice)
-    if (
-      !Number.isFinite(price) ||
-      price <= 0 ||
-      !/^\d+(\.\d{1,2})?$/.test(editingTargetPrice.trim())
-    ) {
+    const price = parsePriceAlertTarget(editingTargetPrice)
+    if (price === null) {
       setEditError('Enter a valid target price with up to two decimal places.')
       return
     }
@@ -185,7 +186,7 @@ function PriceAlerts({ products }: PriceAlertsProps) {
             </div>
             <Button
               onClick={saveAlert}
-              disabled={!selectedProduct || !targetPrice || Number(targetPrice) <= 0}
+              disabled={!selectedProduct || parsePriceAlertTarget(targetPrice) === null}
               className="w-full gap-2"
             >
               <Bell size={16} /> Save price target

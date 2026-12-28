@@ -1,3 +1,11 @@
+/** Parse a user-entered CAD target using the same precision rules for create and edit. */
+export function parsePriceAlertTarget(value: string): number | null {
+  const normalized = value.trim()
+  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) return null
+  const amount = Number(normalized)
+  return Number.isFinite(amount) && amount > 0 ? amount : null
+}
+
 export type PriceAlert = {
   productId: number | null
   productName: string
