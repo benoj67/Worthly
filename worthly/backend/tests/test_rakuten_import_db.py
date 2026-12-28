@@ -290,9 +290,9 @@ def test_cross_type_upc_match_reuses_existing_gtin_identifier(db, retailer):
         .filter_by(external_product_id="merchant-product-cross-type-upc")
         .one()
     )
-    identifiers = db.query(models.ProductIdentifier).filter_by(
-        normalized_value="012345678905"
-    ).all()
+    identifiers = (
+        db.query(models.ProductIdentifier).filter_by(normalized_value="012345678905").all()
+    )
     assert result["created_products"] == 0
     assert result["matched_products"] == 1
     assert offer.product_id == existing.id
