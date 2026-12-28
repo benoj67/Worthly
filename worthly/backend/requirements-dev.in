@@ -1,4 +1,6 @@
-# Backend development, static analysis, and test tooling.
+-r requirements.in
+httpx>=0.27,<1
+pytest>=8,<10
 hypothesis>=6.130,<7
 pytest-cov>=6,<8
 pyright>=1.1.400,<2

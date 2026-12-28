@@ -1,4 +1,3 @@
-
 fastapi
 uvicorn[standard]
 sqlalchemy
@@ -6,5 +5,3 @@ psycopg[binary]
 python-dotenv
 pydantic
 alembic>=1.13,<2
-pytest>=8,<10
-httpx>=0.27,<1
