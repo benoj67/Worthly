@@ -31,8 +31,7 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
             Base.metadata.create_all(bind=engine)
 
             price_indexes = {
-                index["name"]
-                for index in inspect(engine).get_indexes("product_prices")
+                index["name"] for index in inspect(engine).get_indexes("product_prices")
             }
             assert {
                 "ix_product_prices_offer_recorded_id",
