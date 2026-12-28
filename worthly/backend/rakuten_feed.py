@@ -3,6 +3,7 @@
 The downloader/import job is deliberately separate: this module validates and
 normalizes feed records without making network or database changes.
 """
+
 from __future__ import annotations
 
 import csv
