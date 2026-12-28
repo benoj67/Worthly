@@ -579,8 +579,7 @@ export default function UnifiedMarketplaceSearch({
                 </p>
               </div>
               <Badge variant="outline">
-                {catalogueProducts.length}{' '}
-                {catalogueProducts.length === 1 ? 'product' : 'products'}
+                {catalogueProducts.length} {catalogueProducts.length === 1 ? 'product' : 'products'}
               </Badge>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
