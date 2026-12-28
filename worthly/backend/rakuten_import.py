@@ -183,9 +183,14 @@ def import_rakuten_catalog(
     if retailer is None:
         raise ValueError("Retailer does not exist")
 
-    counts = {"created_products": 0, "matched_products": 0, "created_offers": 0,
-              "updated_offers": 0, "price_records": 0, "deactivated_offers": 0,
-}
+    counts: dict[str, int] = {
+        "created_products": 0,
+        "matched_products": 0,
+        "created_offers": 0,
+        "updated_offers": 0,
+        "price_records": 0,
+        "deactivated_offers": 0,
+    }
 
     try:
         for item in catalog.products:
@@ -251,8 +256,10 @@ def import_rakuten_catalog(
         db.rollback()
         raise
 
-    counts["merchant_id"] = catalog.merchant_id
-    counts["merchant_name"] = catalog.merchant_name
-    counts["is_delta"] = catalog.is_delta
-    counts["processed_records"] = len(catalog.products)
-    return counts
+    return {
+        **counts,
+        "merchant_id": catalog.merchant_id,
+        "merchant_name": catalog.merchant_name,
+        "is_delta": catalog.is_delta,
+        "processed_records": len(catalog.products),
+    }

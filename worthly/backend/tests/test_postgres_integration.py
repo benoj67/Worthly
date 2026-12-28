@@ -107,3 +107,44 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
                 session.rollback()
         finally:
             engine.dispose()
+
+
+@pytest.mark.integration
+def test_alembic_migrations_upgrade_and_downgrade_on_postgres():
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import text
+
+    with PostgresContainer("postgres:16-alpine", driver=None) as postgres:
+        connection_url = postgres.get_connection_url(driver=None).replace(
+            "postgresql://", "postgresql+psycopg://", 1
+        )
+        config_path = Path(__file__).resolve().parents[1] / "alembic.ini"
+        config = Config(str(config_path))
+        config.set_main_option("sqlalchemy.url", connection_url.replace("%", "%%"))
+        previous_migration_url = os.environ.get("DATABASE_URL_MIGRATIONS")
+        os.environ["DATABASE_URL_MIGRATIONS"] = connection_url
+        engine = create_engine(connection_url)
+        try:
+            command.upgrade(config, "head")
+            inspector = inspect(engine)
+            assert "products" in inspector.get_table_names()
+            assert "product_prices" in inspector.get_table_names()
+            with engine.connect() as connection:
+                revision = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert revision == "0004_price_history_indexes"
+
+            command.downgrade(config, "base")
+            downgraded_tables = set(inspect(engine).get_table_names())
+            assert {"products", "retailers", "product_prices"}.issubset(downgraded_tables)
+            assert "product_identifiers" not in downgraded_tables
+            command.upgrade(config, "head")
+            upgraded_tables = set(inspect(engine).get_table_names())
+            assert "products" in upgraded_tables
+            assert "product_identifiers" in upgraded_tables
+        finally:
+            engine.dispose()
+            if previous_migration_url is None:
+                os.environ.pop("DATABASE_URL_MIGRATIONS", None)
+            else:
+                os.environ["DATABASE_URL_MIGRATIONS"] = previous_migration_url

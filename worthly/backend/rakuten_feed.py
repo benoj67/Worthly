@@ -3,6 +3,7 @@
 The downloader/import job is deliberately separate: this module validates and
 normalizes feed records without making network or database changes.
 """
+
 from __future__ import annotations
 
 import csv
@@ -190,8 +191,7 @@ def parse_product_catalog(
         raise ValueError("Rakuten feed is missing its trailer")
     if trailer_count != len(products):
         raise ValueError(
-            f"Rakuten feed trailer declares {trailer_count} products "
-            f"but contains {len(products)}"
+            f"Rakuten feed trailer declares {trailer_count} products but contains {len(products)}"
         )
 
     return ParsedCatalog(
