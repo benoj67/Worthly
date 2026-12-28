@@ -6,7 +6,7 @@ line-length = 100
 select = ["E4", "E7", "E9", "F"]
 
 [tool.pyright]
-include = ["identifier_utils.py", "schemas.py", "database.py", "models.py", "crud.py", "main.py", "rakuten_feed.py", "amazon_api.py", "ebay_api.py"]
+include = ["identifier_utils.py", "schemas.py", "database.py", "models.py", "crud.py", "main.py", "rakuten_feed.py", "rakuten_import.py", "amazon_api.py", "ebay_api.py"]
 pythonVersion = "3.12"
 typeCheckingMode = "basic"
 
