@@ -135,10 +135,22 @@ def test_comparison_returns_not_found_for_unknown_product(client):
     assert response.json()["detail"] == "Product not found"
 
 
-def test_admin_routes_reject_missing_credentials(client, monkeypatch):
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/admin/verify",
+        "/api/admin/affiliate-clicks/summary",
+        "/api/admin/catalogue-duplicate-candidates",
+        "/api/admin/catalogue-health",
+        "/api/admin/ebay/status",
+        "/api/admin/ebay/search?q=television",
+        "/api/admin/amazon/status",
+    ],
+)
+def test_admin_routes_reject_missing_credentials(client, monkeypatch, path):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
 
-    response = client.get("/api/admin/catalogue-health")
+    response = client.get(path)
 
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
