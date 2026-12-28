@@ -1,4 +1,6 @@
 import { Skeleton } from './components/ui/skeleton'
+import type { ApiProduct } from './api/products'
+import ProductCard from './ProductCard'
 import { Label } from './components/ui/label'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiUrl } from './api/client'
@@ -75,7 +77,25 @@ function OfferImage({ src, title }: { src: string | null; title: string }) {
   )
 }
 
-export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
+type UnifiedMarketplaceSearchProps = {
+  query: string
+  catalogueProducts: ApiProduct[]
+  catalogueLoading: boolean
+  catalogueError: string
+  savedProductIds: number[]
+  onToggleSaved: (productId: number) => void
+  onOpenProduct: (product: ApiProduct) => void
+}
+
+export default function UnifiedMarketplaceSearch({
+  query,
+  catalogueProducts,
+  catalogueLoading,
+  catalogueError,
+  savedProductIds,
+  onToggleSaved,
+  onOpenProduct,
+}: UnifiedMarketplaceSearchProps) {
   const [offers, setOffers] = useState<MarketplaceOffer[]>([])
   const lastSuccessfulSearch = useRef<PreviousSearch>({ query: '', offers: [] })
   const [providerState, setProviderState] = useState<Record<string, ProviderState>>({
@@ -419,18 +439,17 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-primary text-xs font-semibold tracking-widest uppercase">
-              Unified live marketplace
+              Unified search
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight">
-              Marketplace results for “{query.trim()}”
+              Search results for “{query.trim()}”
             </h2>
             <p className="text-muted-foreground mt-2 text-sm">
-              One combined list of live marketplace results and the latest available offers from
-              retailer feeds.
+              Products and retailer offers from Worthly’s catalogue and connected marketplaces, together in one search.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">{offers.length} offers</Badge>
+            <Badge variant="secondary">{catalogueProducts.length + offers.length} results</Badge>
             <Badge variant="outline">
               {readyCount}/{totalProviders} sources responding
             </Badge>
@@ -535,6 +554,59 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
           </div>
         </div>
 
+        {catalogueError && (
+          <p role="status" className="text-muted-foreground mt-4 text-sm">
+            Worthly catalogue products could not be loaded: {catalogueError}
+          </p>
+        )}
+
+        {catalogueLoading && catalogueProducts.length === 0 && (
+          <p role="status" className="text-muted-foreground mt-4 text-sm">
+            Searching Worthly’s product catalogue…
+          </p>
+        )}
+
+        {catalogueProducts.length > 0 && (
+          <section aria-labelledby="worthly-product-results" className="mt-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 id="worthly-product-results" className="text-base font-semibold">
+                  Worthly products
+                </h3>
+                <p className="text-muted-foreground mt-1 text-xs">
+                  Products in Worthly’s catalogue, with product details and price intelligence.
+                </p>
+              </div>
+              <Badge variant="outline">
+                {catalogueProducts.length} {catalogueProducts.length === 1 ? 'product' : 'products'}
+              </Badge>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {catalogueProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  saved={savedProductIds.includes(product.id)}
+                  onToggleSaved={() => onToggleSaved(product.id)}
+                  onView={() => onOpenProduct(product)}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className={catalogueProducts.length > 0 ? 'mt-7 border-t pt-5' : 'mt-5'}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-semibold">Retailer offers</h3>
+              <p className="text-muted-foreground mt-1 text-xs">
+                Live listings and the latest stored retailer prices.
+              </p>
+            </div>
+            <Badge variant="outline">{offers.length} offers</Badge>
+          </div>
+        </div>
+
         {loading && offers.length === 0 && (
           <div
             className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
@@ -589,9 +661,9 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
           </div>
         )}
 
-        {!loading && offers.length === 0 && providerErrors.length === 0 && (
+        {!loading && offers.length === 0 && catalogueProducts.length === 0 && !catalogueLoading && providerErrors.length === 0 && (
           <p className="border-border text-muted-foreground mt-5 rounded-xl border border-dashed p-6 text-sm">
-            No offers matched this search. Try a broader product name or a different search term.
+            No products or offers matched this search. Try a broader product name or a different search term.
           </p>
         )}
 
