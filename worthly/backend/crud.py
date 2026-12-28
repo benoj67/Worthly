@@ -100,7 +100,12 @@ def record_affiliate_click(db: Session, click: schemas.AffiliateClickCreate):
 
 def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
     """Create or refresh one eBay offer and its price history atomically."""
-    retailer = db.query(models.Retailer).filter(models.Retailer.name.ilike("eBay Canada")).first()
+    retailer = (
+        db.query(models.Retailer)
+        .filter(models.Retailer.name.ilike("eBay Canada"))
+        .with_for_update()
+        .first()
+    )
     if retailer is None:
         retailer = models.Retailer(
             name="eBay Canada",

@@ -226,7 +226,14 @@ def import_rakuten_catalog(
     retailer_id: int,
 ) -> dict[str, int | str | bool]:
     """Apply a validated full/delta feed atomically; delta deletions deactivate offers."""
-    retailer = db.get(models.Retailer, retailer_id)
+    # Serialize imports for this retailer. PostgreSQL holds this row lock until
+    # commit/rollback, so concurrent feeds re-check offers after the prior import.
+    retailer = (
+        db.query(models.Retailer)
+        .filter(models.Retailer.id == retailer_id)
+        .with_for_update()
+        .first()
+    )
     if retailer is None:
         raise ValueError("Retailer does not exist")
 
