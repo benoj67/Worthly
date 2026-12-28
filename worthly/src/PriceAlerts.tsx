@@ -191,7 +191,11 @@ function PriceAlerts({ products }: PriceAlertsProps) {
               <div className="divide-border divide-y">
                 {alerts.map((alert) => (
                   <div
-                    key={alert.productId === null ? `legacy:${alert.productName}` : `product:${alert.productId}`}
+                    key={
+                      alert.productId === null
+                        ? `legacy:${alert.productName}`
+                        : `product:${alert.productId}`
+                    }
                     className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
                   >
                     <div className="min-w-0">
@@ -199,8 +203,9 @@ function PriceAlerts({ products }: PriceAlertsProps) {
                         {alert.productName}
                         {alert.productId !== null && duplicateProductIds.has(alert.productId) && (
                           <span className="text-muted-foreground ml-1 text-xs font-normal">
-                            · {products.find((product) => product.id === alert.productId)?.brand ||
-                            products.find((product) => product.id === alert.productId)?.category}{' '}
+                            ·{' '}
+                            {products.find((product) => product.id === alert.productId)?.brand ||
+                              products.find((product) => product.id === alert.productId)?.category}{' '}
                             (#{alert.productId})
                           </span>
                         )}
