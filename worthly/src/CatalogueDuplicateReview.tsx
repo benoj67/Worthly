@@ -43,12 +43,9 @@ export default function CatalogueDuplicateReview({ adminToken, refreshKey = 0 }:
     setLoading(true)
     setError('')
     try {
-      const response = await fetch(
-        apiUrl('/api/admin/catalogue-duplicate-candidates?limit=100'),
-        {
-          headers: { Authorization: `Bearer ${adminToken}` },
-        },
-      )
+      const response = await fetch(apiUrl('/api/admin/catalogue-duplicate-candidates?limit=100'), {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      })
       if (requestId !== requestIdRef.current) return
       const result = await response.json().catch(() => null)
       if (requestId !== requestIdRef.current) return
