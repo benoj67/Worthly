@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test'
 import {
+  createProduct,
   getProductById,
   getProductCategories,
   getProducts,
@@ -49,6 +50,8 @@ describe('product API client', () => {
     expect(requestedUrl.searchParams.has('search')).toBe(false)
     expect(requestedUrl.searchParams.has('category')).toBe(false)
     expect(requestedUrl.searchParams.get('sort_by')).toBe('name')
+    expect(requestedUrl.searchParams.get('limit')).toBe('50')
+    expect(requestedUrl.searchParams.get('offset')).toBe('0')
   })
 
   it('returns a clear error when the product endpoint fails', async () => {
@@ -68,11 +71,84 @@ describe('product API client', () => {
     await expect(getProductCategories()).resolves.toEqual(['Audio', 'Computers'])
   })
 
+  it('requests a saved product by its numeric ID', async () => {
+    const product = {
+      id: 42,
+      name: 'Wireless headphones',
+      brand: 'Worthly Audio',
+      category: 'Electronics',
+      description: null,
+      model_number: null,
+      image_url: null,
+    }
+    const fetchMock = mock(() =>
+      Promise.resolve({ ok: true, status: 200, json: async () => product }),
+    )
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+
+    await expect(getProductById(42)).resolves.toEqual(product)
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://worthly-api.onrender.com/api/products/42',
+      expect.anything(),
+    )
+  })
+
   it('uses a specific message when a saved product no longer exists', async () => {
     globalThis.fetch = mock(() =>
       Promise.resolve({ ok: false, status: 404 }),
     ) as unknown as typeof fetch
     await expect(getProductById(404)).rejects.toThrow('Saved product is no longer available')
+  })
+
+  it('preserves a useful server error when creating a product fails', async () => {
+    globalThis.fetch = mock(() =>
+      Promise.resolve({
+        ok: false,
+        status: 422,
+        json: async () => ({ detail: 'Product name is required.' }),
+      }),
+    ) as unknown as typeof fetch
+
+    await expect(
+      createProduct(
+        {
+          name: '',
+          brand: null,
+          category: 'Electronics',
+          description: null,
+          model_number: null,
+        },
+        'admin-secret',
+      ),
+    ).rejects.toThrow('Product name is required.')
+  })
+
+  it('sends product creation with JSON and bearer authorization', async () => {
+    const product = {
+      name: 'Wireless headphones',
+      brand: 'Worthly Audio',
+      category: 'Electronics',
+      description: null,
+      model_number: 'WA-100',
+    }
+    const response = { id: 91, ...product, image_url: null }
+    const fetchMock = mock(() =>
+      Promise.resolve({ ok: true, status: 201, json: async () => response }),
+    )
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+
+    await expect(createProduct(product, 'admin-token')).resolves.toEqual(response)
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://worthly-api.onrender.com/api/products',
+      expect.objectContaining({
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer admin-token',
+        },
+        body: JSON.stringify(product),
+      }),
+    )
   })
 
   it('records affiliate clicks without allowing analytics failure to interrupt navigation', async () => {
