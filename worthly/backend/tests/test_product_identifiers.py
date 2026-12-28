@@ -169,3 +169,91 @@ def test_mpn_can_be_reused_by_different_products():
     finally:
         session.close()
         engine.dispose()
+
+
+def test_gtin_upc_and_ean_share_one_global_identifier_namespace():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    import crud
+    import models
+    from database import Base
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+    try:
+        first_product = models.Product(name="Identifier Product One", category="Electronics")
+        second_product = models.Product(name="Identifier Product Two", category="Electronics")
+        session.add_all([first_product, second_product])
+        session.commit()
+
+        ean = ProductIdentifierCreate(
+            identifier_type="EAN",
+            identifier_value="4006381333931",
+        )
+        gtin_alias = ProductIdentifierCreate(
+            identifier_type="GTIN",
+            identifier_value="4006381333931",
+        )
+
+        first = crud.create_product_identifier(session, first_product.id, ean)
+        same_product_alias = crud.create_product_identifier(session, first_product.id, gtin_alias)
+        cross_product_collision = crud.create_product_identifier(
+            session, second_product.id, gtin_alias
+        )
+
+        assert first is not None
+        assert same_product_alias is not None
+        assert same_product_alias.id == first.id
+        assert cross_product_collision is None
+        assert session.query(models.ProductIdentifier).count() == 1
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_database_rejects_cross_type_gtin_family_duplicates():
+    from sqlalchemy import create_engine
+    from sqlalchemy.exc import IntegrityError
+    from sqlalchemy.orm import sessionmaker
+
+    import models
+    from database import Base
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+    try:
+        products = [
+            models.Product(name="Unique Product One", category="Electronics"),
+            models.Product(name="Unique Product Two", category="Electronics"),
+        ]
+        session.add_all(products)
+        session.flush()
+        session.add(
+            models.ProductIdentifier(
+                product_id=products[0].id,
+                identifier_type="EAN",
+                identifier_value="4006381333931",
+                normalized_value="4006381333931",
+                source="test",
+            )
+        )
+        session.commit()
+
+        session.add(
+            models.ProductIdentifier(
+                product_id=products[1].id,
+                identifier_type="GTIN",
+                identifier_value="4006381333931",
+                normalized_value="4006381333931",
+                source="test",
+            )
+        )
+        with pytest.raises(IntegrityError):
+            session.commit()
+        session.rollback()
+    finally:
+        session.close()
+        engine.dispose()

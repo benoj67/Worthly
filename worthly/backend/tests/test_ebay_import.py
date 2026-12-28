@@ -236,3 +236,38 @@ def test_product_identifiers_validate_gs1_check_digits():
         identifier_value="9780306406157",
     )
     assert isbn.identifier_value == "9780306406157"
+
+
+def test_ebay_import_reuses_existing_upc_identifier_for_gtin_match():
+    db = make_session()
+    product = models.Product(
+        name="Existing UPC Product",
+        brand="Example Brand",
+        category="Computers",
+    )
+    db.add(product)
+    db.flush()
+    db.add(
+        models.ProductIdentifier(
+            product_id=product.id,
+            identifier_type="UPC",
+            identifier_value="012345678905",
+            normalized_value="012345678905",
+            source="existing-retailer-feed",
+        )
+    )
+    db.commit()
+
+    result = crud.import_ebay_listing(db, listing(gtin="012345678905"))
+
+    identifiers = (
+        db.query(models.ProductIdentifier)
+        .filter(models.ProductIdentifier.normalized_value == "012345678905")
+        .all()
+    )
+    assert result["product_id"] == product.id
+    assert len(identifiers) == 1
+    assert identifiers[0].identifier_type == "UPC"
+    assert db.query(models.RetailerOffer).count() == 1
+    assert db.query(models.ProductPrice).count() == 1
+    db.close()

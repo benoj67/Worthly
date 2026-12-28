@@ -253,26 +253,22 @@ def test_mpn_match_accepts_same_brand_case_insensitively(db, retailer):
     assert db.query(models.RetailerOffer).one().product_id == existing.id
 
 
-def test_ambiguous_cross_type_upc_match_creates_separate_product(db, retailer):
-    first = _add_mpn_product(db, name="Product with UPC", brand="Brand A", mpn="MPN-A")
-    second = _add_mpn_product(db, name="Product with EAN", brand="Brand A", mpn="MPN-B")
-    db.add_all(
-        [
-            models.ProductIdentifier(
-                product_id=first.id,
-                identifier_type="UPC",
-                identifier_value="012345678905",
-                normalized_value="012345678905",
-                source="test",
-            ),
-            models.ProductIdentifier(
-                product_id=second.id,
-                identifier_type="EAN",
-                identifier_value="012345678905",
-                normalized_value="012345678905",
-                source="test",
-            ),
-        ]
+def test_cross_type_upc_match_reuses_existing_gtin_identifier(db, retailer):
+    existing = models.Product(
+        name="Product with GTIN",
+        brand="Example Brand",
+        category="Computers",
+    )
+    db.add(existing)
+    db.flush()
+    db.add(
+        models.ProductIdentifier(
+            product_id=existing.id,
+            identifier_type="GTIN",
+            identifier_value="012345678905",
+            normalized_value="012345678905",
+            source="test",
+        )
     )
     db.commit()
 
@@ -280,8 +276,8 @@ def test_ambiguous_cross_type_upc_match_creates_separate_product(db, retailer):
         db,
         catalog(
             product_record(
-                product_id="merchant-product-ambiguous-upc",
-                sku="SKU-AMBIGUOUS",
+                product_id="merchant-product-cross-type-upc",
+                sku="SKU-CROSS-TYPE",
                 upc="012345678905",
                 manufacturer_part_number=None,
             )
@@ -291,12 +287,17 @@ def test_ambiguous_cross_type_upc_match_creates_separate_product(db, retailer):
 
     offer = (
         db.query(models.RetailerOffer)
-        .filter_by(external_product_id="merchant-product-ambiguous-upc")
+        .filter_by(external_product_id="merchant-product-cross-type-upc")
         .one()
     )
-    assert result["created_products"] == 1
-    assert result["matched_products"] == 0
-    assert offer.product_id not in {first.id, second.id}
+    identifiers = (
+        db.query(models.ProductIdentifier).filter_by(normalized_value="012345678905").all()
+    )
+    assert result["created_products"] == 0
+    assert result["matched_products"] == 1
+    assert offer.product_id == existing.id
+    assert len(identifiers) == 1
+    assert identifiers[0].identifier_type == "GTIN"
 
 
 def test_invalid_upc_is_never_used_for_matching_or_saved(db, retailer):

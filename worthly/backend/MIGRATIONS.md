@@ -34,6 +34,8 @@ The initial migration is idempotent because Worthly's original three tables were
 
 ## Product identifiers
 
-The `product_identifiers` table supports GTIN, UPC, EAN, MPN, ASIN, and ISBN values. Global identifiers are unique by type and normalized value; MPNs are unique per product because manufacturer part numbers are not globally unique across brands.
+The `product_identifiers` table supports GTIN, UPC, EAN, MPN, ASIN, and ISBN values. GTIN, UPC, and EAN share one global normalized-value namespace because they represent overlapping GS1 identifier formats. ASIN and ISBN values are globally unique within their own identifier types. MPNs are unique per product because manufacturer part numbers are not globally unique across brands.
+
+Migration `0005_gtin_family_uniqueness` adds a PostgreSQL partial unique index across normalized GTIN/UPC/EAN values. Its preflight check stops the migration if existing records already contain a duplicate across this family; resolve those conflicting records before retrying the deployment.
 
 The API exposes public reads at `GET /api/products/{product_id}/identifiers` and admin-token-protected writes at `POST /api/products/{product_id}/identifiers`.

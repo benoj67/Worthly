@@ -59,3 +59,7 @@ PostgreSQL concurrent index creation so normal reads and writes can continue whi
 are built. It requires a direct (non-pooler) Neon connection, as configured by
 `DATABASE_URL_MIGRATIONS`. Allow the migration to finish before considering the deployment
 healthy; index creation can take longer as price history grows.
+
+## Product identifier uniqueness
+
+Migration `0005_gtin_family_uniqueness` enforces one global namespace for normalized GTIN, UPC, and EAN values using a PostgreSQL partial unique index created concurrently. The migration checks for existing duplicate values before creating the index and fails safely rather than selecting a product automatically. If deployment stops at this migration, inspect duplicate GTIN-family values in `product_identifiers`, resolve the product assignments, and rerun the migration. The migration must complete before the API is considered healthy.

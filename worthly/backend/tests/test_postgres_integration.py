@@ -38,6 +38,10 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
                 "ix_product_prices_product_retailer_recorded_id",
                 "ix_product_prices_product_currency_recorded_id",
             }.issubset(price_indexes)
+            identifier_indexes = {
+                index["name"] for index in inspect(engine).get_indexes("product_identifiers")
+            }
+            assert "uq_product_identifiers_gtin_family" in identifier_indexes
 
             with Session(engine) as session:
                 product = models.Product(
@@ -70,9 +74,9 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
                 session.add(
                     models.ProductIdentifier(
                         product_id=product.id,
-                        identifier_type="GTIN",
-                        identifier_value="00012345600012",
-                        normalized_value="00012345600012",
+                        identifier_type="EAN",
+                        identifier_value="4006381333931",
+                        normalized_value="4006381333931",
                         source="integration-test",
                     )
                 )
@@ -91,15 +95,30 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
                 assert saved_price.price == Decimal("899.99")
                 assert saved_price.currency == "CAD"
                 assert saved_identifier is not None
-                assert saved_identifier.normalized_value == "00012345600012"
+                assert saved_identifier.normalized_value == "4006381333931"
 
                 session.add(
                     models.ProductIdentifier(
                         product_id=duplicate_candidate.id,
-                        identifier_type="GTIN",
-                        identifier_value="00012345600012",
-                        normalized_value="00012345600012",
+                        identifier_type="EAN",
+                        identifier_value="4006381333931",
+                        normalized_value="4006381333931",
                         source="duplicate-integration-test",
+                    )
+                )
+                with pytest.raises(IntegrityError):
+                    session.commit()
+                session.rollback()
+
+                # The same value must also be rejected when the identifier
+                # family label changes from EAN to GTIN.
+                session.add(
+                    models.ProductIdentifier(
+                        product_id=duplicate_candidate.id,
+                        identifier_type="GTIN",
+                        identifier_value="4006381333931",
+                        normalized_value="4006381333931",
+                        source="cross-type-duplicate-integration-test",
                     )
                 )
                 with pytest.raises(IntegrityError):
@@ -132,7 +151,7 @@ def test_alembic_migrations_upgrade_and_downgrade_on_postgres():
             assert "product_prices" in inspector.get_table_names()
             with engine.connect() as connection:
                 revision = connection.scalar(text("SELECT version_num FROM alembic_version"))
-            assert revision == "0004_price_history_indexes"
+            assert revision == "0005_gtin_family_uniqueness"
 
             command.downgrade(config, "base")
             downgraded_tables = set(inspect(engine).get_table_names())
