@@ -13,6 +13,7 @@ typeCheckingMode = "basic"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+markers = ["integration: tests that use Docker-backed external services"]
 
 [tool.coverage.run]
 branch = true
