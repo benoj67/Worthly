@@ -232,10 +232,7 @@ def test_concurrent_rakuten_imports_for_same_retailer_are_serialized():
                     return import_rakuten_catalog(second_session, catalog, retailer_id)
 
             with ThreadPoolExecutor(max_workers=2) as executor:
-                futures = [
-                    executor.submit(import_in_second_session, index)
-                    for index in range(2)
-                ]
+                futures = [executor.submit(import_in_second_session, index) for index in range(2)]
                 assert all(event.wait(timeout=5) for event in started)
                 # Both imports must wait for the first transaction's retailer lock.
                 time.sleep(0.2)
