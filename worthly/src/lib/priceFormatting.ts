@@ -22,10 +22,13 @@ export function getPriceRecordAgeInDays(
 }
 
 /** Format retailer amounts defensively so a malformed currency cannot crash comparison cards. */
-export function formatProductPrice(amount: number, currency: string): string {
+export function formatProductPrice(
+  amount: number,
+  currency: string | null | undefined,
+): string {
   if (!Number.isFinite(amount) || amount < 0) return 'Price unavailable'
 
-  const normalizedCurrency = currency.trim().toUpperCase()
+  const normalizedCurrency = currency?.trim().toUpperCase() ?? ''
   if (!/^[A-Z]{3}$/.test(normalizedCurrency)) {
     return amount.toFixed(2) + ' ' + (normalizedCurrency || 'Unknown currency')
   }
