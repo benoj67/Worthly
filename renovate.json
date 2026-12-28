@@ -9,6 +9,9 @@
   "labels": ["dependencies"],
   "dependencyDashboard": true,
   "rangeStrategy": "bump",
+  "vulnerabilityAlerts": {
+    "enabled": true
+  },
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": ["before 6am on the first day of the month"]
@@ -17,7 +20,13 @@
     {
       "matchUpdateTypes": ["patch", "minor"],
       "groupName": "non-major dependency updates",
-      "groupSlug": "non-major-dependencies"
+      "groupSlug": "non-major-dependencies",
+      "automerge": false
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "groupName": null,
+      "automerge": false
     },
     {
       "matchManagers": ["github-actions"],
