@@ -86,14 +86,11 @@ function ProductPriceComparison({ productId }: Props) {
     () =>
       prices
         .filter((item) => retailerFilter === 'all' || String(item.retailer_id) === retailerFilter)
-        .filter(
-          (item) =>
-            !hideOlderPrices ||
-            (() => {
-              const ageInDays = getPriceRecordAgeInDays(item.recorded_at)
-              return ageInDays !== null && ageInDays <= 30
-            })(),
-        )
+        .filter((item) => {
+          if (!hideOlderPrices) return true
+          const ageInDays = getPriceRecordAgeInDays(item.recorded_at)
+          return ageInDays !== null && ageInDays <= 30
+        })
         .sort((a, b) => {
           if (a.currency !== b.currency) return a.currency.localeCompare(b.currency)
           if (sortMode === 'newest') {
@@ -295,7 +292,7 @@ function ProductPriceComparison({ productId }: Props) {
                   </div>
                 )}
                 {offers.map((item) => {
-                  const ageInDays = getAgeInDays(item.recorded_at)
+                  const ageInDays = getPriceRecordAgeInDays(item.recorded_at)
                   const freshness = getFreshness(item.recorded_at)
                   const recordedTimestamp = getPriceRecordTimestamp(item.recorded_at)
                   const recordedLabel =
