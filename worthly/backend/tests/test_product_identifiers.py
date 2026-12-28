@@ -236,7 +236,7 @@ def test_database_rejects_cross_type_gtin_family_duplicates():
         session.add(
             models.ProductIdentifier(
                 product_id=products[0].id,
-                identifier_type="UPC",
+                identifier_type="EAN",
                 identifier_value="4006381333931",
                 normalized_value="4006381333931",
                 source="test",
