@@ -479,3 +479,14 @@ test.describe('Worthly visual and theme quality', () => {
     }
   })
 })
+
+
+test('does not crash when saved price alert data is malformed', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('worthly-price-alerts', '{not valid json')
+  })
+
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Price alerts' })).toBeVisible()
+  await expect(page.getByText('No price targets yet')).toBeVisible()
+})
