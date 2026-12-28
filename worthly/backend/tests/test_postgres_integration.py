@@ -75,9 +75,9 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
                 session.add(
                     models.ProductIdentifier(
                         product_id=product.id,
-                        identifier_type="GTIN",
-                        identifier_value="00012345600012",
-                        normalized_value="00012345600012",
+                        identifier_type="EAN",
+                        identifier_value="4006381333931",
+                        normalized_value="4006381333931",
                         source="integration-test",
                     )
                 )
@@ -96,14 +96,14 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
                 assert saved_price.price == Decimal("899.99")
                 assert saved_price.currency == "CAD"
                 assert saved_identifier is not None
-                assert saved_identifier.normalized_value == "00012345600012"
+                assert saved_identifier.normalized_value == "4006381333931"
 
                 session.add(
                     models.ProductIdentifier(
                         product_id=duplicate_candidate.id,
-                        identifier_type="GTIN",
-                        identifier_value="00012345600012",
-                        normalized_value="00012345600012",
+                        identifier_type="EAN",
+                        identifier_value="4006381333931",
+                        normalized_value="4006381333931",
                         source="duplicate-integration-test",
                     )
                 )
@@ -112,13 +112,13 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
                 session.rollback()
 
                 # The same value must also be rejected when the identifier
-                # family label changes from GTIN to UPC.
+                # family label changes from EAN to GTIN.
                 session.add(
                     models.ProductIdentifier(
                         product_id=duplicate_candidate.id,
-                        identifier_type="UPC",
-                        identifier_value="00012345600012",
-                        normalized_value="00012345600012",
+                        identifier_type="GTIN",
+                        identifier_value="4006381333931",
+                        normalized_value="4006381333931",
                         source="cross-type-duplicate-integration-test",
                     )
                 )
