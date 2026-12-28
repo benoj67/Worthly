@@ -52,7 +52,6 @@ def test_public_search_limits_requests_per_client(monkeypatch):
     assert error.value.status_code == 429
 
 
-
 def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypatch):
     calls = []
 
@@ -78,7 +77,8 @@ def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypat
     ebay_api.search_public_items("012345678906", client_key="test-client")
 
     assert calls == [("012345678906", 20, 0, "bestMatch")]
-    
+
+
 def test_public_search_supports_pagination_and_caches_each_page(monkeypatch):
     calls = []
 
@@ -88,13 +88,22 @@ def test_public_search_supports_pagination_and_caches_each_page(monkeypatch):
 
     monkeypatch.setattr(ebay_api, "search_items", fake_search)
     first_page = ebay_api.search_public_items(
-        "graphics card", client_key="test-client", limit=20, offset=0,
+        "graphics card",
+        client_key="test-client",
+        limit=20,
+        offset=0,
     )
     second_page = ebay_api.search_public_items(
-        "graphics card", client_key="test-client", limit=20, offset=20,
+        "graphics card",
+        client_key="test-client",
+        limit=20,
+        offset=20,
     )
     second_page_cached = ebay_api.search_public_items(
-        "graphics card", client_key="test-client", limit=20, offset=20,
+        "graphics card",
+        client_key="test-client",
+        limit=20,
+        offset=20,
     )
 
     assert first_page["items"][0]["title"] == "Result 0"
@@ -108,11 +117,15 @@ def test_public_search_supports_pagination_and_caches_each_page(monkeypatch):
 def test_public_search_rejects_invalid_page_boundaries():
     with pytest.raises(ebay_api.EbayApiError) as error:
         ebay_api.search_public_items(
-            "graphics card", client_key="test-client", limit=20, offset=10,
+            "graphics card",
+            client_key="test-client",
+            limit=20,
+            offset=10,
         )
 
     assert error.value.status_code == 400
-    
+
+
 def test_public_search_keeps_sort_orders_in_separate_cache_entries(monkeypatch):
     calls = []
 
@@ -122,13 +135,19 @@ def test_public_search_keeps_sort_orders_in_separate_cache_entries(monkeypatch):
 
     monkeypatch.setattr(ebay_api, "search_items", fake_search)
     cheapest = ebay_api.search_public_items(
-        "laptop", client_key="sort-client", sort="price",
+        "laptop",
+        client_key="sort-client",
+        sort="price",
     )
     newest = ebay_api.search_public_items(
-        "laptop", client_key="sort-client", sort="newlyListed",
+        "laptop",
+        client_key="sort-client",
+        sort="newlyListed",
     )
     repeated = ebay_api.search_public_items(
-        "laptop", client_key="sort-client", sort="price",
+        "laptop",
+        client_key="sort-client",
+        sort="price",
     )
 
     assert cheapest["sort"] == repeated["sort"] == "price"
@@ -139,11 +158,12 @@ def test_public_search_keeps_sort_orders_in_separate_cache_entries(monkeypatch):
 def test_public_search_rejects_unsupported_sort_order():
     with pytest.raises(ebay_api.EbayApiError) as error:
         ebay_api.search_public_items(
-            "laptop", client_key="sort-client", sort="highestRated",
+            "laptop",
+            client_key="sort-client",
+            sort="highestRated",
         )
 
     assert error.value.status_code == 400
-
 
 
 def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(monkeypatch):
@@ -218,6 +238,7 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch):
         assert started.wait(timeout=2)
         waiter = pool.submit(ebay_api.search_public_items, "retry product", "client-b")
         import time
+
         deadline = time.monotonic() + 2
         while "client-b" not in ebay_api._public_search_requests and time.monotonic() < deadline:
             time.sleep(0.005)

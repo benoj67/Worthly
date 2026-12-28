@@ -4,6 +4,7 @@ This baseline is intentionally idempotent: the original three tables were
 created by SQLAlchemy create_all before Alembic was introduced. It therefore
 creates those tables only when absent, then adds the identifier table.
 """
+
 from alembic import op
 
 revision = "0001_initial_schema"
@@ -63,10 +64,18 @@ def upgrade() -> None:
     op.execute("CREATE INDEX IF NOT EXISTS ix_products_category ON products (category)")
     op.execute("CREATE INDEX IF NOT EXISTS ix_retailers_id ON retailers (id)")
     op.execute("CREATE INDEX IF NOT EXISTS ix_product_prices_id ON product_prices (id)")
-    op.execute("CREATE INDEX IF NOT EXISTS ix_product_prices_product_id ON product_prices (product_id)")
-    op.execute("CREATE INDEX IF NOT EXISTS ix_product_prices_retailer_id ON product_prices (retailer_id)")
-    op.execute("CREATE INDEX IF NOT EXISTS ix_product_prices_recorded_at ON product_prices (recorded_at)")
-    op.execute("CREATE INDEX IF NOT EXISTS ix_product_identifiers_product_id ON product_identifiers (product_id)")
+    op.execute(
+        "CREATE INDEX IF NOT EXISTS ix_product_prices_product_id ON product_prices (product_id)"
+    )
+    op.execute(
+        "CREATE INDEX IF NOT EXISTS ix_product_prices_retailer_id ON product_prices (retailer_id)"
+    )
+    op.execute(
+        "CREATE INDEX IF NOT EXISTS ix_product_prices_recorded_at ON product_prices (recorded_at)"
+    )
+    op.execute(
+        "CREATE INDEX IF NOT EXISTS ix_product_identifiers_product_id ON product_identifiers (product_id)"
+    )
     op.execute("CREATE INDEX IF NOT EXISTS ix_product_identifiers_id ON product_identifiers (id)")
     op.execute("""
         CREATE UNIQUE INDEX IF NOT EXISTS uq_product_identifiers_global

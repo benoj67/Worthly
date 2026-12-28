@@ -3,6 +3,7 @@
 Only application credentials are used. Secrets and short-lived OAuth tokens never
 leave the backend, and the token is reused until shortly before expiry.
 """
+
 from __future__ import annotations
 
 import base64
@@ -73,7 +74,9 @@ def _consume_public_search_quota(client_key: str, now: float) -> None:
         if len(_public_search_requests) >= _PUBLIC_SEARCH_MAX_CLIENTS:
             oldest_key = min(
                 _public_search_requests,
-                key=lambda key: _public_search_requests[key][-1] if _public_search_requests[key] else 0.0,
+                key=lambda key: (
+                    _public_search_requests[key][-1] if _public_search_requests[key] else 0.0
+                ),
             )
             _public_search_requests.pop(oldest_key, None)
         requests = deque()
@@ -82,7 +85,9 @@ def _consume_public_search_quota(client_key: str, now: float) -> None:
     while requests and now - requests[0] >= _PUBLIC_SEARCH_WINDOW_SECONDS:
         requests.popleft()
     if len(requests) >= _PUBLIC_SEARCH_MAX_REQUESTS:
-        raise EbayApiError("Too many searches. Please wait a minute and try again.", status_code=429)
+        raise EbayApiError(
+            "Too many searches. Please wait a minute and try again.", status_code=429
+        )
     requests.append(now)
 
 
@@ -123,7 +128,9 @@ def search_public_items(
         except (InvalidOperation, TypeError):
             raise EbayApiError("Enter a valid price in CAD.", status_code=400) from None
         if not amount.is_finite() or amount < 0 or amount > Decimal("1000000"):
-            raise EbayApiError("Price filters must be between $0 and $1,000,000 CAD.", status_code=400)
+            raise EbayApiError(
+                "Price filters must be between $0 and $1,000,000 CAD.", status_code=400
+            )
         try:
             return format(amount.quantize(Decimal("0.01")), "f")
         except InvalidOperation:
@@ -141,7 +148,9 @@ def search_public_items(
         else None
     )
     search_key = f"gtin:{gtin_query}" if gtin_query else f"query:{normalized_query}"
-    filter_key = f"{condition}:{buying_option}:{item_location}:{clean_min}:{clean_max}:{free_shipping}"
+    filter_key = (
+        f"{condition}:{buying_option}:{item_location}:{clean_min}:{clean_max}:{free_shipping}"
+    )
     cache_key = f"{search_key}:limit:{limit}:offset:{offset}:sort:{sort}:filters:{filter_key}"
 
     now = time.monotonic()
@@ -176,9 +185,13 @@ def search_public_items(
 
     try:
         if gtin_query:
-            result = search_items("", limit=limit, offset=offset, gtin=gtin_query, sort=sort, filters=filters)
+            result = search_items(
+                "", limit=limit, offset=offset, gtin=gtin_query, sort=sort, filters=filters
+            )
         else:
-            result = search_items(normalized_query, limit=limit, offset=offset, sort=sort, filters=filters)
+            result = search_items(
+                normalized_query, limit=limit, offset=offset, sort=sort, filters=filters
+            )
         with _public_search_lock:
             _public_search_cache[cache_key] = (time.monotonic(), result)
             if len(_public_search_cache) > 200:
@@ -209,13 +222,10 @@ def configuration_status() -> dict:
     """Report configuration presence without exposing credential values."""
     return {
         "configured": bool(
-            os.getenv("EBAY_CLIENT_ID", "").strip()
-            and os.getenv("EBAY_CLIENT_SECRET", "").strip()
+            os.getenv("EBAY_CLIENT_ID", "").strip() and os.getenv("EBAY_CLIENT_SECRET", "").strip()
         ),
         "marketplace_id": os.getenv("EBAY_MARKETPLACE_ID", "EBAY_CA").strip() or "EBAY_CA",
-        "affiliate_tracking_configured": bool(
-            os.getenv("EBAY_EPN_CAMPAIGN_ID", "").strip()
-        ),
+        "affiliate_tracking_configured": bool(os.getenv("EBAY_EPN_CAMPAIGN_ID", "").strip()),
     }
 
 
@@ -233,12 +243,20 @@ def _request_json(url: str, headers: dict[str, str], body: bytes | None = None) 
                 status_code=502,
             ) from None
         if exc.code == 429:
-            raise EbayApiError("eBay rate limit reached. Please try again later.", status_code=503) from None
+            raise EbayApiError(
+                "eBay rate limit reached. Please try again later.", status_code=503
+            ) from None
         if exc.code >= 500:
-            raise EbayApiError("eBay is temporarily unavailable. Please try again later.", status_code=503) from None
-        raise EbayApiError("eBay rejected the request. Check the search and API configuration.", status_code=502) from None
+            raise EbayApiError(
+                "eBay is temporarily unavailable. Please try again later.", status_code=503
+            ) from None
+        raise EbayApiError(
+            "eBay rejected the request. Check the search and API configuration.", status_code=502
+        ) from None
     except (URLError, TimeoutError):
-        raise EbayApiError("Unable to reach eBay right now. Please try again later.", status_code=503) from None
+        raise EbayApiError(
+            "Unable to reach eBay right now. Please try again later.", status_code=503
+        ) from None
     except (UnicodeDecodeError, json.JSONDecodeError):
         raise EbayApiError("eBay returned an unexpected response.", status_code=502) from None
 
@@ -344,9 +362,11 @@ def search_items(
     marketplace = os.getenv("EBAY_MARKETPLACE_ID", "EBAY_CA").strip() or "EBAY_CA"
     if sort not in {"bestMatch", "price", "newlyListed"}:
         raise EbayApiError("Unsupported sort order.", status_code=400)
-    search_params = {"gtin": gtin, "limit": limit, "offset": offset} if gtin else {
-        "q": query, "limit": limit, "offset": offset
-    }
+    search_params = (
+        {"gtin": gtin, "limit": limit, "offset": offset}
+        if gtin
+        else {"q": query, "limit": limit, "offset": offset}
+    )
     if sort != "bestMatch":
         search_params["sort"] = sort
     if filters:
@@ -362,7 +382,9 @@ def search_items(
     campaign_id = os.getenv("EBAY_EPN_CAMPAIGN_ID", "").strip()
     if campaign_id:
         if not campaign_id.isdigit() or len(campaign_id) != 10:
-            raise EbayApiError("The eBay Partner Network campaign ID must be 10 digits.", status_code=503)
+            raise EbayApiError(
+                "The eBay Partner Network campaign ID must be 10 digits.", status_code=503
+            )
         reference_id = os.getenv("EBAY_EPN_REFERENCE_ID", "worthly").strip()[:256]
         affiliate_context = f"affiliateCampaignId={campaign_id}"
         if reference_id:

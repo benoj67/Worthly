@@ -64,9 +64,7 @@ class RetailerOffer(Base):
     image_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     shipping_information: Mapped[str | None] = mapped_column(Text, nullable=True)
     availability: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    is_active: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("true")
-    )
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     source_updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -74,7 +72,9 @@ class RetailerOffer(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
         nullable=False,
     )
 
@@ -98,8 +98,10 @@ class ProductPrice(Base):
         Integer, ForeignKey("retailers.id"), nullable=False, index=True
     )
     offer_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("retailer_offers.id", ondelete="SET NULL"),
-        nullable=True, index=True,
+        Integer,
+        ForeignKey("retailer_offers.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     retail_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
@@ -111,16 +113,20 @@ class ProductPrice(Base):
     )
 
     __table_args__ = (
-        Index(
-            "ix_product_prices_offer_recorded_id", "offer_id", "recorded_at", "id"
-        ),
+        Index("ix_product_prices_offer_recorded_id", "offer_id", "recorded_at", "id"),
         Index(
             "ix_product_prices_product_retailer_recorded_id",
-            "product_id", "retailer_id", "recorded_at", "id",
+            "product_id",
+            "retailer_id",
+            "recorded_at",
+            "id",
         ),
         Index(
             "ix_product_prices_product_currency_recorded_id",
-            "product_id", "currency", "recorded_at", "id",
+            "product_id",
+            "currency",
+            "recorded_at",
+            "id",
         ),
     )
 
@@ -163,12 +169,8 @@ class ProductIdentifier(Base):
             "identifier_type",
             "normalized_value",
             unique=True,
-            postgresql_where=text(
-                "identifier_type IN ('GTIN', 'UPC', 'EAN', 'ASIN', 'ISBN')"
-            ),
-            sqlite_where=text(
-                "identifier_type IN ('GTIN', 'UPC', 'EAN', 'ASIN', 'ISBN')"
-            ),
+            postgresql_where=text("identifier_type IN ('GTIN', 'UPC', 'EAN', 'ASIN', 'ISBN')"),
+            sqlite_where=text("identifier_type IN ('GTIN', 'UPC', 'EAN', 'ASIN', 'ISBN')"),
         ),
         Index(
             "uq_product_identifiers_per_product",

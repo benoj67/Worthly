@@ -155,7 +155,6 @@ def test_amazon_upstream_failure_is_returned_as_safe_api_error(client, monkeypat
     assert response.json() == {"detail": "Amazon catalogue access is unavailable."}
 
 
-
 def test_affiliate_click_endpoint_rate_limits_repeated_client_events(client, monkeypatch):
     monkeypatch.setattr(main, "AFFILIATE_CLICK_MAX_REQUESTS", 1)
     monkeypatch.setattr(main, "AFFILIATE_CLICK_WINDOW_SECONDS", 60)
@@ -188,7 +187,6 @@ def test_affiliate_click_rate_limit_state_is_bounded_and_expires(monkeypatch):
 
     assert main._consume_affiliate_click_quota("client-4", now=161.0)
     assert set(main._affiliate_click_requests) == {"client-4"}
-
 
 
 def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(

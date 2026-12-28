@@ -1,4 +1,5 @@
 """Server-side Amazon Creators API client for Worthly's Canadian marketplace."""
+
 from __future__ import annotations
 
 import json
@@ -23,8 +24,10 @@ SEARCH_WINDOW_SECONDS = 60
 SEARCH_MAX_REQUESTS = 20
 SEARCH_MAX_CLIENTS = 4096
 
+
 class AmazonApiError(Exception):
     """Safe-to-display Amazon integration error."""
+
     def __init__(self, message: str, status_code: int = 502):
         super().__init__(message)
         self.status_code = status_code
@@ -171,12 +174,20 @@ def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str)
                 status_code=503,
             ) from None
         if exc.code == 429:
-            raise AmazonApiError("Amazon's API rate limit was reached. Please try again later.", status_code=503) from None
+            raise AmazonApiError(
+                "Amazon's API rate limit was reached. Please try again later.", status_code=503
+            ) from None
         if exc.code >= 500:
-            raise AmazonApiError("Amazon is temporarily unavailable. Please try again later.", status_code=503) from None
-        raise AmazonApiError("Amazon rejected the request. Check the search and API configuration.") from None
+            raise AmazonApiError(
+                "Amazon is temporarily unavailable. Please try again later.", status_code=503
+            ) from None
+        raise AmazonApiError(
+            "Amazon rejected the request. Check the search and API configuration."
+        ) from None
     except (URLError, TimeoutError):
-        raise AmazonApiError("Unable to reach Amazon right now. Please try again later.", status_code=503) from None
+        raise AmazonApiError(
+            "Unable to reach Amazon right now. Please try again later.", status_code=503
+        ) from None
     except (UnicodeDecodeError, json.JSONDecodeError):
         raise AmazonApiError("Amazon returned an unexpected response.") from None
 
@@ -186,9 +197,13 @@ def get_access_token() -> str:
     global _cached_token, _token_expires_at
     credential_id, credential_secret, version, _ = _settings()
     if not credential_id or not credential_secret:
-        raise AmazonApiError("Amazon Creators API credentials are not configured on the Worthly server.", 503)
+        raise AmazonApiError(
+            "Amazon Creators API credentials are not configured on the Worthly server.", 503
+        )
     if version != "3.1":
-        raise AmazonApiError("Worthly currently supports Amazon Creators API credential version 3.1.", 503)
+        raise AmazonApiError(
+            "Worthly currently supports Amazon Creators API credential version 3.1.", 503
+        )
 
     now = time.monotonic()
     if _cached_token and now < _token_expires_at - TOKEN_REFRESH_MARGIN_SECONDS:
@@ -201,12 +216,14 @@ def get_access_token() -> str:
         payload = _request_json(
             AMAZON_TOKEN_URL,
             {"Content-Type": "application/json", "Accept": "application/json"},
-            json.dumps({
-                "grant_type": "client_credentials",
-                "client_id": credential_id,
-                "client_secret": credential_secret,
-                "scope": "creatorsapi::default",
-            }).encode("utf-8"),
+            json.dumps(
+                {
+                    "grant_type": "client_credentials",
+                    "client_id": credential_id,
+                    "client_secret": credential_secret,
+                    "scope": "creatorsapi::default",
+                }
+            ).encode("utf-8"),
             stage="oauth",
         )
         token = payload.get("access_token")
@@ -252,10 +269,14 @@ def _normalise_item(item: dict, partner_tag: str) -> dict | None:
     image_url = image.get("url") if isinstance(image, dict) else None
     listings = (item.get("offersV2") or {}).get("listings") or []
     listing = next(
-        (entry for entry in listings if isinstance(entry, dict) and (entry.get("isBuyBoxWinner") or entry.get("price"))),
+        (
+            entry
+            for entry in listings
+            if isinstance(entry, dict) and (entry.get("isBuyBoxWinner") or entry.get("price"))
+        ),
         {},
     )
-    money = ((listing.get("price") or {}).get("money") or {})
+    money = (listing.get("price") or {}).get("money") or {}
     amount = money.get("amount")
     currency = money.get("currency") or "CAD"
     price = None
@@ -275,7 +296,9 @@ def _normalise_item(item: dict, partner_tag: str) -> dict | None:
         "title": title,
         "price": price,
         "currency": currency if isinstance(currency, str) else "CAD",
-        "image_url": image_url if isinstance(image_url, str) and image_url.startswith("https://") else None,
+        "image_url": image_url
+        if isinstance(image_url, str) and image_url.startswith("https://")
+        else None,
         "item_url": _amazon_product_url(item, asin, partner_tag),
         "affiliate_url": _amazon_product_url(item, asin, partner_tag),
         "condition": condition if isinstance(condition, str) else "New",
@@ -343,7 +366,9 @@ def search_items(query: str, limit: int = 10, offset: int = 0, sort: str = "best
     result = payload.get("searchResult") or {}
     raw_items = result.get("items") or []
     items = [
-        normalized for item in raw_items if isinstance(item, dict)
+        normalized
+        for item in raw_items
+        if isinstance(item, dict)
         if (normalized := _normalise_item(item, partner_tag)) is not None
     ]
     return {
@@ -356,7 +381,9 @@ def search_items(query: str, limit: int = 10, offset: int = 0, sort: str = "best
     }
 
 
-def search_public_items(query: str, client_key: str, limit: int = 10, offset: int = 0, sort: str = "bestMatch") -> dict:
+def search_public_items(
+    query: str, client_key: str, limit: int = 10, offset: int = 0, sort: str = "bestMatch"
+) -> dict:
     """Apply bounded public usage and a short cache before calling Amazon."""
     normalized_query = " ".join(query.casefold().split())
     if len(normalized_query) < 2 or len(normalized_query) > 100:

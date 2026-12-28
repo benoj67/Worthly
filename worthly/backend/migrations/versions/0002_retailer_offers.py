@@ -3,6 +3,7 @@
 Revision ID: 0002_retailer_offers
 Revises: 0001_initial_schema
 """
+
 from alembic import op
 
 revision = "0002_retailer_offers"
@@ -12,12 +13,8 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute(
-        "ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url VARCHAR(1000)"
-    )
-    op.execute(
-        "ALTER TABLE product_prices ADD COLUMN IF NOT EXISTS retail_price NUMERIC(10, 2)"
-    )
+    op.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url VARCHAR(1000)")
+    op.execute("ALTER TABLE product_prices ADD COLUMN IF NOT EXISTS retail_price NUMERIC(10, 2)")
 
     op.execute("""
         CREATE TABLE IF NOT EXISTS retailer_offers (
@@ -42,12 +39,10 @@ def upgrade() -> None:
         )
     """)
     op.execute(
-        "CREATE INDEX IF NOT EXISTS ix_retailer_offers_product_id "
-        "ON retailer_offers (product_id)"
+        "CREATE INDEX IF NOT EXISTS ix_retailer_offers_product_id ON retailer_offers (product_id)"
     )
     op.execute(
-        "CREATE INDEX IF NOT EXISTS ix_retailer_offers_retailer_id "
-        "ON retailer_offers (retailer_id)"
+        "CREATE INDEX IF NOT EXISTS ix_retailer_offers_retailer_id ON retailer_offers (retailer_id)"
     )
     op.execute(
         "CREATE INDEX IF NOT EXISTS ix_retailer_offers_retailer_sku "
@@ -58,10 +53,7 @@ def upgrade() -> None:
         ADD COLUMN IF NOT EXISTS offer_id INTEGER
         REFERENCES retailer_offers(id) ON DELETE SET NULL
     """)
-    op.execute(
-        "CREATE INDEX IF NOT EXISTS ix_product_prices_offer_id "
-        "ON product_prices (offer_id)"
-    )
+    op.execute("CREATE INDEX IF NOT EXISTS ix_product_prices_offer_id ON product_prices (offer_id)")
 
 
 def downgrade() -> None:

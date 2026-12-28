@@ -78,9 +78,7 @@ def test_import_creates_product_offer_identifier_and_price(db, retailer):
     product = db.query(models.Product).one()
     offer = db.query(models.RetailerOffer).one()
     price = db.query(models.ProductPrice).one()
-    identifier = db.query(models.ProductIdentifier).filter_by(
-        identifier_type="UPC"
-    ).one()
+    identifier = db.query(models.ProductIdentifier).filter_by(identifier_type="UPC").one()
 
     assert result["created_products"] == 1
     assert result["created_offers"] == 1
@@ -125,9 +123,7 @@ def test_delta_delete_deactivates_offer_without_deleting_history(db, retailer):
     import_rakuten_catalog(db, catalog(product_record()), retailer.id)
 
     deletion = product_record(price=None, retail_price=None, modification="D")
-    result = import_rakuten_catalog(
-        db, catalog(deletion, is_delta=True), retailer.id
-    )
+    result = import_rakuten_catalog(db, catalog(deletion, is_delta=True), retailer.id)
 
     offer = db.query(models.RetailerOffer).one()
     assert offer.is_active is False
@@ -137,26 +133,26 @@ def test_delta_delete_deactivates_offer_without_deleting_history(db, retailer):
 
 
 def test_conflicting_offer_identity_rolls_back_entire_import(db, retailer):
-    original = models.Product(
-        name="Original Product", brand="Original", category="Computers"
-    )
-    matched = models.Product(
-        name="Different Product", brand="Different", category="Computers"
-    )
+    original = models.Product(name="Original Product", brand="Original", category="Computers")
+    matched = models.Product(name="Different Product", brand="Different", category="Computers")
     db.add_all([original, matched])
     db.flush()
-    db.add(models.RetailerOffer(
-        retailer_id=retailer.id,
-        product_id=original.id,
-        external_product_id="merchant-product-1",
-    ))
-    db.add(models.ProductIdentifier(
-        product_id=matched.id,
-        identifier_type="UPC",
-        identifier_value="012345678905",
-        normalized_value="012345678905",
-        source="test",
-    ))
+    db.add(
+        models.RetailerOffer(
+            retailer_id=retailer.id,
+            product_id=original.id,
+            external_product_id="merchant-product-1",
+        )
+    )
+    db.add(
+        models.ProductIdentifier(
+            product_id=matched.id,
+            identifier_type="UPC",
+            identifier_value="012345678905",
+            normalized_value="012345678905",
+            source="test",
+        )
+    )
     db.commit()
 
     with pytest.raises(ValueError, match="identity conflicts"):
@@ -168,37 +164,38 @@ def test_conflicting_offer_identity_rolls_back_entire_import(db, retailer):
     assert db.query(models.ProductPrice).count() == 0
 
 
-
 def _add_mpn_product(db, *, name, brand, mpn="SHARED-MPN"):
     product = models.Product(name=name, brand=brand, category="Computers")
     db.add(product)
     db.flush()
-    db.add(models.ProductIdentifier(
-        product_id=product.id,
-        identifier_type="MPN",
-        identifier_value=mpn,
-        normalized_value=normalize_identifier(mpn),
-        source="test",
-    ))
+    db.add(
+        models.ProductIdentifier(
+            product_id=product.id,
+            identifier_type="MPN",
+            identifier_value=mpn,
+            normalized_value=normalize_identifier(mpn),
+            source="test",
+        )
+    )
     db.commit()
     return product
 
 
 def test_mpn_match_requires_brand_on_incoming_record(db, retailer):
-    existing = _add_mpn_product(
-        db, name="Brand A Laptop", brand="Brand A"
-    )
+    existing = _add_mpn_product(db, name="Brand A Laptop", brand="Brand A")
 
     result = import_rakuten_catalog(
         db,
-        catalog(product_record(
-            product_id="merchant-product-2",
-            sku="SKU-2",
-            name="Unbranded Laptop",
-            brand=None,
-            upc=None,
-            manufacturer_part_number="SHARED-MPN",
-        )),
+        catalog(
+            product_record(
+                product_id="merchant-product-2",
+                sku="SKU-2",
+                name="Unbranded Laptop",
+                brand=None,
+                upc=None,
+                manufacturer_part_number="SHARED-MPN",
+            )
+        ),
         retailer.id,
     )
 
@@ -209,20 +206,20 @@ def test_mpn_match_requires_brand_on_incoming_record(db, retailer):
 
 
 def test_mpn_match_rejects_different_brand(db, retailer):
-    existing = _add_mpn_product(
-        db, name="Brand A Laptop", brand="Brand A"
-    )
+    existing = _add_mpn_product(db, name="Brand A Laptop", brand="Brand A")
 
     result = import_rakuten_catalog(
         db,
-        catalog(product_record(
-            product_id="merchant-product-2",
-            sku="SKU-2",
-            name="Brand B Laptop",
-            brand="Brand B",
-            upc=None,
-            manufacturer_part_number="SHARED-MPN",
-        )),
+        catalog(
+            product_record(
+                product_id="merchant-product-2",
+                sku="SKU-2",
+                name="Brand B Laptop",
+                brand="Brand B",
+                upc=None,
+                manufacturer_part_number="SHARED-MPN",
+            )
+        ),
         retailer.id,
     )
 
@@ -233,20 +230,20 @@ def test_mpn_match_rejects_different_brand(db, retailer):
 
 
 def test_mpn_match_accepts_same_brand_case_insensitively(db, retailer):
-    existing = _add_mpn_product(
-        db, name="Brand A Laptop", brand="Brand A"
-    )
+    existing = _add_mpn_product(db, name="Brand A Laptop", brand="Brand A")
 
     result = import_rakuten_catalog(
         db,
-        catalog(product_record(
-            product_id="merchant-product-2",
-            sku="SKU-2",
-            name="Brand A Laptop listing",
-            brand="  BRAND A  ",
-            upc=None,
-            manufacturer_part_number="SHARED-MPN",
-        )),
+        catalog(
+            product_record(
+                product_id="merchant-product-2",
+                sku="SKU-2",
+                name="Brand A Laptop listing",
+                brand="  BRAND A  ",
+                upc=None,
+                manufacturer_part_number="SHARED-MPN",
+            )
+        ),
         retailer.id,
     )
 
@@ -256,88 +253,95 @@ def test_mpn_match_accepts_same_brand_case_insensitively(db, retailer):
     assert db.query(models.RetailerOffer).one().product_id == existing.id
 
 
-
 def test_ambiguous_cross_type_upc_match_creates_separate_product(db, retailer):
     first = _add_mpn_product(db, name="Product with UPC", brand="Brand A", mpn="MPN-A")
     second = _add_mpn_product(db, name="Product with EAN", brand="Brand A", mpn="MPN-B")
-    db.add_all([
-        models.ProductIdentifier(
-            product_id=first.id,
-            identifier_type="UPC",
-            identifier_value="012345678905",
-            normalized_value="012345678905",
-            source="test",
-        ),
-        models.ProductIdentifier(
-            product_id=second.id,
-            identifier_type="EAN",
-            identifier_value="012345678905",
-            normalized_value="012345678905",
-            source="test",
-        ),
-    ])
+    db.add_all(
+        [
+            models.ProductIdentifier(
+                product_id=first.id,
+                identifier_type="UPC",
+                identifier_value="012345678905",
+                normalized_value="012345678905",
+                source="test",
+            ),
+            models.ProductIdentifier(
+                product_id=second.id,
+                identifier_type="EAN",
+                identifier_value="012345678905",
+                normalized_value="012345678905",
+                source="test",
+            ),
+        ]
+    )
     db.commit()
 
     result = import_rakuten_catalog(
         db,
-        catalog(product_record(
-            product_id="merchant-product-ambiguous-upc",
-            sku="SKU-AMBIGUOUS",
-            upc="012345678905",
-            manufacturer_part_number=None,
-        )),
+        catalog(
+            product_record(
+                product_id="merchant-product-ambiguous-upc",
+                sku="SKU-AMBIGUOUS",
+                upc="012345678905",
+                manufacturer_part_number=None,
+            )
+        ),
         retailer.id,
     )
 
-    offer = db.query(models.RetailerOffer).filter_by(
-        external_product_id="merchant-product-ambiguous-upc"
-    ).one()
+    offer = (
+        db.query(models.RetailerOffer)
+        .filter_by(external_product_id="merchant-product-ambiguous-upc")
+        .one()
+    )
     assert result["created_products"] == 1
     assert result["matched_products"] == 0
     assert offer.product_id not in {first.id, second.id}
 
 
 def test_invalid_upc_is_never_used_for_matching_or_saved(db, retailer):
-    existing = models.Product(
-        name="Existing Product", brand="Example Brand", category="Computers"
-    )
+    existing = models.Product(name="Existing Product", brand="Example Brand", category="Computers")
     db.add(existing)
     db.flush()
-    db.add(models.ProductIdentifier(
-        product_id=existing.id,
-        identifier_type="UPC",
-        identifier_value="012345678905",
-        normalized_value="012345678905",
-        source="test",
-    ))
+    db.add(
+        models.ProductIdentifier(
+            product_id=existing.id,
+            identifier_type="UPC",
+            identifier_value="012345678905",
+            normalized_value="012345678905",
+            source="test",
+        )
+    )
     db.commit()
 
     result = import_rakuten_catalog(
         db,
-        catalog(product_record(
-            product_id="merchant-product-invalid-upc",
-            sku="SKU-INVALID",
-            upc="012345678904",
-            manufacturer_part_number=None,
-        )),
+        catalog(
+            product_record(
+                product_id="merchant-product-invalid-upc",
+                sku="SKU-INVALID",
+                upc="012345678904",
+                manufacturer_part_number=None,
+            )
+        ),
         retailer.id,
     )
 
-    offer = db.query(models.RetailerOffer).filter_by(
-        external_product_id="merchant-product-invalid-upc"
-    ).one()
+    offer = (
+        db.query(models.RetailerOffer)
+        .filter_by(external_product_id="merchant-product-invalid-upc")
+        .one()
+    )
     assert result["created_products"] == 1
     assert result["matched_products"] == 0
     assert offer.product_id != existing.id
-    assert db.query(models.ProductIdentifier).filter_by(
-        normalized_value="012345678904"
-    ).count() == 0
+    assert (
+        db.query(models.ProductIdentifier).filter_by(normalized_value="012345678904").count() == 0
+    )
 
 
 def test_sku_only_offer_is_enriched_with_external_product_id(db, retailer):
-    product = models.Product(
-        name="Existing Laptop", brand="Example Brand", category="Computers"
-    )
+    product = models.Product(name="Existing Laptop", brand="Example Brand", category="Computers")
     db.add(product)
     db.flush()
     offer = models.RetailerOffer(
@@ -347,13 +351,15 @@ def test_sku_only_offer_is_enriched_with_external_product_id(db, retailer):
         external_product_id=None,
     )
     db.add(offer)
-    db.add(models.ProductIdentifier(
-        product_id=product.id,
-        identifier_type="UPC",
-        identifier_value="012345678905",
-        normalized_value="012345678905",
-        source="test",
-    ))
+    db.add(
+        models.ProductIdentifier(
+            product_id=product.id,
+            identifier_type="UPC",
+            identifier_value="012345678905",
+            normalized_value="012345678905",
+            source="test",
+        )
+    )
     db.commit()
 
     result = import_rakuten_catalog(db, catalog(product_record()), retailer.id)
@@ -373,20 +379,22 @@ def test_conflicting_external_id_and_sku_rolls_back_import(db, retailer):
     )
     db.add_all([first_product, second_product])
     db.flush()
-    db.add_all([
-        models.RetailerOffer(
-            retailer_id=retailer.id,
-            product_id=first_product.id,
-            external_product_id="merchant-product-1",
-            retailer_sku="OTHER-SKU",
-        ),
-        models.RetailerOffer(
-            retailer_id=retailer.id,
-            product_id=second_product.id,
-            external_product_id="different-product",
-            retailer_sku="SKU-1",
-        ),
-    ])
+    db.add_all(
+        [
+            models.RetailerOffer(
+                retailer_id=retailer.id,
+                product_id=first_product.id,
+                external_product_id="merchant-product-1",
+                retailer_sku="OTHER-SKU",
+            ),
+            models.RetailerOffer(
+                retailer_id=retailer.id,
+                product_id=second_product.id,
+                external_product_id="different-product",
+                retailer_sku="SKU-1",
+            ),
+        ]
+    )
     db.commit()
 
     with pytest.raises(ValueError, match="point to different offers"):
@@ -401,25 +409,35 @@ def test_ambiguous_duplicate_sku_is_rejected_without_import(db, retailer):
     second = models.Product(name="Second", category="Computers")
     db.add_all([first, second])
     db.flush()
-    db.add_all([
-        models.RetailerOffer(
-            retailer_id=retailer.id, product_id=first.id,
-            external_product_id="other-1", retailer_sku="SKU-DUPLICATE",
-        ),
-        models.RetailerOffer(
-            retailer_id=retailer.id, product_id=second.id,
-            external_product_id="other-2", retailer_sku="SKU-DUPLICATE",
-        ),
-    ])
+    db.add_all(
+        [
+            models.RetailerOffer(
+                retailer_id=retailer.id,
+                product_id=first.id,
+                external_product_id="other-1",
+                retailer_sku="SKU-DUPLICATE",
+            ),
+            models.RetailerOffer(
+                retailer_id=retailer.id,
+                product_id=second.id,
+                external_product_id="other-2",
+                retailer_sku="SKU-DUPLICATE",
+            ),
+        ]
+    )
     db.commit()
 
     with pytest.raises(ValueError, match="SKU maps to multiple offers"):
         import_rakuten_catalog(
             db,
-            catalog(product_record(
-                product_id=None, sku="SKU-DUPLICATE",
-                upc=None, manufacturer_part_number=None,
-            )),
+            catalog(
+                product_record(
+                    product_id=None,
+                    sku="SKU-DUPLICATE",
+                    upc=None,
+                    manufacturer_part_number=None,
+                )
+            ),
             retailer.id,
         )
 

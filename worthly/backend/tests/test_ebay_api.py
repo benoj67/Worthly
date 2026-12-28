@@ -68,17 +68,19 @@ def test_search_mints_application_token_and_uses_canadian_marketplace(monkeypatc
             return {"access_token": "temporary-token", "expires_in": 7200}
         return {
             "total": 1,
-            "itemSummaries": [{
-                "itemId": "v1|123|0",
-                "title": "Example GPU",
-                "price": {"value": "499.99", "currency": "CAD"},
-                "image": {"imageUrl": "https://example.com/gpu.jpg"},
-                "itemWebUrl": "https://www.ebay.ca/itm/123",
-                "condition": "New",
-                "seller": {"username": "seller"},
-                "itemCreationDate": "2026-12-26T10:00:00.000Z",
-                "buyingOptions": ["FIXED_PRICE"],
-            }],
+            "itemSummaries": [
+                {
+                    "itemId": "v1|123|0",
+                    "title": "Example GPU",
+                    "price": {"value": "499.99", "currency": "CAD"},
+                    "image": {"imageUrl": "https://example.com/gpu.jpg"},
+                    "itemWebUrl": "https://www.ebay.ca/itm/123",
+                    "condition": "New",
+                    "seller": {"username": "seller"},
+                    "itemCreationDate": "2026-12-26T10:00:00.000Z",
+                    "buyingOptions": ["FIXED_PRICE"],
+                }
+            ],
         }
 
     monkeypatch.setattr(ebay_api, "_request_json", fake_request)
@@ -120,7 +122,8 @@ def test_invalid_affiliate_campaign_id_is_rejected(monkeypatch):
     monkeypatch.setenv("EBAY_EPN_CAMPAIGN_ID", "not-a-campaign")
 
     monkeypatch.setattr(
-        ebay_api, "_request_json",
+        ebay_api,
+        "_request_json",
         lambda url, headers, body=None: {"access_token": "token", "expires_in": 7200},
     )
     with pytest.raises(ebay_api.EbayApiError):
@@ -150,14 +153,15 @@ def test_get_item_gtin_returns_none_when_not_supplied(monkeypatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
     monkeypatch.setattr(
-        ebay_api, "_request_json",
+        ebay_api,
+        "_request_json",
         lambda url, headers, body=None: (
             {"access_token": "temporary-token", "expires_in": 7200}
-            if url == ebay_api.EBAY_TOKEN_URL else {}
+            if url == ebay_api.EBAY_TOKEN_URL
+            else {}
         ),
     )
     assert ebay_api.get_item_gtin("v1|12345|0") is None
-
 
 
 def test_search_uses_gtin_parameter_without_keyword_query(monkeypatch):
@@ -189,9 +193,14 @@ def test_public_search_passes_supported_marketplace_filters(monkeypatch):
 
     monkeypatch.setattr(ebay_api, "search_items", fake_search)
     ebay_api.search_public_items(
-        "laptop", client_key="filter-test", condition="NEW",
-        buying_option="FIXED_PRICE", item_location="CA",
-        min_price="100", max_price="900.5", free_shipping=True,
+        "laptop",
+        client_key="filter-test",
+        condition="NEW",
+        buying_option="FIXED_PRICE",
+        item_location="CA",
+        min_price="100",
+        max_price="900.5",
+        free_shipping=True,
     )
 
     assert captured[0][0] == "laptop"
