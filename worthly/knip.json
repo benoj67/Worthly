@@ -14,9 +14,7 @@
     "*.cjs"
   ],
   "ignoreIssues": {
-    "src/components/ui/**": [
-      "exports"
-    ]
+    "src/components/ui/**": ["exports"]
   },
   "treatConfigHintsAsErrors": true
 }
