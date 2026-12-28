@@ -251,3 +251,36 @@ def test_product_price_create_rejects_malformed_currency_codes(currency):
             price=Decimal("19.99"),
             currency=currency,
         )
+
+
+def test_cors_preflight_allows_configured_frontend_and_required_headers(client):
+    response = client.options(
+        "/api/products",
+        headers={
+            "Origin": "https://benoj67.github.io",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "https://benoj67.github.io"
+    assert "POST" in response.headers["access-control-allow-methods"]
+    allowed_headers = response.headers["access-control-allow-headers"].lower()
+    assert "authorization" in allowed_headers
+    assert "content-type" in allowed_headers
+    assert "*" not in response.headers["access-control-allow-methods"]
+
+
+def test_cors_preflight_rejects_unconfigured_frontend_origin(client):
+    response = client.options(
+        "/api/products",
+        headers={
+            "Origin": "https://untrusted.example",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "access-control-allow-origin" not in response.headers

@@ -32,3 +32,21 @@ The admin-only catalogue health panel reports:
 - The latest price observation and retailer-offer update timestamps.
 
 A stale price metric is a signal to investigate the source feed and import schedule; it does not itself mean that the retailer's current price is incorrect.
+
+## API cross-origin access
+
+The API allows browser requests only from the production GitHub Pages site, the production
+Cloudflare Worker, and the local Vite development server by default. Only `GET` and `POST`
+requests and the `Authorization` and `Content-Type` headers are allowed through CORS.
+
+To add a trusted staging or custom frontend origin without changing application code, set
+`WORTHLY_CORS_ORIGINS` in the Render service environment to a comma-separated list of complete
+origins (scheme and host, without paths), for example:
+
+```text
+WORTHLY_CORS_ORIGINS=https://benoj67.github.io,https://staging.example.com
+```
+
+When this variable is set, it replaces the defaults rather than extending them. Review every
+origin before adding it; do not use a wildcard for a credential-enabled API. Restart or redeploy
+the API after changing the variable.
