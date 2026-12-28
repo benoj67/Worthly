@@ -1,7 +1,6 @@
 import asyncio
 import gzip
 import os
-from io import BytesIO
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ.setdefault("WORTHLY_ADMIN_TOKEN", "test-admin-token")

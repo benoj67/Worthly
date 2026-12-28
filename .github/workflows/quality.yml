@@ -43,20 +43,6 @@ jobs:
           test ! -e package-lock.json
       - name: Run ESLint
         run: bun run lint
-      - name: Show frontend formatting diff when checks fail
-        working-directory: worthly
-        run: |
-          bunx prettier tests/e2e/home.spec.ts > /tmp/home.spec.formatted.ts
-          diff -u tests/e2e/home.spec.ts /tmp/home.spec.formatted.ts || true
-          bunx prettier tests/unit/storage.test.ts > /tmp/storage.test.formatted.ts
-          diff -u tests/unit/storage.test.ts /tmp/storage.test.formatted.ts || true
-          bunx prettier src/lib/priceFormatting.ts > /tmp/priceFormatting.formatted.ts
-          diff -u src/lib/priceFormatting.ts /tmp/priceFormatting.formatted.ts || true
-          bunx prettier tests/unit/priceFormatting.test.ts > /tmp/priceFormatting.test.formatted.ts
-          diff -u tests/unit/priceFormatting.test.ts /tmp/priceFormatting.test.formatted.ts || true
-          bunx prettier src/PriceAlerts.tsx > /tmp/PriceAlerts.formatted.ts
-          diff -u src/PriceAlerts.tsx /tmp/PriceAlerts.formatted.ts || true
-
       - name: Check formatting across the frontend
         run: bun run format:check
       - name: Audit unused files, exports, and dependencies
