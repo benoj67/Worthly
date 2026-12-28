@@ -54,6 +54,10 @@ jobs:
           diff -u src/lib/priceFormatting.ts /tmp/priceFormatting.formatted.ts || true
           bunx prettier tests/unit/priceFormatting.test.ts > /tmp/priceFormatting.test.formatted.ts
           diff -u tests/unit/priceFormatting.test.ts /tmp/priceFormatting.test.formatted.ts || true
+          bunx prettier src/components/AppErrorBoundary.tsx > /tmp/AppErrorBoundary.formatted.ts
+          diff -u src/components/AppErrorBoundary.tsx /tmp/AppErrorBoundary.formatted.ts || true
+          bunx prettier src/monitoring.ts > /tmp/monitoring.formatted.ts
+          diff -u src/monitoring.ts /tmp/monitoring.formatted.ts || true
           bunx prettier src/PriceAlerts.tsx > /tmp/PriceAlerts.formatted.ts
           diff -u src/PriceAlerts.tsx /tmp/PriceAlerts.formatted.ts || true
 
