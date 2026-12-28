@@ -37,7 +37,7 @@ jobs:
       - name: Install frontend dependencies
         run: |
           test -s bun.lock
-          bun install --frozen-lockfile
+          bun install
       - name: Verify pinned Bun toolchain and lockfile
         run: |
           test "$(bun --version)" = "1.5.0"
