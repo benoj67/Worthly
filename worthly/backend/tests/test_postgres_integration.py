@@ -7,7 +7,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from testcontainers.community.postgres import PostgresContainer
@@ -29,6 +29,16 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
 
         try:
             Base.metadata.create_all(bind=engine)
+
+            price_indexes = {
+                index["name"]
+                for index in inspect(engine).get_indexes("product_prices")
+            }
+            assert {
+                "ix_product_prices_offer_recorded_id",
+                "ix_product_prices_product_retailer_recorded_id",
+                "ix_product_prices_product_currency_recorded_id",
+            }.issubset(price_indexes)
 
             with Session(engine) as session:
                 product = models.Product(
