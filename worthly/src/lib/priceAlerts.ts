@@ -1,0 +1,53 @@
+export type PriceAlert = {
+  productName: string
+  targetPrice: number
+}
+
+/** Parse saved targets defensively so malformed browser data cannot break the storefront. */
+export function parsePriceAlerts(value: string | null): PriceAlert[] {
+  if (!value) return []
+
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (!Array.isArray(parsed)) return []
+
+    const valid = parsed
+      .filter((item): item is PriceAlert => {
+        if (typeof item !== 'object' || item === null) return false
+        const candidate = item as Record<string, unknown>
+        return (
+          typeof candidate.productName === 'string' &&
+          candidate.productName.trim().length > 0 &&
+          typeof candidate.targetPrice === 'number' &&
+          Number.isFinite(candidate.targetPrice) &&
+          candidate.targetPrice > 0
+        )
+      })
+      .map((item) => ({ productName: item.productName.trim(), targetPrice: item.targetPrice }))
+
+    // Keep the most recently saved target if old storage contains duplicates.
+    return Array.from(new Map(valid.map((alert) => [alert.productName, alert])).values())
+  } catch {
+    return []
+  }
+}
+
+export function readPriceAlerts(storage: Pick<Storage, 'getItem'>): PriceAlert[] {
+  try {
+    return parsePriceAlerts(storage.getItem('worthly-price-alerts'))
+  } catch {
+    return []
+  }
+}
+
+export function persistPriceAlerts(
+  storage: Pick<Storage, 'setItem'>,
+  alerts: readonly PriceAlert[],
+): boolean {
+  try {
+    storage.setItem('worthly-price-alerts', JSON.stringify(alerts))
+    return true
+  } catch {
+    return false
+  }
+}
