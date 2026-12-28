@@ -245,9 +245,22 @@ def _display_value(value: object) -> str | None:
 def _amazon_product_url(item: dict, asin: str, partner_tag: str) -> str:
     supplied = item.get("detailPageURL")
     if isinstance(supplied, str):
-        parsed = urlparse(supplied)
-        host = (parsed.hostname or "").lower()
-        if parsed.scheme == "https" and (host == "amazon.ca" or host.endswith(".amazon.ca")):
+        try:
+            parsed = urlparse(supplied)
+            host = (parsed.hostname or "").lower()
+            parsed.port
+        except ValueError:
+            parsed = None
+            host = ""
+        if (
+            parsed is not None
+            and parsed.scheme.lower() == "https"
+            and (host == "amazon.ca" or host.endswith(".amazon.ca"))
+            and parsed.username is None
+            and parsed.password is None
+            and not any(character.isspace() or ord(character) < 32 for character in supplied)
+            and chr(92) not in supplied
+        ):
             query = parse_qs(parsed.query)
             if query.get("tag", [None])[0] == partner_tag:
                 return supplied
@@ -266,6 +279,24 @@ def _normalise_item(item: dict, partner_tag: str) -> dict | None:
     primary = images.get("primary") or {}
     image = primary.get("large") or primary.get("medium") or primary.get("small") or {}
     image_url = image.get("url") if isinstance(image, dict) else None
+    if isinstance(image_url, str):
+        try:
+            parsed_image_url = urlparse(image_url)
+            parsed_image_url.port
+            valid_image_url = (
+                parsed_image_url.scheme.lower() == "https"
+                and bool(parsed_image_url.hostname)
+                and parsed_image_url.username is None
+                and parsed_image_url.password is None
+                and not any(
+                    character.isspace() or ord(character) < 32 for character in image_url
+                )
+                and chr(92) not in image_url
+            )
+        except ValueError:
+            valid_image_url = False
+        if not valid_image_url:
+            image_url = None
     listings = (item.get("offersV2") or {}).get("listings") or []
     listing = next(
         (
@@ -295,9 +326,7 @@ def _normalise_item(item: dict, partner_tag: str) -> dict | None:
         "title": title,
         "price": price,
         "currency": currency if isinstance(currency, str) else "CAD",
-        "image_url": image_url
-        if isinstance(image_url, str) and image_url.startswith("https://")
-        else None,
+        "image_url": image_url if isinstance(image_url, str) else None,
         "item_url": _amazon_product_url(item, asin, partner_tag),
         "affiliate_url": _amazon_product_url(item, asin, partner_tag),
         "condition": condition if isinstance(condition, str) else "New",

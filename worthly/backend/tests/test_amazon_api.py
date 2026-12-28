@@ -301,3 +301,62 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch):
     assert amazon_api._search_inflight == {}
     assert amazon_api.search_public_items("retry product", "client-c") == {"items": [], "total": 0}
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize(
+    "detail_url",
+    [
+        "https://attacker.example/dp/B012345678?tag=benoj07-20",
+        "https://attacker@www.amazon.ca/dp/B012345678?tag=benoj07-20",
+        "https://www.amazon.ca:invalid/dp/B012345678?tag=benoj07-20",
+        "https://www.amazon.ca\\\\@attacker.example/dp/B012345678?tag=benoj07-20",
+        "http://www.amazon.ca/dp/B012345678?tag=benoj07-20",
+    ],
+)
+def test_product_url_rejects_untrusted_or_malformed_amazon_detail_links(detail_url):
+    item = {"asin": "B012345678", "detailPageURL": detail_url}
+
+    assert amazon_api._amazon_product_url(item, "B012345678", "benoj07-20") == (
+        "https://www.amazon.ca/dp/B012345678?tag=benoj07-20&linkCode=ogi"
+    )
+
+
+def test_product_url_preserves_valid_tagged_amazon_ca_link():
+    url = "https://www.amazon.ca/dp/B012345678?tag=benoj07-20"
+    item = {"asin": "B012345678", "detailPageURL": url}
+
+    assert amazon_api._amazon_product_url(item, "B012345678", "benoj07-20") == url
+
+
+@pytest.mark.parametrize(
+    "image_url",
+    [
+        "http://images.example/image.jpg",
+        "javascript:alert(1)",
+        "//images.example/image.jpg",
+        "https://user:password@images.example/image.jpg",
+        "https://images.example:invalid/image.jpg",
+        "https://images.example\\\\@attacker.example/image.jpg",
+        "https://images.example/image path.jpg",
+    ],
+)
+def test_amazon_item_normalization_rejects_unsafe_image_urls(image_url):
+    item = {
+        "asin": "B012345678",
+        "itemInfo": {"title": {"displayValue": "Example"}},
+        "images": {"primary": {"large": {"url": image_url}}},
+    }
+
+    assert amazon_api._normalise_item(item, "benoj07-20")["image_url"] is None
+
+
+def test_amazon_item_normalization_accepts_https_image_urls():
+    item = {
+        "asin": "B012345678",
+        "itemInfo": {"title": {"displayValue": "Example"}},
+        "images": {"primary": {"large": {"url": "https://images.example/image.jpg"}}},
+    }
+
+    assert amazon_api._normalise_item(item, "benoj07-20")["image_url"] == (
+        "https://images.example/image.jpg"
+    )
