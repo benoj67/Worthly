@@ -56,6 +56,8 @@ jobs:
           diff -u tests/unit/priceFormatting.test.ts /tmp/priceFormatting.test.formatted.ts || true
           bunx prettier src/PriceAlerts.tsx > /tmp/PriceAlerts.formatted.ts
           diff -u src/PriceAlerts.tsx /tmp/PriceAlerts.formatted.ts || true
+          bunx prettier knip.json > /tmp/knip.formatted.json
+          diff -u knip.json /tmp/knip.formatted.json || true
 
       - name: Check formatting across the frontend
         run: bun run format:check
