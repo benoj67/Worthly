@@ -39,8 +39,7 @@ def test_postgres_schema_persists_comparison_data_and_enforces_identifier_unique
                 "ix_product_prices_product_currency_recorded_id",
             }.issubset(price_indexes)
             identifier_indexes = {
-                index["name"]
-                for index in inspect(engine).get_indexes("product_identifiers")
+                index["name"] for index in inspect(engine).get_indexes("product_identifiers")
             }
             assert "uq_product_identifiers_gtin_family" in identifier_indexes
 
