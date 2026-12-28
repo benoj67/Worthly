@@ -50,6 +50,14 @@ class ProductPriceCreate(BaseModel):
     product_url: str | None = None
     in_stock: bool = True
 
+    @field_validator("currency")
+    @classmethod
+    def normalize_currency(cls, value: str) -> str:
+        value = value.strip().upper()
+        if len(value) != 3 or not value.isalpha():
+            raise ValueError("Currency must be a three-letter alphabetic code.")
+        return value
+
 
 class EbayListingImport(BaseModel):
     item_id: str = Field(min_length=1, max_length=255)
