@@ -55,7 +55,9 @@ def _feed_url(value: str, field_name: str, *, max_length: int, https_only: bool 
     value = value.strip()
     if not value:
         return ""
-    if len(value) > max_length or any(\n        character.isspace() or ord(character) < 32 for character in value\n    ):
+    if len(value) > max_length or any(
+        character.isspace() or ord(character) < 32 for character in value
+    ):
         raise ValueError(f"Invalid {field_name} URL in Rakuten feed")
     try:
         parsed = urlsplit(value)
