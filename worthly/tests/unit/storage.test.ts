@@ -24,3 +24,53 @@ describe('watchlist storage', () => {
     expect(persistWatchlist(storage, [4], [])).toBe(false)
   })
 })
+
+
+describe('price alert storage', () => {
+  it('loads valid targets and ignores malformed or unsafe entries', async () => {
+    const { parsePriceAlerts } = await import('../../src/lib/priceAlerts')
+
+    expect(parsePriceAlerts('{invalid json')).toEqual([])
+    expect(parsePriceAlerts(JSON.stringify({ productName: 'Headphones', targetPrice: 50 }))).toEqual(
+      [],
+    )
+    expect(
+      parsePriceAlerts(
+        JSON.stringify([
+          { productName: 'Headphones', targetPrice: 50 },
+          { productName: ' ', targetPrice: 20 },
+          { productName: 'Keyboard', targetPrice: null },
+          { productName: 'Mouse', targetPrice: -1 },
+          null,
+          { productName: 'Laptop', targetPrice: 900 },
+        ]),
+      ),
+    ).toEqual([
+      { productName: 'Headphones', targetPrice: 50 },
+      { productName: 'Laptop', targetPrice: 900 },
+    ])
+  })
+
+  it('keeps the newest duplicate target and safely handles unavailable storage', async () => {
+    const { parsePriceAlerts, readPriceAlerts, persistPriceAlerts } = await import(
+      '../../src/lib/priceAlerts'
+    )
+    const values = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    }
+    const targets = [
+      { productName: 'Headphones', targetPrice: 75 },
+      { productName: 'Headphones', targetPrice: 60 },
+    ]
+
+    expect(parsePriceAlerts(JSON.stringify(targets))).toEqual([targets[1]])
+    expect(persistPriceAlerts(storage, [targets[1]])).toBe(true)
+    expect(readPriceAlerts(storage)).toEqual([targets[1]])
+    expect(readPriceAlerts({ getItem: () => { throw new Error('Storage blocked') } })).toEqual([])
+    expect(persistPriceAlerts({ setItem: () => { throw new Error('Storage full') } }, targets)).toBe(
+      false,
+    )
+  })
+})
