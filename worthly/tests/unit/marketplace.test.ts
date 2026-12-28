@@ -6,6 +6,7 @@ import {
   marketplaceKnownTotal,
   parseMarketplaceAmount,
   safeRetailerUrl,
+  marketplacePriceNeedsRecheck,
   verificationFreshness,
 } from '../../src/lib/marketplace'
 
@@ -24,6 +25,16 @@ describe('marketplace display helpers', () => {
     expect(verificationFreshness(null, now).tone).toBe('muted')
     expect(verificationFreshness('not-a-date', now).tone).toBe('muted')
     expect(verificationFreshness('2027-01-01T00:00:00.000Z', now).tone).toBe('muted')
+  })
+
+  it('requires catalogue prices to be rechecked when verification is stale or unavailable', () => {
+    const now = Date.parse('2026-12-26T12:00:00.000Z')
+
+    expect(marketplacePriceNeedsRecheck('2026-12-26T11:00:00.000Z', now)).toBe(false)
+    expect(marketplacePriceNeedsRecheck('2026-12-23T12:00:00.000Z', now)).toBe(false)
+    expect(marketplacePriceNeedsRecheck('2026-12-10T12:00:00.000Z', now)).toBe(true)
+    expect(marketplacePriceNeedsRecheck(null, now)).toBe(true)
+    expect(marketplacePriceNeedsRecheck('not-a-date', now)).toBe(true)
   })
 
   it('uses the newest valid date across listing, verification, and recording timestamps', () => {

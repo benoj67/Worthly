@@ -7,6 +7,7 @@ import {
   formatMarketplaceMoney,
   latestMarketplaceTimestamp,
   marketplaceKnownTotal,
+  marketplacePriceNeedsRecheck,
   parseMarketplaceAmount,
   safeRetailerUrl,
   verificationFreshness,
@@ -777,8 +778,15 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                       {offer.title}
                     </h3>
                     <p className="text-muted-foreground mt-3 text-[11px] font-medium tracking-wide uppercase">
-                      Item price
+                      {offer.source && marketplacePriceNeedsRecheck(offer.sourceUpdatedAt)
+                        ? 'Last recorded price'
+                        : 'Item price'}
                     </p>
+                    {offer.source && marketplacePriceNeedsRecheck(offer.sourceUpdatedAt) && (
+                      <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                        Price may have changed. Check the retailer listing before buying.
+                      </p>
+                    )}
                     <p className="text-xl font-bold tracking-tight">
                       {formatMarketplaceMoney(offer.price, offer.currency)}
                     </p>

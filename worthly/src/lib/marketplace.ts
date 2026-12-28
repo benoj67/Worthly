@@ -19,6 +19,15 @@ export function verificationFreshness(
   return { label: 'Verification may be out of date', tone: 'stale' }
 }
 
+/** Returns true when a catalogue price lacks a recent retailer verification. */
+export function marketplacePriceNeedsRecheck(
+  sourceUpdatedAt: string | null | undefined,
+  now = Date.now(),
+): boolean {
+  const tone = verificationFreshness(sourceUpdatedAt, now).tone
+  return tone === 'stale' || tone === 'muted'
+}
+
 export function parseMarketplaceAmount(value: unknown): number | null {
   if (typeof value !== 'number' && typeof value !== 'string') return null
   if (typeof value === 'string' && value.trim() === '') return null
