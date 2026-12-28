@@ -1,6 +1,7 @@
 import { Alert, AlertDescription } from './components/ui/alert'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from './components/ui/button'
+import { apiUrl } from './api/client'
 
 type CatalogueHealthData = {
   products: number
@@ -20,8 +21,6 @@ type Props = {
   refreshKey?: number
 }
 
-const API_URL = 'https://worthly-api.onrender.com'
-
 function formatDate(value: string | null) {
   if (!value) return 'No data yet'
   const date = new Date(value)
@@ -39,7 +38,7 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
     setLoading(true)
     setError('')
     try {
-      const response = await fetch(`${API_URL}/api/admin/catalogue-health`, {
+      const response = await fetch(apiUrl('/api/admin/catalogue-health'), {
         headers: { Authorization: `Bearer ${adminToken}` },
       })
       if (requestId !== requestIdRef.current) return
