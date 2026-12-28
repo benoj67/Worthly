@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
+import { formatProductPrice } from './lib/priceFormatting'
 
 const API_URL = 'https://worthly-api.onrender.com'
 
@@ -263,11 +264,8 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
                       {item.title || 'Untitled listing'}
                     </h4>
                     <p className="mt-1 text-base font-bold">
-                      {item.price && item.currency
-                        ? new Intl.NumberFormat('en-CA', {
-                            style: 'currency',
-                            currency: item.currency,
-                          }).format(Number(item.price))
+                      {item.price !== null && item.price.trim() !== ''
+                        ? formatProductPrice(Number(item.price), item.currency)
                         : 'Price unavailable'}
                     </p>
                     <p className="mt-1 text-xs text-(--muted)">
