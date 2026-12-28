@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { formatProductPrice } from './lib/priceFormatting'
-
-const API_URL = 'https://worthly-api.onrender.com'
+import { apiUrl } from './api/client'
 
 type EbayStatus = {
   configured: boolean
@@ -54,7 +53,7 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
     const requestId = ++requestIdRef.current
     setStatusLoading(true)
     try {
-      const response = await fetch(`${API_URL}/api/admin/ebay/status`, {
+      const response = await fetch(apiUrl('/api/admin/ebay/status'), {
         headers: { Authorization: `Bearer ${adminToken}` },
       })
       if (requestId !== requestIdRef.current) return
@@ -97,7 +96,7 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
     setImportMessage('')
     setError('')
     try {
-      const response = await fetch(`${API_URL}/api/admin/ebay/import`, {
+      const response = await fetch(apiUrl('/api/admin/ebay/import'), {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${adminToken}`,
@@ -141,7 +140,7 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
     setResults(null)
     try {
       const params = new URLSearchParams({ q: query.trim(), limit: '20' })
-      const response = await fetch(`${API_URL}/api/admin/ebay/search?${params.toString()}`, {
+      const response = await fetch(apiUrl(`/api/admin/ebay/search?${params.toString()}`), {
         headers: { Authorization: `Bearer ${adminToken}` },
       })
       const data = await response.json().catch(() => null)
