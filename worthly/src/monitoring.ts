@@ -23,10 +23,7 @@ export async function initializeMonitoring(): Promise<void> {
   })
 }
 
-export function captureMonitoringException(
-  error: Error,
-  componentStack?: string | null,
-): void {
+export function captureMonitoringException(error: Error, componentStack?: string | null): void {
   if (!getSentryDsn()) return
 
   void import('@sentry/react')

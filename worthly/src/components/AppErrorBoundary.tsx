@@ -11,10 +11,7 @@ type AppErrorBoundaryState = {
   hasError: boolean
 }
 
-export class AppErrorBoundary extends Component<
-  AppErrorBoundaryProps,
-  AppErrorBoundaryState
-> {
+export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorBoundaryState> {
   state: AppErrorBoundaryState = { hasError: false }
 
   static getDerivedStateFromError(): AppErrorBoundaryState {
