@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { persistWatchlist } from '../../src/lib/storage'
-import {
-  parsePriceAlerts,
-  persistPriceAlerts,
-  readPriceAlerts,
-} from '../../src/lib/priceAlerts'
+import { parsePriceAlerts, persistPriceAlerts, readPriceAlerts } from '../../src/lib/priceAlerts'
 
 describe('watchlist storage', () => {
   it('persists current and legacy watchlists as JSON', () => {
