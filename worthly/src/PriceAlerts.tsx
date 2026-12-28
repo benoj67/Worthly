@@ -205,7 +205,8 @@ function PriceAlerts({ products }: PriceAlertsProps) {
                           <span className="text-muted-foreground ml-1 text-xs font-normal">
                             ·{' '}
                             {products.find((product) => product.id === alert.productId)?.brand ||
-                              products.find((product) => product.id === alert.productId)?.category}{' '}
+                              products.find((product) => product.id === alert.productId)
+                                ?.category}{' '}
                             (#{alert.productId})
                           </span>
                         )}
