@@ -776,7 +776,16 @@ function App() {
               </div>
             }
           >
-            <UnifiedMarketplaceSearch key={searchRequestId} query={activeSearch} />
+            <UnifiedMarketplaceSearch
+              key={searchRequestId}
+              query={activeSearch}
+              catalogueProducts={apiProducts}
+              catalogueLoading={apiLoading}
+              catalogueError={apiError}
+              savedProductIds={watchlist}
+              onToggleSaved={toggleWatchlist}
+              onOpenProduct={openProduct}
+            />
           </Suspense>
         </section>
 
@@ -824,6 +833,7 @@ function App() {
           </div>
         </section>
 
+        {activeSearch.trim().length < 2 && (
         <section
           id="products"
           aria-busy={apiLoading}
@@ -1037,6 +1047,8 @@ function App() {
             </div>
           )}
         </section>
+        )}
+
 
         <section
           id="compare"
