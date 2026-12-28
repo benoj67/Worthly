@@ -178,7 +178,7 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
             db.query(models.ProductIdentifier)
             .filter(
                 models.ProductIdentifier.product_id == product.id,
-                models.ProductIdentifier.identifier_type == "GTIN",
+                models.ProductIdentifier.identifier_type.in_({"GTIN", "UPC", "EAN"}),
                 models.ProductIdentifier.normalized_value == listing.gtin,
             )
             .first()
