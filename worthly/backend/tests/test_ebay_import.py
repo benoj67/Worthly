@@ -238,7 +238,6 @@ def test_product_identifiers_validate_gs1_check_digits():
     assert isbn.identifier_value == "9780306406157"
 
 
-
 def test_ebay_import_reuses_existing_upc_identifier_for_gtin_match():
     db = make_session()
     product = models.Product(
