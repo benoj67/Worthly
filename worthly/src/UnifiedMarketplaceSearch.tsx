@@ -1,6 +1,7 @@
 import { Skeleton } from './components/ui/skeleton'
 import { Label } from './components/ui/label'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { apiUrl } from './api/client'
 import { trackAffiliateClick } from './api/products'
 import {
   formatMarketplaceDate,
@@ -21,8 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from './components/ui/select'
-
-const API_URL = 'https://worthly-api.onrender.com'
 
 type MarketplaceOffer = {
   id: string
@@ -159,21 +158,21 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
       })
 
       const requests = await Promise.allSettled([
-        fetch(`${API_URL}/api/ebay/search?${ebayParams}`, { signal: controller.signal }).then(
+        fetch(apiUrl(`/api/ebay/search?${ebayParams}`), { signal: controller.signal }).then(
           async (response) => {
             const data = await response.json().catch(() => null)
             if (!response.ok) throw new Error(data?.detail || 'eBay Canada search is unavailable.')
             return data
           },
         ),
-        fetch(`${API_URL}/api/amazon/search?${amazonParams}`, { signal: controller.signal }).then(
+        fetch(apiUrl(`/api/amazon/search?${amazonParams}`), { signal: controller.signal }).then(
           async (response) => {
             const data = await response.json().catch(() => null)
             if (!response.ok) throw new Error(data?.detail || 'Amazon.ca search is unavailable.')
             return data
           },
         ),
-        fetch(`${API_URL}/api/marketplace/catalogue-search?${catalogueParams}`, {
+        fetch(apiUrl(`/api/marketplace/catalogue-search?${catalogueParams}`), {
           signal: controller.signal,
         }).then(async (response) => {
           const data = await response.json().catch(() => null)
