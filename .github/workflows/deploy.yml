@@ -54,11 +54,11 @@ jobs:
       - name: Compile backend
         run: python -m compileall -q .
 
-      - name: Lint backend utility and property tests
-        run: ruff check identifier_utils.py tests/test_identifier_properties.py tests/test_postgres_integration.py
+      - name: Lint all backend Python files
+        run: ruff check .
 
-      - name: Check formatting of backend utility and property tests
-        run: ruff format --check identifier_utils.py tests/test_identifier_properties.py tests/test_postgres_integration.py
+      - name: Check formatting of all backend Python files
+        run: ruff format --check .
 
       - name: Type-check identifier utilities
         run: pyright identifier_utils.py
