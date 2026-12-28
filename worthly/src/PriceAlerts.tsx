@@ -19,7 +19,13 @@ import {
 type PriceAlertsProps = { products: ApiProduct[] }
 
 function PriceAlerts({ products }: PriceAlertsProps) {
-  const [alerts, setAlerts] = useState<PriceAlert[]>(() => readPriceAlerts(window.localStorage))
+  const [alerts, setAlerts] = useState<PriceAlert[]>(() => {
+    try {
+      return readPriceAlerts(window.localStorage)
+    } catch {
+      return []
+    }
+  })
   const [storageWarning, setStorageWarning] = useState('')
 
   useEffect(() => {
@@ -53,7 +59,16 @@ function PriceAlerts({ products }: PriceAlertsProps) {
   function removeAlert(productName: string) {
     const updated = alerts.filter((alert) => alert.productName !== productName)
     setAlerts(updated)
-    localStorage.setItem('worthly-price-alerts', JSON.stringify(updated))
+    try {
+      const saved = persistPriceAlerts(window.localStorage, updated)
+      setStorageWarning(
+        saved ? '' : 'Your changes are saved for this session, but browser storage is unavailable.',
+      )
+    } catch {
+      setStorageWarning(
+        'Your changes are saved for this session, but browser storage is unavailable.',
+      )
+    }
   }
 
   return (
