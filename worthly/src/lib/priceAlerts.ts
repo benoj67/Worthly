@@ -26,7 +26,9 @@ export function parsePriceAlerts(value: string | null): PriceAlert[] {
       .map((item) => ({ productName: item.productName.trim(), targetPrice: item.targetPrice }))
 
     // Keep the most recently saved target if old storage contains duplicates.
-    return Array.from(new Map(valid.map((alert) => [alert.productName, alert])).values())
+    const latestByProduct = new Map<string, PriceAlert>()
+    for (const alert of valid) latestByProduct.set(alert.productName, alert)
+    return Array.from(latestByProduct.values())
   } catch {
     return []
   }
