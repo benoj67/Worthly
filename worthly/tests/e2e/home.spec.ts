@@ -174,7 +174,7 @@ test.describe('Worthly storefront', () => {
 
     await expect(
       page.getByRole('heading', {
-        name: /marketplace results for “wireless headphones”/i,
+        name: /Search results for “wireless headphones”/i,
       }),
     ).toBeVisible()
     const heroSection = page.locator('main > section').first()
@@ -251,7 +251,7 @@ test.describe('Worthly storefront', () => {
     const results = page.locator('article')
     await expect(results).toHaveCount(3)
 
-    await page.getByRole('combobox', { name: 'Sort combined results' }).click()
+    await page.getByRole('combobox', { name: 'Sort retailer offers' }).click()
     await page.getByRole('option', { name: 'Price: low to high' }).click()
 
     await expect(results.nth(0)).toContainText('Headphones at retailer')
@@ -306,7 +306,7 @@ test.describe('Worthly storefront', () => {
     const results = page.locator('article')
     await expect(results).toHaveCount(2)
 
-    await page.getByRole('combobox', { name: 'Retailer' }).click()
+    await page.getByRole('combobox', { name: 'Retailer offers', exact: true }).click()
     await page.getByRole('option', { name: 'Amazon.ca' }).click()
     await expect(results).toHaveCount(1)
     await expect(results.first()).toContainText('Amazon headphones')
