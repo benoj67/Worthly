@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: quality-${{ github.event.pull_request.number || github.ref }}
@@ -27,6 +27,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
@@ -59,8 +62,23 @@ jobs:
 
       - name: Check formatting across the frontend
         run: bun run format:check
+      - name: Resolve Knip development dependency
+        run: bun add --dev --exact knip@6.58.0
+      - name: Commit generated Knip dependency
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! git diff --quiet -- package.json bun.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package.json bun.lock
+            git commit -m "chore: add Knip development dependency"
+            gh auth setup-git
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
       - name: Audit unused files, exports, and dependencies
-        run: bunx --bun knip@6.58.0 --no-exit-code --reporter compact
+        run: bun run knip
       - name: Run Bun unit tests
         run: bun run test:unit
       - name: Check formatting of QA configuration and tests
