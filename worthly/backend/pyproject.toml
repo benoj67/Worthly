@@ -17,7 +17,18 @@ markers = ["integration: tests that use Docker-backed external services"]
 
 [tool.coverage.run]
 branch = true
-source = ["identifier_utils"]
+source = [
+  "amazon_api",
+  "crud",
+  "database",
+  "ebay_api",
+  "identifier_utils",
+  "main",
+  "models",
+  "rakuten_feed",
+  "rakuten_import",
+  "schemas",
+]
 
 [tool.coverage.report]
 show_missing = true

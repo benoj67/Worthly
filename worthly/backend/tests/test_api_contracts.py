@@ -284,3 +284,20 @@ def test_cors_preflight_rejects_unconfigured_frontend_origin(client):
 
     assert response.status_code == 400
     assert "access-control-allow-origin" not in response.headers
+
+
+def test_openapi_contract_exposes_core_comparison_routes(client):
+    response = client.get("/openapi.json")
+
+    assert response.status_code == 200
+    document = response.json()
+    paths = document["paths"]
+    assert {
+        "/api/health",
+        "/api/products",
+        "/api/products/{product_id}/compare",
+        "/api/products/{product_id}/analytics",
+        "/api/products/{product_id}/deal-score",
+    }.issubset(paths)
+    assert "get" in paths["/api/products"]
+    assert "get" in paths["/api/products/{product_id}/compare"]
