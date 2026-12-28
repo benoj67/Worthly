@@ -6,7 +6,7 @@ type ApiEnvironment = {
 
 const configuredApiUrl = (import.meta as ImportMeta & { env?: ApiEnvironment }).env?.VITE_API_URL
 
-export const API_BASE_URL = (configuredApiUrl?.trim() || DEFAULT_API_URL).replace(/\/+$/, '')
+const API_BASE_URL = (configuredApiUrl?.trim() || DEFAULT_API_URL).replace(/\/+$/, '')
 
 export function apiUrl(path: string): string {
   return `${API_BASE_URL}/${path.replace(/^\/+/, '')}`
