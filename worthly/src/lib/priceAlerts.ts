@@ -1,4 +1,5 @@
 export type PriceAlert = {
+  productId: number | null
   productName: string
   targetPrice: number
 }
@@ -23,11 +24,18 @@ export function parsePriceAlerts(value: string | null): PriceAlert[] {
           candidate.targetPrice > 0
         )
       })
-      .map((item) => ({ productName: item.productName.trim(), targetPrice: item.targetPrice }))
+      .map((item) => ({
+        productId: typeof item.productId === 'number' ? item.productId : null,
+        productName: item.productName.trim(),
+        targetPrice: item.targetPrice,
+      }))
 
     // Keep the most recently saved target if old storage contains duplicates.
     const latestByProduct = new Map<string, PriceAlert>()
-    for (const alert of valid) latestByProduct.set(alert.productName, alert)
+    for (const alert of valid) {
+      const key = alert.productId === null ? `legacy:${alert.productName}` : `product:${alert.productId}`
+      latestByProduct.set(key, alert)
+    }
     return Array.from(latestByProduct.values())
   } catch {
     return []
