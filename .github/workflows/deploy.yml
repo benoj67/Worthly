@@ -57,7 +57,7 @@ jobs:
       - name: Lint all backend Python files
         run: ruff check .
 
-      - name: Check formatting of maintained Python quality baseline
+      - name: Check formatting across all backend Python files
         run: ruff format --check .
 
       - name: Type-check API, CRUD, database, models, identifiers, schemas, Rakuten feed/import and retailer clients
