@@ -9,12 +9,8 @@ afterEach(() => {
 
 describe('shared API client', () => {
   it('normalizes API paths without introducing duplicate slashes', () => {
-    expect(apiUrl('/api/products')).toBe(
-      'https://worthly-api.onrender.com/api/products',
-    )
-    expect(apiUrl('api/products')).toBe(
-      'https://worthly-api.onrender.com/api/products',
-    )
+    expect(apiUrl('/api/products')).toBe('https://worthly-api.onrender.com/api/products')
+    expect(apiUrl('api/products')).toBe('https://worthly-api.onrender.com/api/products')
   })
 
   it('returns parsed JSON for successful responses', async () => {
@@ -92,9 +88,7 @@ describe('shared API client', () => {
       requestJson('/api/products/404', {
         fallbackMessage: 'Unable to retrieve product',
         errorMessage: (status, detail) =>
-          status === 404
-            ? 'Saved product is no longer available'
-            : detail || 'Request failed',
+          status === 404 ? 'Saved product is no longer available' : detail || 'Request failed',
       }),
     ).rejects.toThrow('Saved product is no longer available')
   })
@@ -124,9 +118,7 @@ describe('shared API client', () => {
 
   it('does not swallow network or cancellation errors', async () => {
     const networkFailure = new TypeError('Network unavailable')
-    globalThis.fetch = mock(() =>
-      Promise.reject(networkFailure),
-    ) as unknown as typeof fetch
+    globalThis.fetch = mock(() => Promise.reject(networkFailure)) as unknown as typeof fetch
 
     await expect(
       requestJson('/api/products', {

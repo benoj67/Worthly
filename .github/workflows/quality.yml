@@ -56,18 +56,6 @@ jobs:
           diff -u tests/unit/priceFormatting.test.ts /tmp/priceFormatting.test.formatted.ts || true
           bunx prettier src/PriceAlerts.tsx > /tmp/PriceAlerts.formatted.ts
           diff -u src/PriceAlerts.tsx /tmp/PriceAlerts.formatted.ts || true
-          bunx prettier src/api/analytics.ts > /tmp/analytics.formatted.ts
-          diff -u src/api/analytics.ts /tmp/analytics.formatted.ts || true
-          bunx prettier src/api/client.ts > /tmp/client.formatted.ts
-          diff -u src/api/client.ts /tmp/client.formatted.ts || true
-          bunx prettier src/api/dealScore.ts > /tmp/dealScore.formatted.ts
-          diff -u src/api/dealScore.ts /tmp/dealScore.formatted.ts || true
-          bunx prettier src/api/priceHistory.ts > /tmp/priceHistory.formatted.ts
-          diff -u src/api/priceHistory.ts /tmp/priceHistory.formatted.ts || true
-          bunx prettier src/api/prices.ts > /tmp/prices.formatted.ts
-          diff -u src/api/prices.ts /tmp/prices.formatted.ts || true
-          bunx prettier tests/unit/api-client.test.ts > /tmp/api-client.test.formatted.ts
-          diff -u tests/unit/api-client.test.ts /tmp/api-client.test.formatted.ts || true
 
       - name: Check formatting across the frontend
         run: bun run format:check

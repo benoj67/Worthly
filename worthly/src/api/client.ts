@@ -4,13 +4,9 @@ type ApiEnvironment = {
   VITE_API_URL?: string
 }
 
-const configuredApiUrl = (
-  import.meta as ImportMeta & { env?: ApiEnvironment }
-).env?.VITE_API_URL
+const configuredApiUrl = (import.meta as ImportMeta & { env?: ApiEnvironment }).env?.VITE_API_URL
 
-export const API_BASE_URL = (
-  configuredApiUrl?.trim() || DEFAULT_API_URL
-).replace(/\/+$/, '')
+export const API_BASE_URL = (configuredApiUrl?.trim() || DEFAULT_API_URL).replace(/\/+$/, '')
 
 export function apiUrl(path: string): string {
   return `${API_BASE_URL}/${path.replace(/^\/+/, '')}`
@@ -25,10 +21,7 @@ type ApiRequestOptions = RequestInit & {
  * Fetch a JSON API response with consistent URL handling and safe error messages.
  * Network errors and AbortErrors intentionally propagate to the caller.
  */
-export async function requestJson<T>(
-  path: string,
-  options: ApiRequestOptions,
-): Promise<T> {
+export async function requestJson<T>(path: string, options: ApiRequestOptions): Promise<T> {
   const { fallbackMessage, errorMessage, ...requestOptions } = options
   const response = await fetch(apiUrl(path), requestOptions)
 

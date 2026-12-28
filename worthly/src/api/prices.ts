@@ -16,9 +16,7 @@ export type ProductPrice = {
   recorded_at: string
 }
 
-export async function getProductPrices(
-  productId: number,
-): Promise<ProductPrice[]> {
+export async function getProductPrices(productId: number): Promise<ProductPrice[]> {
   return requestJson<ProductPrice[]>(`/api/products/${productId}/compare`, {
     fallbackMessage: 'Unable to retrieve price comparisons',
   })
@@ -33,10 +31,7 @@ export type ProductPriceCreate = {
   in_stock: boolean
 }
 
-export async function createProductPrice(
-  price: ProductPriceCreate,
-  adminToken: string,
-) {
+export async function createProductPrice(price: ProductPriceCreate, adminToken: string) {
   return requestJson('/api/prices', {
     method: 'POST',
     headers: {
