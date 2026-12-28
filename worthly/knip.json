@@ -4,13 +4,19 @@
     "src/main.tsx",
     "tests/unit/**/*.test.ts",
     "tests/e2e/**/*.spec.ts",
-    "playwright.config.ts",
-    "vite.config.ts",
-    "eslint.config.js",
     "lighthouserc.cjs"
   ],
-  "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "*.config.{js,ts}", "*.cjs"],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "src/**/*.css",
+    "tests/**/*.{ts,tsx}",
+    "*.config.{js,ts}",
+    "*.cjs"
+  ],
   "ignoreIssues": {
-    "src/components/ui/**": ["exports"]
-  }
+    "src/components/ui/**": [
+      "exports"
+    ]
+  },
+  "treatConfigHintsAsErrors": true
 }
