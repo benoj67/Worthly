@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from './components/ui/select'
 import type { ApiProduct } from './api/products'
+import { apiUrl } from './api/client'
 import { productQueries, productQueryKeys } from './api/queries'
 import { persistWatchlist } from './lib/storage'
 import {
@@ -145,7 +146,7 @@ function App() {
     setAdminAccessError('')
 
     try {
-      const response = await fetch('https://worthly-api.onrender.com/api/admin/verify', {
+      const response = await fetch(apiUrl('/api/admin/verify'), {
         headers: { Authorization: `Bearer ${adminTokenInput}` },
       })
 
