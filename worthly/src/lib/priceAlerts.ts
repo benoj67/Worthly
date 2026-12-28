@@ -16,7 +16,13 @@ export function parsePriceAlerts(value: string | null): PriceAlert[] {
       .filter((item): item is PriceAlert => {
         if (typeof item !== 'object' || item === null) return false
         const candidate = item as Record<string, unknown>
+        const productId = candidate.productId
+        const hasValidProductId =
+          productId === undefined ||
+          productId === null ||
+          (typeof productId === 'number' && Number.isInteger(productId) && productId > 0)
         return (
+          hasValidProductId &&
           typeof candidate.productName === 'string' &&
           candidate.productName.trim().length > 0 &&
           typeof candidate.targetPrice === 'number' &&
@@ -33,7 +39,8 @@ export function parsePriceAlerts(value: string | null): PriceAlert[] {
     // Keep the most recently saved target if old storage contains duplicates.
     const latestByProduct = new Map<string, PriceAlert>()
     for (const alert of valid) {
-      const key = alert.productId === null ? `legacy:${alert.productName}` : `product:${alert.productId}`
+      const key =
+        alert.productId === null ? `legacy:${alert.productName}` : `product:${alert.productId}`
       latestByProduct.set(key, alert)
     }
     return Array.from(latestByProduct.values())
