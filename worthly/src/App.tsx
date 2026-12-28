@@ -1,4 +1,5 @@
 import { Label } from './components/ui/label'
+import { useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import ProductCard from './ProductCard'
@@ -12,8 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from './components/ui/select'
-import { getProducts, getProductById, getProductCategories } from './api/products'
 import type { ApiProduct } from './api/products'
+import { productQueries, productQueryKeys } from './api/queries'
 import { persistWatchlist } from './lib/storage'
 import {
   ArrowRight,
@@ -45,6 +46,7 @@ const AffiliateClickAnalytics = lazy(() => import('./AffiliateClickAnalytics'))
 const EbaySearch = lazy(() => import('./EbaySearch'))
 
 function App() {
+  const queryClient = useQueryClient()
   const [darkMode, setDarkMode] = useState(() => {
     try {
       const savedTheme = localStorage.getItem('worthly-theme')
@@ -94,7 +96,7 @@ function App() {
         return
       }
       try {
-        const product = await getProductById(id)
+        const product = await queryClient.fetchQuery(productQueries.byId(id))
         if (active) setSelectedProduct(product)
       } catch {
         if (active) setSelectedProduct(null)
@@ -106,7 +108,7 @@ function App() {
       active = false
       window.removeEventListener('popstate', loadLinkedProduct)
     }
-  }, [])
+  }, [queryClient])
   const [watchlist, setWatchlist] = useState<number[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('worthly-watchlist') || '[]') as unknown
@@ -168,14 +170,17 @@ function App() {
       setApiError('')
 
       const [data, categories] = await Promise.all([
-        getProducts(
-          activeSearch,
-          50,
-          0,
-          selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory,
-          apiSort,
-        ),
-        getProductCategories(),
+        queryClient.fetchQuery({
+          ...productQueries.list({
+            search: activeSearch,
+            limit: 50,
+            offset: 0,
+            category: selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory,
+            sortBy: apiSort,
+          }),
+          staleTime: 0,
+        }),
+        queryClient.fetchQuery(productQueries.categories()),
       ])
       if (requestId !== catalogueRequestRef.current) return
       setApiProducts(data)
@@ -200,14 +205,16 @@ function App() {
         setApiError('')
 
         const [data, categories] = await Promise.all([
-          getProducts(
-            initialSearch,
-            50,
-            0,
-            initialCategory === 'All' ? undefined : initialCategory,
-            initialSort,
+          queryClient.fetchQuery(
+            productQueries.list({
+              search: initialSearch,
+              limit: 50,
+              offset: 0,
+              category: initialCategory === 'All' ? undefined : initialCategory,
+              sortBy: initialSort,
+            }),
           ),
-          getProductCategories(),
+          queryClient.fetchQuery(productQueries.categories()),
         ])
 
         if (!cancelled && requestId === catalogueRequestRef.current) {
@@ -236,7 +243,7 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [initialSearch, initialCategory, initialSort])
+  }, [initialSearch, initialCategory, initialSort, queryClient])
 
   function openProduct(product: ApiProduct) {
     const url = new URL(window.location.href)
@@ -276,7 +283,9 @@ function App() {
         const migrated = await Promise.all(
           legacyWatchlist.map(async (name) => {
             try {
-              const matches = await getProducts(name, 10, 0)
+              const matches = await queryClient.fetchQuery(
+                productQueries.list({ search: name, limit: 10 }),
+              )
               return matches.find((product) => product.name === name)?.id ?? null
             } catch {
               return null
@@ -304,7 +313,7 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [legacyMigrationAttempted, legacyWatchlist])
+  }, [legacyMigrationAttempted, legacyWatchlist, queryClient])
 
   useEffect(() => {
     if (!watchlistReady) return
@@ -325,7 +334,7 @@ function App() {
       const results = await Promise.all(
         watchlist.map(async (id) => {
           try {
-            return await getProductById(id)
+            return await queryClient.fetchQuery(productQueries.byId(id))
           } catch {
             return null
           }
@@ -343,7 +352,7 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [watchlist])
+  }, [watchlist, queryClient])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
@@ -371,12 +380,14 @@ function App() {
       setApiError('')
 
       try {
-        const data = await getProducts(
-          normalizedQuery,
-          50,
-          0,
-          category === 'All' ? undefined : category,
-          sortBy,
+        const data = await queryClient.fetchQuery(
+          productQueries.list({
+            search: normalizedQuery,
+            limit: 50,
+            offset: 0,
+            category: category === 'All' ? undefined : category,
+            sortBy,
+          }),
         )
         if (requestId !== catalogueRequestRef.current) return
         setApiProducts(data)
@@ -405,7 +416,7 @@ function App() {
         if (requestId === catalogueRequestRef.current) setApiLoading(false)
       }
     },
-    [apiSort, selectedDatabaseCategory],
+    [apiSort, selectedDatabaseCategory, queryClient],
   )
 
   const handleSortChange = useCallback(
@@ -434,12 +445,14 @@ function App() {
     setLoadingMoreProducts(true)
     setApiError('')
     try {
-      const nextPage = await getProducts(
-        activeSearch,
-        50,
-        apiProducts.length,
-        selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory,
-        apiSort,
+      const nextPage = await queryClient.fetchQuery(
+        productQueries.list({
+          search: activeSearch,
+          limit: 50,
+          offset: apiProducts.length,
+          category: selectedDatabaseCategory === 'All' ? undefined : selectedDatabaseCategory,
+          sortBy: apiSort,
+        }),
       )
       if (requestId !== catalogueRequestRef.current) return
       setApiProducts((current) => {
@@ -1317,6 +1330,8 @@ function App() {
                 adminToken={adminToken}
                 onProductAdded={(newProduct) => {
                   setApiProducts((currentProducts) => [newProduct, ...currentProducts])
+                  void queryClient.invalidateQueries({ queryKey: productQueryKeys.lists() })
+                  void queryClient.invalidateQueries({ queryKey: productQueryKeys.categories })
                 }}
               />
 
