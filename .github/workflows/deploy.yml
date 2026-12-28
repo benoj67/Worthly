@@ -44,10 +44,9 @@ jobs:
 
       - name: Verify Python dependency lockfiles are current
         run: |
-          uv pip compile --python-version 3.12 --generate-hashes -o /tmp/requirements.txt requirements.in
-          diff -u requirements.txt /tmp/requirements.txt
-          uv pip compile --python-version 3.12 --generate-hashes -o /tmp/requirements-dev.txt requirements-dev.in
-          diff -u requirements-dev.txt /tmp/requirements-dev.txt
+          uv pip compile --python-version 3.12 --generate-hashes -o requirements.txt requirements.in
+          uv pip compile --python-version 3.12 --generate-hashes -o requirements-dev.txt requirements-dev.in
+          git diff --exit-code -- requirements.txt requirements-dev.txt
 
       - name: Install backend and development dependencies
         run: uv pip sync --system requirements-dev.txt
