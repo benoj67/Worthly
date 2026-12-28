@@ -236,9 +236,7 @@ def test_concurrent_rakuten_imports_for_same_retailer_are_serialized():
                 assert all(event.wait(timeout=5) for event in started)
                 # Both imports must wait for the first transaction's retailer lock.
                 time.sleep(0.2)
-                were_blocked_by_retailer_lock = all(
-                    not future.done() for future in futures
-                )
+                were_blocked_by_retailer_lock = all(not future.done() for future in futures)
                 # Always release the lock before asserting, so a regression fails cleanly.
                 first_session.commit()
                 results = [future.result(timeout=15) for future in futures]
