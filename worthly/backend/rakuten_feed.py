@@ -70,7 +70,7 @@ def _feed_url(value: str, field_name: str, *, max_length: int, https_only: bool 
         or not hostname
         or parsed.username is not None
         or parsed.password is not None
-        or "\\\\" in value
+        or chr(92) in value
     ):
         raise ValueError(f"Invalid {field_name} URL in Rakuten feed")
     return value
