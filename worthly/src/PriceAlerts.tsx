@@ -48,10 +48,16 @@ function PriceAlerts({ products }: PriceAlertsProps) {
       { productName: selectedProduct, targetPrice: price },
     ]
     setAlerts(updated)
-    const saved = persistPriceAlerts(window.localStorage, updated)
-    setStorageWarning(
-      saved ? '' : 'Your changes are saved for this session, but browser storage is unavailable.',
-    )
+    try {
+      const saved = persistPriceAlerts(window.localStorage, updated)
+      setStorageWarning(
+        saved ? '' : 'Your changes are saved for this session, but browser storage is unavailable.',
+      )
+    } catch {
+      setStorageWarning(
+        'Your changes are saved for this session, but browser storage is unavailable.',
+      )
+    }
     setSelectedProduct('')
     setTargetPrice('')
   }
