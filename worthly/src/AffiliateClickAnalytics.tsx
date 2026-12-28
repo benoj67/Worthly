@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card'
-
-const API_URL = 'https://worthly-api.onrender.com'
+import { apiUrl } from './api/client'
 
 type ClickSummary = {
   last_7_days: number
@@ -28,7 +27,7 @@ export default function AffiliateClickAnalytics({ adminToken, refreshKey = 0 }: 
     setLoading(true)
     setError('')
     try {
-      const response = await fetch(`${API_URL}/api/admin/affiliate-clicks/summary`, {
+      const response = await fetch(apiUrl('/api/admin/affiliate-clicks/summary'), {
         headers: { Authorization: `Bearer ${adminToken}` },
       })
       if (requestId !== requestIdRef.current) return

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Badge } from './components/ui/badge'
 import { Button } from './components/ui/button'
 import { RefreshCw, ShieldAlert } from 'lucide-react'
+import { apiUrl } from './api/client'
 
 type DuplicateProduct = {
   id: number
@@ -31,8 +32,6 @@ type Props = {
   refreshKey?: number
 }
 
-const API_URL = 'https://worthly-api.onrender.com'
-
 export default function CatalogueDuplicateReview({ adminToken, refreshKey = 0 }: Props) {
   const [data, setData] = useState<DuplicateResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -44,12 +43,9 @@ export default function CatalogueDuplicateReview({ adminToken, refreshKey = 0 }:
     setLoading(true)
     setError('')
     try {
-      const response = await fetch(
-        `${API_URL}/api/admin/catalogue-duplicate-candidates?limit=100`,
-        {
-          headers: { Authorization: `Bearer ${adminToken}` },
-        },
-      )
+      const response = await fetch(apiUrl('/api/admin/catalogue-duplicate-candidates?limit=100'), {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      })
       if (requestId !== requestIdRef.current) return
       const result = await response.json().catch(() => null)
       if (requestId !== requestIdRef.current) return
