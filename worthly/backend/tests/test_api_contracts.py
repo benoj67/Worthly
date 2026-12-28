@@ -156,6 +156,59 @@ def test_admin_routes_reject_missing_credentials(client, monkeypatch, path):
     assert response.headers["www-authenticate"] == "Bearer"
 
 
+@pytest.mark.parametrize(
+    ("path", "payload", "raw_body"),
+    [
+        ("/api/products", {"name": "Example Product", "category": "Electronics"}, None),
+        (
+            "/api/products/1/identifiers",
+            {"identifier_type": "GTIN", "identifier_value": "4006381333931"},
+            None,
+        ),
+        ("/api/retailers", {"name": "Example Retailer"}, None),
+        (
+            "/api/prices",
+            {"product_id": 1, "retailer_id": 1, "price": "19.99", "currency": "CAD"},
+            None,
+        ),
+        (
+            "/api/admin/ebay/import",
+            {
+                "item_id": "v1|12345|0",
+                "title": "Example Laptop",
+                "price": "899.99",
+                "currency": "CAD",
+                "buying_options": ["FIXED_PRICE"],
+                "item_url": "https://www.ebay.ca/itm/12345",
+            },
+            None,
+        ),
+        (
+            "/api/admin/imports/rakuten/preview?retailer_id=1&expected_merchant_id=12345",
+            None,
+            b"feed",
+        ),
+        (
+            "/api/admin/imports/rakuten?retailer_id=1&expected_merchant_id=12345",
+            None,
+            b"feed",
+        ),
+    ],
+)
+def test_admin_write_routes_reject_missing_credentials(
+    client, monkeypatch, path, payload, raw_body
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
+
+    if raw_body is None:
+        response = client.post(path, json=payload)
+    else:
+        response = client.post(path, content=raw_body)
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
 def test_amazon_upstream_failure_is_returned_as_safe_api_error(client, monkeypatch):
     def fail_search(*args, **kwargs):
         raise amazon_api.AmazonApiError("Amazon catalogue access is unavailable.", 503)
