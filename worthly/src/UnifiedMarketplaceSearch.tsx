@@ -745,8 +745,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                         )}
                       </article>
                     )
-                  )
-              })}
+                  })}
                 </div>
                 <p className="text-muted-foreground mt-4 text-xs">
                   Selected listings may differ in model, condition, seller, or bundle contents.
@@ -762,7 +761,7 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                   ? marketplacePriceNeedsRecheck(offer.sourceUpdatedAt)
                   : false
                 return (
-                <article
+                  <article
                   key={offer.id}
                   className="group border-border/80 bg-background hover:border-primary/40 flex min-w-0 flex-col overflow-hidden rounded-xl border transition-all hover:-translate-y-0.5 hover:shadow-lg"
                 >
@@ -894,8 +893,9 @@ export default function UnifiedMarketplaceSearch({ query }: { query: string }) {
                       </span>
                     )}
                   </div>
-                </article>
-              ))}
+                  </article>
+                )
+              })}
             </div>
           </>
         )}
