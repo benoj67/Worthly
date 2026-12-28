@@ -671,10 +671,11 @@ export default function UnifiedMarketplaceSearch({
           catalogueProducts.length === 0 &&
           !catalogueLoading &&
           providerErrors.length === 0 && (
-          <p className="border-border text-muted-foreground mt-5 rounded-xl border border-dashed p-6 text-sm">
-            No products or offers matched this search. Try a broader product name or a different search term.
-          </p>
-        )}
+            <p className="border-border text-muted-foreground mt-5 rounded-xl border border-dashed p-6 text-sm">
+              No products or offers matched this search. Try a broader product name or a different
+              search term.
+            </p>
+          )}
 
         {!loading && offers.length > 0 && visibleOffers.length === 0 && (
           <div className="border-border mt-5 flex flex-col items-start gap-3 rounded-xl border border-dashed p-6 sm:flex-row sm:items-center sm:justify-between">
