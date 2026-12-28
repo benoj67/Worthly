@@ -46,7 +46,7 @@ describe('price alert storage', () => {
       ),
     ).toEqual([
       { productId: null, productName: 'Headphones', targetPrice: 50 },
-      { productName: 'Laptop', targetPrice: 900 },
+      { productId: null, productName: 'Laptop', targetPrice: 900 },
     ])
   })
 
