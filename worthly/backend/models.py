@@ -114,6 +114,32 @@ class ProductPrice(Base):
         index=True,
     )
 
+    __table_args__ = (
+        # Support latest-observation lookups for stable retailer offers.
+        Index(
+            "ix_product_prices_offer_recorded_id",
+            "offer_id",
+            "recorded_at",
+            "id",
+        ),
+        # Support legacy/manual listings without a stable offer_id.
+        Index(
+            "ix_product_prices_product_retailer_recorded_id",
+            "product_id",
+            "retailer_id",
+            "recorded_at",
+            "id",
+        ),
+        # Support CAD-only historical analytics and current-price lookups.
+        Index(
+            "ix_product_prices_product_currency_recorded_id",
+            "product_id",
+            "currency",
+            "recorded_at",
+            "id",
+        ),
+    )
+
 
 class AffiliateClick(Base):
     """Privacy-conscious outbound affiliate click event; stores no visitor identifiers."""
