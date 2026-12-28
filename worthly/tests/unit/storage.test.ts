@@ -35,7 +35,7 @@ describe('price alert storage', () => {
     expect(
       parsePriceAlerts(
         JSON.stringify([
-          { productName: 'Headphones', targetPrice: 50 },
+          { productId: null, productName: 'Headphones', targetPrice: 50 },
           { productName: ' ', targetPrice: 20 },
           { productName: 'Keyboard', targetPrice: null },
           { productName: 'Mouse', targetPrice: -1 },
