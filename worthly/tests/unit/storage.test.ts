@@ -30,7 +30,7 @@ describe('price alert storage', () => {
   it('loads valid targets and ignores malformed or unsafe entries', () => {
     expect(parsePriceAlerts('{invalid json')).toEqual([])
     expect(
-      parsePriceAlerts(JSON.stringify({ productName: 'Headphones', targetPrice: 50 })),
+      parsePriceAlerts(JSON.stringify({ productId: null, productName: 'Headphones', targetPrice: 50 })),
     ).toEqual([])
     expect(
       parsePriceAlerts(
@@ -40,12 +40,25 @@ describe('price alert storage', () => {
           { productName: 'Keyboard', targetPrice: null },
           { productName: 'Mouse', targetPrice: -1 },
           null,
-          { productName: 'Laptop', targetPrice: 900 },
+          { productId: null, productName: 'Laptop', targetPrice: 900 },
         ]),
       ),
     ).toEqual([
       { productName: 'Headphones', targetPrice: 50 },
       { productName: 'Laptop', targetPrice: 900 },
+    ])
+  })
+
+
+  it('preserves distinct products that share the same display name', () => {
+    const saved = JSON.stringify([
+      { productId: 11, productName: 'Headphones', targetPrice: 75 },
+      { productId: 12, productName: 'Headphones', targetPrice: 60 },
+    ])
+
+    expect(parsePriceAlerts(saved)).toEqual([
+      { productId: 11, productName: 'Headphones', targetPrice: 75 },
+      { productId: 12, productName: 'Headphones', targetPrice: 60 },
     ])
   })
 
@@ -56,8 +69,8 @@ describe('price alert storage', () => {
       setItem: (key: string, value: string) => values.set(key, value),
     }
     const targets = [
-      { productName: 'Headphones', targetPrice: 75 },
-      { productName: 'Headphones', targetPrice: 60 },
+      { productId: 11, productName: 'Headphones', targetPrice: 75 },
+      { productId: 11, productName: 'Headphones', targetPrice: 60 },
     ]
 
     expect(parsePriceAlerts(JSON.stringify(targets))).toEqual([targets[1]])
