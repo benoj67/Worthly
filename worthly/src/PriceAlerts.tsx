@@ -38,7 +38,7 @@ function PriceAlerts({ products }: PriceAlertsProps) {
     }
     return new Set(
       products
-        .filter((product) => nameCounts.get(product.name.trim().toLocaleLowerCase())! > 1)
+        .filter((product) => (nameCounts.get(product.name.trim().toLocaleLowerCase()) ?? 0) > 1)
         .map((product) => product.id),
     )
   }, [products])
