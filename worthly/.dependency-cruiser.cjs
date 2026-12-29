@@ -23,15 +23,9 @@ module.exports = {
     },
   ],
   options: {
-    doNotFollow: {
-      path: "node_modules",
-    },
+    doNotFollow: { path: "node_modules" },
     exclude: "node_modules|dist|coverage",
-    tsConfig: {
-      fileName: "tsconfig.app.json",
-    },
-    enhancedResolveOptions: {
-      extensions: [".ts", ".tsx", ".js", ".jsx"],
-    },
+    tsConfig: { fileName: "tsconfig.app.json" },
+    enhancedResolveOptions: { extensions: [".ts", ".tsx", ".js", ".jsx"] },
   },
 };
