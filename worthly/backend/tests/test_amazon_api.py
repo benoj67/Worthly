@@ -108,7 +108,9 @@ def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch):
 
 def test_search_falls_back_to_tagged_canadian_product_url(monkeypatch):
     item = {"asin": "B012345678", "itemInfo": {"title": {"displayValue": "Example"}}}
-    url = amazon_api._normalise_item(item, "benoj07-20")["item_url"]
+    normalized = amazon_api._normalise_item(item, "benoj07-20")
+    assert normalized is not None
+    url = normalized["item_url"]
     assert url is not None
     assert url == "https://www.amazon.ca/dp/B012345678?tag=benoj07-20&linkCode=ogi"
 
