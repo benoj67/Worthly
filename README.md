@@ -80,7 +80,7 @@ The frontend uses Bun for JavaScript/TypeScript dependency management, scripts, 
 ### Prerequisites
 
 - [Bun 1.5.0](https://bun.com/docs/installation)
-- Python 3.11 or newer
+- Python 3.12
 - PostgreSQL, or a compatible Neon database
 
 ### Frontend
