@@ -388,11 +388,7 @@ def test_create_identifier_rolls_back_integrity_race():
             if current.info.get("duplicate_injected"):
                 return
             pending = next(
-                (
-                    item
-                    for item in current.new
-                    if isinstance(item, models.ProductIdentifier)
-                ),
+                (item for item in current.new if isinstance(item, models.ProductIdentifier)),
                 None,
             )
             if pending is None:
