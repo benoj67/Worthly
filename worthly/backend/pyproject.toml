@@ -52,4 +52,5 @@ source_paths = [
   "rakuten_feed.py",
   "rakuten_import.py",
 ]
+also_copy = ["models.py", "database.py"]
 pytest_add_cli_args_test_selection = ["tests"]
