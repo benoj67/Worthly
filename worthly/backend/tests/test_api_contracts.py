@@ -515,7 +515,7 @@ def test_affiliate_click_endpoint_records_privacy_safe_event(
     client: ApiTestClient,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    monkeypatch.setattr(main, "_consume_affiliate_click_quota", lambda _client_key: True)
+    monkeypatch.setattr(main, "_consume_affiliate_click_quota", lambda _client_key: bool: True)
 
     response: Response = client.post(
         "/api/affiliate-clicks",
@@ -546,7 +546,7 @@ def test_affiliate_click_endpoint_rejects_unknown_products(
     client: ApiTestClient,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    monkeypatch.setattr(main, "_consume_affiliate_click_quota", lambda _client_key: True)
+    monkeypatch.setattr(main, "_consume_affiliate_click_quota", lambda _client_key: bool: True)
 
     response: Response = client.post(
         "/api/affiliate-clicks",
@@ -571,7 +571,7 @@ def test_affiliate_click_endpoint_enforces_rate_limit_and_retry_after(
     client: ApiTestClient,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    monkeypatch.setattr(main, "_consume_affiliate_click_quota", lambda _client_key: False)
+    monkeypatch.setattr(main, "_consume_affiliate_click_quota", lambda _client_key: bool: False)
 
     response: Response = client.post(
         "/api/affiliate-clicks",
