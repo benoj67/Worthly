@@ -11,7 +11,7 @@ import amazon_api
 
 
 @pytest.fixture(autouse=True)
-def reset_amazon_state(monkeypatch):
+def reset_amazon_state(monkeypatch: pytest.MonkeyPatch):
     amazon_api.clear_caches()
     monkeypatch.delenv("AMAZON_CREDENTIAL_ID", raising=False)
     monkeypatch.delenv("AMAZON_CREDENTIAL_SECRET", raising=False)
@@ -21,7 +21,7 @@ def reset_amazon_state(monkeypatch):
     amazon_api.clear_caches()
 
 
-def test_configuration_status_does_not_expose_credentials(monkeypatch):
+def test_configuration_status_does_not_expose_credentials(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
     monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "secret-value")
     status = amazon_api.configuration_status()
@@ -40,7 +40,7 @@ def test_missing_credentials_fail_closed():
     assert error.value.status_code == 503
 
 
-def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch):
+def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
     monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "client-secret")
     calls = []
@@ -106,7 +106,7 @@ def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch):
     assert api_call[2]["currencyOfPreference"] == "CAD"
 
 
-def test_search_falls_back_to_tagged_canadian_product_url(monkeypatch):
+def test_search_falls_back_to_tagged_canadian_product_url(monkeypatch: pytest.MonkeyPatch):
     item = {"asin": "B012345678", "itemInfo": {"title": {"displayValue": "Example"}}}
     normalized = amazon_api._normalise_item(item, "benoj07-20")
     assert normalized is not None
@@ -122,7 +122,7 @@ def test_search_rejects_invalid_page_and_sort():
         amazon_api.search_items("laptop", sort="unsupported")
 
 
-def test_public_search_caches_normalized_queries(monkeypatch):
+def test_public_search_caches_normalized_queries(monkeypatch: pytest.MonkeyPatch):
     calls = []
     monkeypatch.setattr(
         amazon_api,
@@ -135,7 +135,7 @@ def test_public_search_caches_normalized_queries(monkeypatch):
     assert len(calls) == 1
 
 
-def test_public_search_rate_limits_each_client(monkeypatch):
+def test_public_search_rate_limits_each_client(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         amazon_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0}
     )
@@ -153,7 +153,7 @@ def test_public_search_rate_limits_each_client(monkeypatch):
         ("catalog", "Amazon OAuth succeeded, but the Creators API denied"),
     ],
 )
-def test_auth_failures_identify_the_rejected_stage(monkeypatch, stage, expected):
+def test_auth_failures_identify_the_rejected_stage(monkeypatch: pytest.MonkeyPatch, stage, expected):
     from email.message import Message
     from urllib.error import HTTPError
 
@@ -200,7 +200,7 @@ def test_auth_failures_identify_the_rejected_stage(monkeypatch, stage, expected)
     ],
 )
 def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
-    monkeypatch, stage, status, payload, expected
+    monkeypatch: pytest.MonkeyPatch, stage, status, payload, expected
 ):
     import json
     from email.message import Message
@@ -224,7 +224,7 @@ def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
     assert "client-secret" not in str(error.value)
 
 
-def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(monkeypatch):
+def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(amazon_api, "SEARCH_MAX_CLIENTS", 2)
     monkeypatch.setattr(
         amazon_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0}
@@ -243,7 +243,7 @@ def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(
     assert set(amazon_api._search_requests) == {"client-4"}
 
 
-def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch):
+def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch: pytest.MonkeyPatch):
     import threading
     from concurrent.futures import ThreadPoolExecutor
 
@@ -272,7 +272,7 @@ def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch):
     assert amazon_api._search_inflight == {}
 
 
-def test_public_search_shares_failure_and_allows_retry(monkeypatch):
+def test_public_search_shares_failure_and_allows_retry(monkeypatch: pytest.MonkeyPatch):
     import threading
     from concurrent.futures import ThreadPoolExecutor
 
