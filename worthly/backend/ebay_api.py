@@ -281,7 +281,7 @@ def get_application_token() -> str:
         if _cached_token and now < _token_expires_at - TOKEN_REFRESH_MARGIN_SECONDS:
             return _cached_token
 
-        encoded = base64.b64encode(f"{client_id}:{client_secret}".encode("utf-8")).decode("ascii")
+        encoded = base64.b64encode(f"{client_id}:{client_secret}".encode()).decode("ascii")
         form = urlencode({"grant_type": "client_credentials", "scope": EBAY_SCOPE}).encode("ascii")
         token_data = _request_json(
             EBAY_TOKEN_URL,
