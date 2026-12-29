@@ -495,6 +495,7 @@ def test_request_json_rejects_non_object_and_invalid_json_responses(
             return self.body
 
     for body in (b"[]", b"not-json", b"\xff"):
+
         def fake_urlopen(*args: Any, body: bytes = body, **kwargs: Any) -> FakeResponse:
             return FakeResponse(body)
 
