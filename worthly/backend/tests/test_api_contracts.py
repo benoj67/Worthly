@@ -664,3 +664,46 @@ def test_admin_affiliate_click_summary_aggregates_only_recent_events(
             "clicks": 2,
         }
     ]
+
+
+def test_admin_verification_fails_closed_when_token_is_not_configured(
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.delenv("WORTHLY_ADMIN_TOKEN", raising=False)
+
+    response: Response = client.get("/api/admin/verify")
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Admin access is not configured on the server."}
+
+
+def test_admin_verification_rejects_an_incorrect_bearer_token(
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "expected-admin-token")
+
+    response: Response = client.get(
+        "/api/admin/verify",
+        headers={"Authorization": "Bearer incorrect-admin-token"},
+    )
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+    assert response.json() == {"detail": "A valid admin token is required."}
+
+
+def test_admin_verification_accepts_the_configured_bearer_token(
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "expected-admin-token")
+
+    response: Response = client.get(
+        "/api/admin/verify",
+        headers={"Authorization": "Bearer expected-admin-token"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"authorized": True}
