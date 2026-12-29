@@ -13,6 +13,10 @@ import pytest
 import amazon_api
 
 
+def empty_search(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    return {"items": [], "total": 0}
+
+
 @pytest.fixture(autouse=True)
 def reset_amazon_state(monkeypatch: pytest.MonkeyPatch):
     amazon_api.clear_caches()
@@ -129,11 +133,12 @@ def test_search_rejects_invalid_page_and_sort():
 
 def test_public_search_caches_normalized_queries(monkeypatch: pytest.MonkeyPatch):
     calls: list[Any] = []
-    monkeypatch.setattr(
-        amazon_api,
-        "search_items",
-        lambda query, **kwargs: calls.append((query, kwargs)) or {"items": [], "total": 0},
-    )
+
+    def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
+        calls.append((query, kwargs))
+        return {"items": [], "total": 0}
+
+    monkeypatch.setattr(amazon_api, "search_items", fake_search)
     first = amazon_api.search_public_items("  RTX   5070 ", client_key="client")
     second = amazon_api.search_public_items("rtx 5070", client_key="client")
     assert first == second
@@ -142,7 +147,7 @@ def test_public_search_caches_normalized_queries(monkeypatch: pytest.MonkeyPatch
 
 def test_public_search_rate_limits_each_client(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
-        amazon_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0}
+        amazon_api, "search_items", empty_search
     )
     for index in range(amazon_api.SEARCH_MAX_REQUESTS):
         amazon_api.search_public_items(f"product {index}", client_key="client")
@@ -238,7 +243,7 @@ def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
 def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(amazon_api, "SEARCH_MAX_CLIENTS", 2)
     monkeypatch.setattr(
-        amazon_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0}
+        amazon_api, "search_items", empty_search
     )
     clock = [100.0]
     monkeypatch.setattr(amazon_api.time, "monotonic", lambda: clock[0])
