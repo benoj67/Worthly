@@ -469,7 +469,10 @@ def test_request_json_returns_decoded_object(monkeypatch: pytest.MonkeyPatch):
         def read(self) -> bytes:
             return b'{"access_token":"token"}'
 
-    monkeypatch.setattr(amazon_api, "urlopen", lambda *args, **kwargs: FakeResponse())
+    def fake_urlopen(*args: Any, **kwargs: Any) -> FakeResponse:
+        return FakeResponse()
+
+    monkeypatch.setattr(amazon_api, "urlopen", fake_urlopen)
     assert amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth") == {
         "access_token": "token"
     }
@@ -492,9 +495,10 @@ def test_request_json_rejects_non_object_and_invalid_json_responses(
             return self.body
 
     for body in (b"[]", b"not-json", b"\\xff"):
-        monkeypatch.setattr(
-            amazon_api, "urlopen", lambda *args, body=body, **kwargs: FakeResponse(body)
-        )
+        def fake_urlopen(*args: Any, body: bytes = body, **kwargs: Any) -> FakeResponse:
+            return FakeResponse(body)
+
+        monkeypatch.setattr(amazon_api, "urlopen", fake_urlopen)
         with pytest.raises(amazon_api.AmazonApiError, match="unexpected response"):
             amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth")
 
@@ -563,7 +567,10 @@ def test_token_rejects_invalid_oauth_payload(
 ):
     monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
     monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "client-secret")
-    monkeypatch.setattr(amazon_api, "_request_json", lambda *args, **kwargs: payload)
+    def fake_request(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        return payload
+
+    monkeypatch.setattr(amazon_api, "_request_json", fake_request)
     with pytest.raises(amazon_api.AmazonApiError, match="invalid access token"):
         amazon_api.get_access_token()
 
