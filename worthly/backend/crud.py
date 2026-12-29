@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
@@ -11,7 +11,7 @@ from identifier_utils import normalize_identifier
 
 def get_affiliate_click_summary(db: Session):
     """Aggregate outbound click activity without exposing visitor-level data."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     since_7_days = now - timedelta(days=7)
     since_30_days = now - timedelta(days=30)
 
@@ -217,7 +217,7 @@ def import_ebay_listing(db: Session, listing: schemas.EbayListingImport):
         f"Shipping: {listing.shipping_cost}" if listing.shipping_cost else None
     )
     # Track the latest successful retailer verification separately from price changes.
-    offer.source_updated_at = datetime.now(timezone.utc)
+    offer.source_updated_at = datetime.now(UTC)
 
     latest_price = (
         db.query(models.ProductPrice)
@@ -816,7 +816,7 @@ def get_catalogue_duplicate_candidates(db: Session, limit: int = 100):
 
 def get_catalogue_health(db: Session, stale_days: int = 7):
     """Return aggregate catalogue quality and freshness metrics."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=stale_days)
+    cutoff = datetime.now(UTC) - timedelta(days=stale_days)
 
     products_missing_identifiers = (
         db.query(func.count(models.Product.id))
