@@ -1082,8 +1082,8 @@ def test_rakuten_preview_accepts_gzip_and_delta_flag(
     ("body", "expected_detail"),
     [
         (b"", "Feed file is empty."),
-        (b"not a feed", "missing its header"),
-        (b"\xff", "UTF-8"),
+        (b"not a feed", "appeared before header"),
+        (b"\xff", "utf-8"),
     ],
 )
 def test_rakuten_preview_rejects_empty_malformed_and_non_utf8_feeds(
