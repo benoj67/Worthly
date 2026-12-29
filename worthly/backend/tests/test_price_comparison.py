@@ -21,7 +21,7 @@ from database import Base
 def db() -> Iterator[Session]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)
-    session = sessionmaker(bind=engine)()
+    session: Session = sessionmaker(bind=engine)()
     try:
         yield session
     finally:
