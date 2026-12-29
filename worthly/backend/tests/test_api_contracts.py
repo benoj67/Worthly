@@ -947,7 +947,10 @@ def test_admin_ebay_import_enriches_gtin_and_returns_import_result(
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
     captured: dict[str, Any] = {}
 
-    monkeypatch.setattr(main.ebay_api, "get_item_gtin", lambda item_id: "012345678905")
+    def get_gtin(item_id: str) -> str:
+        return "012345678905"
+
+    monkeypatch.setattr(main.ebay_api, "get_item_gtin", get_gtin)
 
     def import_listing(db: Session, listing: schemas.EbayListingImport):
         captured["listing"] = listing
@@ -994,7 +997,10 @@ def test_admin_ebay_import_translates_failures_and_rolls_back(
 
         monkeypatch.setattr(main.ebay_api, "get_item_gtin", fail_gtin)
     else:
-        monkeypatch.setattr(main.ebay_api, "get_item_gtin", lambda item_id: None)
+        def get_missing_gtin(item_id: str) -> None:
+            return None
+
+        monkeypatch.setattr(main.ebay_api, "get_item_gtin", get_missing_gtin)
 
         def fail_import(db: Session, listing: schemas.EbayListingImport):
             if failure == "conflict":
