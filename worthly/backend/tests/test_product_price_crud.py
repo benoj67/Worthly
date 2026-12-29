@@ -194,9 +194,9 @@ def test_product_deal_score_returns_none_without_price_history(db: Session):
 
 def test_database_module_fails_fast_without_database_url(monkeypatch: pytest.MonkeyPatch):
     import database
+    import runpy
 
     source_path = Path(database.__file__)
-    source = source_path.read_text(encoding="utf-8")
     original_getenv = os.getenv
 
     def missing_database_url(key: str, default: str | None = None) -> str | None:
@@ -205,8 +205,7 @@ def test_database_module_fails_fast_without_database_url(monkeypatch: pytest.Mon
         return original_getenv(key, default)
 
     monkeypatch.setattr(os, "getenv", missing_database_url)
-    namespace: dict[str, object] = {"__name__": "database_without_url"}
     with pytest.raises(RuntimeError, match="DATABASE_URL is missing"):
-        exec(compile(source, str(source_path), "exec"), namespace)
+        runpy.run_path(str(source_path), run_name="database_without_url")
 
 
