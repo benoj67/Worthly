@@ -12,9 +12,9 @@ import os
 import threading
 import time
 from collections import deque
-from typing import Any, cast
 from concurrent.futures import Future
 from decimal import Decimal, InvalidOperation
+from typing import Any, cast
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
