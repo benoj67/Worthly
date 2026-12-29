@@ -343,6 +343,35 @@ def test_product_price_create_rejects_malformed_currency_codes(currency: str):
         )
 
 
+def test_cors_origins_are_normalized_and_deduplicated():
+    assert main._parse_cors_origins(" https://EXAMPLE.com/,https://example.com ") == [
+        "https://example.com"
+    ]
+
+
+@pytest.mark.parametrize(
+    "configured",
+    [
+        "*",
+        "null",
+        "ftp://example.com",
+        "https://example.com/path",
+        "https://user:password@example.com",
+        "https://example.com?query=1",
+        "https://example.com:invalid",
+        ",",
+    ],
+)
+def test_cors_origins_reject_invalid_values(configured: str):
+    with pytest.raises(RuntimeError, match="WORTHLY_CORS_ORIGINS"):
+        main._parse_cors_origins(configured)
+
+
+def test_cors_origins_use_safe_defaults_when_unset_or_blank():
+    assert main._parse_cors_origins(None) == main.DEFAULT_CORS_ORIGINS
+    assert main._parse_cors_origins("  ") == main.DEFAULT_CORS_ORIGINS
+
+
 def test_cors_preflight_allows_configured_frontend_and_required_headers(client: ApiTestClient):
     response: Response = client.options(
         "/api/products",

@@ -8,6 +8,7 @@ import time
 from collections import deque
 from collections.abc import Iterator
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -110,12 +111,46 @@ DEFAULT_CORS_ORIGINS = [
     "https://benoj67.github.io",
     "https://worthly.benoj67.workers.dev",
 ]
-configured_cors_origins = os.getenv("WORTHLY_CORS_ORIGINS")
-cors_origins = (
-    [origin.strip().rstrip("/") for origin in configured_cors_origins.split(",") if origin.strip()]
-    if configured_cors_origins
-    else DEFAULT_CORS_ORIGINS
-)
+
+
+def _parse_cors_origins(configured: str | None) -> list[str]:
+    """Validate and normalize explicitly configured browser origins."""
+    if configured is None or not configured.strip():
+        return DEFAULT_CORS_ORIGINS.copy()
+
+    origins: list[str] = []
+    for value in configured.split(","):
+        candidate = value.strip()
+        try:
+            parsed = urlsplit(candidate)
+            port = parsed.port
+        except ValueError:
+            raise RuntimeError("WORTHLY_CORS_ORIGINS contains an invalid origin.") from None
+
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or port is not None
+            and not 1 <= port <= 65535
+            or parsed.path not in {"", "/"}
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise RuntimeError("WORTHLY_CORS_ORIGINS contains an invalid origin.")
+
+        origin = f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
+        if origin not in origins:
+            origins.append(origin)
+
+    if not origins:
+        raise RuntimeError("WORTHLY_CORS_ORIGINS must contain at least one valid origin.")
+
+    return origins
+
+
+cors_origins = _parse_cors_origins(os.getenv("WORTHLY_CORS_ORIGINS"))
 
 app.add_middleware(
     CORSMiddleware,
