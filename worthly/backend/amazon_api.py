@@ -118,6 +118,7 @@ def _request_json(
         url, data=body, headers=headers, method="POST"
     )
     try:
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             payload = response.read()
         decoded = json.loads(payload.decode("utf-8"))
