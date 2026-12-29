@@ -231,9 +231,7 @@ def test_parser_rejects_delta_with_unexpected_field_count():
 def test_parser_rejects_missing_retail_price_and_missing_product_name():
     fields = _record(retail_price="").split("|")
     with pytest.raises(ValueError, match="missing retail price"):
-        parse_product_catalog(
-            "HDR|12345|Merchant|now\n" + "|".join(fields) + "\nTRL|1\n"
-        )
+        parse_product_catalog("HDR|12345|Merchant|now\n" + "|".join(fields) + "\nTRL|1\n")
 
     fields = _record().split("|")
     fields[1] = ""
