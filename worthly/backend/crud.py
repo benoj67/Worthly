@@ -300,7 +300,7 @@ def get_products(
     offset: int = 0,
     category: str | None = None,
     sort_by: str = "name",
-):
+) -> list[models.Product]:
     query = db.query(models.Product)
 
     if search:
@@ -820,7 +820,9 @@ def get_catalogue_duplicate_candidates(
     }
 
 
-def get_catalogue_health(db: Session, stale_days: int = 7):
+def get_catalogue_health(
+    db: Session, stale_days: int = 7
+) -> dict[str, Any]:
     """Return aggregate catalogue quality and freshness metrics."""
     cutoff = datetime.now(UTC) - timedelta(days=stale_days)
 
