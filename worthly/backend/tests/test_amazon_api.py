@@ -1,16 +1,14 @@
+# pyright: reportPrivateUsage=false
 import os
 import sys
-from typing import Any
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-# These tests intentionally exercise private cache and normalization helpers.
-# Keep that white-box coverage explicit while preserving strict typing elsewhere.
-# pyright: reportPrivateUsage=false
 
 import amazon_api
 
@@ -130,7 +128,7 @@ def test_search_rejects_invalid_page_and_sort():
 
 
 def test_public_search_caches_normalized_queries(monkeypatch: pytest.MonkeyPatch):
-    calls = []
+    calls: list[Any] = []
     monkeypatch.setattr(
         amazon_api,
         "search_items",
@@ -220,7 +218,7 @@ def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
     from io import BytesIO
     from urllib.error import HTTPError
 
-    def reject_request(*args, **kwargs):
+    def reject_request(*args: Any, **kwargs: Any) -> None:
         raise HTTPError(
             "https://amazon.example",
             status,
@@ -262,7 +260,7 @@ def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch: p
 
     started = threading.Event()
     release = threading.Event()
-    calls = []
+    calls: list[Any] = []
 
     def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
         calls.append(query)
@@ -291,9 +289,9 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch: pytest.Monke
 
     started = threading.Event()
     release = threading.Event()
-    calls = []
+    calls: list[Any] = []
 
-    def flaky_search(query, **kwargs):
+    def flaky_search(query: str, **kwargs: Any) -> dict[str, Any]:
         calls.append(query)
         if len(calls) == 1:
             started.set()
@@ -359,7 +357,7 @@ def test_product_url_preserves_valid_tagged_amazon_ca_link():
         "https://images.example/image path.jpg",
     ],
 )
-def test_amazon_item_normalization_rejects_unsafe_image_urls(image_url):
+def test_amazon_item_normalization_rejects_unsafe_image_urls(image_url: str):
     item = {
         "asin": "B012345678",
         "itemInfo": {"title": {"displayValue": "Example"}},
