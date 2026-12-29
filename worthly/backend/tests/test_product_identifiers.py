@@ -5,7 +5,10 @@ from typing import Literal
 import pytest
 from pydantic import ValidationError
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+backend_root = Path(__file__).resolve().parent
+while not (backend_root / "amazon_api.py").is_file() and backend_root != backend_root.parent:
+    backend_root = backend_root.parent
+sys.path.insert(0, str(backend_root))
 from identifier_utils import normalize_identifier
 from schemas import ProductIdentifierCreate
 
