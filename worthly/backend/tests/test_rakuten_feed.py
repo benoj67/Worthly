@@ -1,3 +1,4 @@
+# pyright: reportPrivateUsage=false
 from decimal import Decimal
 from io import StringIO
 
@@ -197,7 +198,10 @@ def test_parser_accepts_text_streams_blank_lines_and_falls_back_to_retail_price(
         ("", "missing its header"),
         ("HDR|12345|Merchant\nTRL|0\n", "header is incomplete"),
         ("HDR|12345|Merchant|now\nHDR|12345|Merchant|later\nTRL|0\n", "multiple headers"),
-        ("UNKNOWN|record\nHDR|12345|Merchant|now\nTRL|0\n", "header must be the first"),
+        (
+            "HDR|12345|Merchant|now\n" + _record() + "\nHDR|12345|Merchant|later\nTRL|1\n",
+            "header must be the first",
+        ),
         ("HDR|12345|Merchant|now\n", "missing its trailer"),
         ("HDR|12345|Merchant|now\nTRL|x\n", "trailer count is invalid"),
         ("HDR|12345|Merchant|now\nTRL|-1\n", "trailer count is invalid"),
