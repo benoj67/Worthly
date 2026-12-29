@@ -339,9 +339,7 @@ def test_request_json_translates_provider_http_errors(
 
 
 @pytest.mark.parametrize("failure", ["url", "timeout"])
-def test_request_json_translates_network_failures(
-    monkeypatch: pytest.MonkeyPatch, failure: str
-):
+def test_request_json_translates_network_failures(monkeypatch: pytest.MonkeyPatch, failure: str):
     from urllib.error import URLError
 
     def fail(*args: Any, **kwargs: Any) -> None:
