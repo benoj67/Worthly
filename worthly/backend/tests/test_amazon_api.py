@@ -607,3 +607,175 @@ def test_public_search_expires_cached_results(monkeypatch: pytest.MonkeyPatch):
     assert second["total"] == 2
     assert calls == ["laptop", "laptop"]
     assert len(amazon_api._search_cache) == 1
+
+
+def test_search_quota_discards_expired_timestamps_without_global_cleanup(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from collections import deque
+
+    amazon_api.clear_caches()
+    clock = [100.0]
+    monkeypatch.setattr(amazon_api.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(amazon_api, "search_items", empty_search)
+    amazon_api._last_search_request_cleanup = clock[0]
+    amazon_api._search_requests["client"] = deque([30.0, 95.0])
+
+    result = amazon_api.search_public_items("laptop", client_key="client")
+
+    assert result["items"] == []
+    assert list(amazon_api._search_requests["client"]) == [95.0, 100.0]
+
+
+def test_amazon_api_rejects_malformed_url_port():
+    with pytest.raises(amazon_api.AmazonApiError, match="URL is invalid"):
+        amazon_api._request_json("https://api.amazon.com:invalid/auth/o2/token", {}, b"{}", stage="oauth")
+
+
+def test_oauth_http_401_uses_safe_credential_guidance(monkeypatch: pytest.MonkeyPatch):
+    from email.message import Message
+    from urllib.error import HTTPError
+
+    def reject(*args: Any, **kwargs: Any) -> None:
+        raise HTTPError(
+            amazon_api.AMAZON_TOKEN_URL,
+            401,
+            "Unauthorized",
+            Message(),
+            None,
+        )
+
+    monkeypatch.setattr(amazon_api, "urlopen", reject)
+    with pytest.raises(amazon_api.AmazonApiError) as error:
+        amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth")
+    assert "Credential ID/Secret" in str(error.value)
+    assert "Unauthorized" not in str(error.value)
+
+
+def test_catalog_http_400_includes_only_safe_string_reason(monkeypatch: pytest.MonkeyPatch):
+    import json
+    from email.message import Message
+    from io import BytesIO
+    from urllib.error import HTTPError
+
+    def reject(*args: Any, **kwargs: Any) -> None:
+        raise HTTPError(
+            amazon_api.AMAZON_API_BASE,
+            400,
+            "Bad Request",
+            Message(),
+            BytesIO(json.dumps({"reason": "InvalidParameter"}).encode("utf-8")),
+        )
+
+    monkeypatch.setattr(amazon_api, "urlopen", reject)
+    with pytest.raises(amazon_api.AmazonApiError) as error:
+        amazon_api._request_json(amazon_api.AMAZON_API_BASE, {}, b"{}", stage="catalog")
+    assert "Amazon reason: InvalidParameter" in str(error.value)
+
+
+def test_access_token_returns_unexpired_cache_without_request(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
+    monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "client-secret")
+    monkeypatch.setenv("AMAZON_CREDENTIAL_VERSION", "3.1")
+    monkeypatch.setattr(amazon_api, "_cached_token", "cached-token")
+    monkeypatch.setattr(amazon_api, "_token_expires_at", amazon_api.time.monotonic() + 3600)
+
+    def unexpected_request(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        raise AssertionError("A cached token should not trigger an OAuth request")
+
+    monkeypatch.setattr(amazon_api, "_request_json", unexpected_request)
+    assert amazon_api.get_access_token() == "cached-token"
+
+
+def test_access_token_rechecks_cache_after_acquiring_lock(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
+    monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "client-secret")
+    monkeypatch.setenv("AMAZON_CREDENTIAL_VERSION", "3.1")
+
+    class TokenRaceLock:
+        def __enter__(self) -> "TokenRaceLock":
+            amazon_api._cached_token = "token-refreshed-by-another-thread"
+            amazon_api._token_expires_at = amazon_api.time.monotonic() + 3600
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    monkeypatch.setattr(amazon_api, "_cached_token", None)
+    monkeypatch.setattr(amazon_api, "_token_expires_at", 0.0)
+    monkeypatch.setattr(amazon_api, "_token_lock", TokenRaceLock())
+
+    def unexpected_request(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        raise AssertionError("The lock-protected cache recheck should avoid a duplicate request")
+
+    monkeypatch.setattr(amazon_api, "_request_json", unexpected_request)
+    assert amazon_api.get_access_token() == "token-refreshed-by-another-thread"
+
+
+def test_amazon_item_normalization_handles_unparseable_price():
+    item = {
+        "asin": "B012345678",
+        "itemInfo": {"title": {"displayValue": "Example"}},
+        "offersV2": {
+            "listings": [
+                {"price": {"money": {"amount": "not-a-decimal", "currency": "CAD"}}}
+            ]
+        },
+    }
+    normalized = amazon_api._normalise_item(item, "benoj07-20")
+    assert normalized is not None
+    assert normalized["price"] is None
+
+
+@pytest.mark.parametrize(
+    ("query", "kwargs", "message"),
+    [
+        (" ", {}, "between 2 and 100"),
+        ("x", {}, "between 2 and 100"),
+        ("x" * 101, {}, "between 2 and 100"),
+        ("laptop", {"limit": 0}, "pages of up to 10"),
+        ("laptop", {"limit": 11}, "pages of up to 10"),
+        ("laptop", {"offset": -1}, "pages of up to 10"),
+        ("laptop", {"offset": 11}, "pages of up to 10"),
+        ("laptop", {"limit": 3, "offset": 2}, "pages of up to 10"),
+        ("laptop", {"sort": "unsupported"}, "Unsupported Amazon sort order"),
+    ],
+)
+def test_public_search_rejects_invalid_query_page_and_sort(
+    query: str, kwargs: dict[str, Any], message: str
+):
+    with pytest.raises(amazon_api.AmazonApiError, match=message):
+        amazon_api.search_public_items(query, client_key="invalid-input-client", **kwargs)
+
+
+def test_public_search_evicts_oldest_cache_entry_when_capacity_is_exceeded(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    amazon_api.clear_caches()
+    monkeypatch.setattr(amazon_api, "search_items", empty_search)
+
+    for index in range(201):
+        amazon_api.search_public_items(f"product {index}", client_key=f"client-{index}")
+
+    assert len(amazon_api._search_cache) == 200
+    assert "product 0:10:0:bestMatch" not in amazon_api._search_cache
+    assert "product 200:10:0:bestMatch" in amazon_api._search_cache
+
+
+def test_search_inflight_cleanup_preserves_a_replaced_future(monkeypatch: pytest.MonkeyPatch):
+    from concurrent.futures import Future
+
+    amazon_api.clear_caches()
+    replacement: Future[dict[str, Any]] = Future()
+
+    def replace_inflight(query: str, **kwargs: Any) -> dict[str, Any]:
+        cache_key = f"{query}:10:0:bestMatch"
+        amazon_api._search_inflight[cache_key] = replacement
+        return {"items": [], "total": 0}
+
+    monkeypatch.setattr(amazon_api, "search_items", replace_inflight)
+    result = amazon_api.search_public_items("race condition", client_key="race-client")
+
+    assert result == {"items": [], "total": 0}
+    assert amazon_api._search_inflight["race condition:10:0:bestMatch"] is replacement
+    amazon_api.clear_caches()
