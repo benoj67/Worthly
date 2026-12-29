@@ -607,3 +607,50 @@ def test_ambiguous_upc_match_does_not_choose_between_legacy_products(
         )
     db.rollback()
     assert db.query(models.Product).count() == 2
+
+
+def test_find_offer_uses_external_id_when_incoming_sku_is_absent(
+    db: Session, retailer: models.Retailer
+):
+    from rakuten_import import _find_offer
+
+    product = models.Product(name="External ID Product", category="Computers")
+    db.add(product)
+    db.flush()
+    offer = models.RetailerOffer(
+        retailer_id=retailer.id,
+        product_id=product.id,
+        external_product_id="merchant-product-1",
+        retailer_sku=None,
+    )
+    db.add(offer)
+    db.commit()
+
+    result = _find_offer(
+        db,
+        retailer.id,
+        product_record(sku=None, upc=None, manufacturer_part_number=None),
+    )
+
+    assert result is not None
+    assert result.id == offer.id
+
+
+def test_find_offer_rejects_ambiguous_external_product_ids(
+):
+    from unittest.mock import MagicMock, sentinel
+
+    from typing import cast
+
+    from rakuten_import import _find_offer
+
+    db = cast(Session, MagicMock())
+    query = db.query.return_value
+    query.filter.return_value.all.return_value = [sentinel.offer_one, sentinel.offer_two]
+
+    with pytest.raises(ValueError, match="external product ID maps to multiple offers"):
+        _find_offer(
+            db,
+            1,
+            product_record(product_id="duplicate-external-id", sku=None),
+        )
