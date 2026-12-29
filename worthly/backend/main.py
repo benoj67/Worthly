@@ -643,4 +643,4 @@ async def import_rakuten_feed_endpoint(
     except Exception:
         db.rollback()
         logger.exception("Rakuten feed import failed")
-        raise HTTPException(status_code=500, detail="Rakuten feed import failed.")
+        raise HTTPException(status_code=500, detail="Rakuten feed import failed.") from None
