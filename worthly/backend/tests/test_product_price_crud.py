@@ -190,3 +190,24 @@ def test_product_deal_score_returns_none_without_price_history(db: Session):
     db.commit()
 
     assert crud.get_product_deal_score(db, product.id) is None
+
+
+def test_database_module_fails_fast_without_database_url(tmp_path: Path):
+    import subprocess
+
+    environment = os.environ.copy()
+    environment.pop("DATABASE_URL", None)
+    backend_path = str(Path(__file__).resolve().parents[1])
+    code = f"import sys; sys.path.insert(0, {backend_path!r}); import database"
+
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+
+    assert result.returncode != 0
+    assert "DATABASE_URL is missing from your .env file" in result.stderr
