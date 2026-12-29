@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -32,7 +33,7 @@ def client() -> Iterator[TestClient]:
     TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
     def override_get_db() -> Iterator[Session]:
-        session = TestingSession()
+        session: Session = TestingSession()
         try:
             yield session
         finally:
@@ -49,7 +50,7 @@ def client() -> Iterator[TestClient]:
 def comparison_records(client: TestClient) -> int:
     from main import get_db
 
-    session = next(main.app.dependency_overrides[get_db]())
+    session: Session = next(main.app.dependency_overrides[get_db]())
     product = models.Product(name="Example Laptop", brand="Example", category="Computers")
     cad_store = models.Retailer(name="Canadian Store")
     usd_store = models.Retailer(name="US Store")
@@ -81,7 +82,7 @@ def comparison_records(client: TestClient) -> int:
     return product_id
 
 
-def test_health_endpoint_has_stable_contract(client):
+def test_health_endpoint_has_stable_contract(client: TestClient):
     response = client.get("/api/health")
 
     assert response.status_code == 200
@@ -107,14 +108,16 @@ def test_product_search_contract_supports_filters_and_pagination(client: TestCli
         ({"sort_by": "lowest-price"}, 422),
     ],
 )
-def test_product_search_rejects_invalid_query_parameters(client: TestClient, params, expected_status):
+def test_product_search_rejects_invalid_query_parameters(
+    client: TestClient, params: dict[str, str | int], expected_status: int
+):
     response = client.get("/api/products", params=params)
 
     assert response.status_code == expected_status
 
 
 def test_price_comparison_contract_preserves_currency_and_retailer_details(
-    client: TestClient, comparison_records
+    client: TestClient, comparison_records: int
 ):
     response = client.get(f"/api/products/{comparison_records}/compare")
 
@@ -148,7 +151,9 @@ def test_comparison_returns_not_found_for_unknown_product(client: TestClient):
         "/api/admin/amazon/status",
     ],
 )
-def test_admin_routes_reject_missing_credentials(client: TestClient, monkeypatch, path):
+def test_admin_routes_reject_missing_credentials(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, path: str
+):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
 
     response = client.get(path)
@@ -197,7 +202,11 @@ def test_admin_routes_reject_missing_credentials(client: TestClient, monkeypatch
     ],
 )
 def test_admin_write_routes_reject_missing_credentials(
-    client: TestClient, monkeypatch, path, payload, raw_body
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    payload: dict[str, Any] | None,
+    raw_body: bytes | None,
 ):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
 
@@ -211,7 +220,7 @@ def test_admin_write_routes_reject_missing_credentials(
 
 
 def test_amazon_upstream_failure_is_returned_as_safe_api_error(client: TestClient, monkeypatch):
-    def fail_search(*args, **kwargs):
+    def fail_search(*args: Any, **kwargs: Any) -> None:
         raise amazon_api.AmazonApiError("Amazon catalogue access is unavailable.", 503)
 
     monkeypatch.setattr(amazon_api, "search_public_items", fail_search)
@@ -239,7 +248,7 @@ def test_affiliate_click_endpoint_rate_limits_repeated_client_events(client: Tes
     assert second.json()["detail"] == "Too many click events. Please try again shortly."
 
 
-def test_affiliate_click_rate_limit_state_is_bounded_and_expires(monkeypatch):
+def test_affiliate_click_rate_limit_state_is_bounded_and_expires(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(main, "AFFILIATE_CLICK_MAX_CLIENTS", 2)
     monkeypatch.setattr(main, "AFFILIATE_CLICK_WINDOW_SECONDS", 60)
     main._affiliate_click_requests.clear()
@@ -295,7 +304,7 @@ def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
     ("currency", "expected"),
     [("cad", "CAD"), (" USD ", "USD"), ("eur", "EUR")],
 )
-def test_product_price_create_normalizes_currency_codes(currency, expected):
+def test_product_price_create_normalizes_currency_codes(currency: str, expected: str):
     price = schemas.ProductPriceCreate(
         product_id=1,
         retailer_id=1,
@@ -307,7 +316,7 @@ def test_product_price_create_normalizes_currency_codes(currency, expected):
 
 
 @pytest.mark.parametrize("currency", ["US", "USDD", "12A", "???", ""])
-def test_product_price_create_rejects_malformed_currency_codes(currency):
+def test_product_price_create_rejects_malformed_currency_codes(currency: str):
     with pytest.raises(ValueError, match="three-letter alphabetic code"):
         schemas.ProductPriceCreate(
             product_id=1,
@@ -378,7 +387,7 @@ def test_openapi_contract_exposes_core_comparison_routes(client: TestClient):
         " https://store.example/product path ",
     ],
 )
-def test_manual_retailer_and_price_urls_reject_unsafe_values(url):
+def test_manual_retailer_and_price_urls_reject_unsafe_values(url: str):
     with pytest.raises(ValueError):
         schemas.RetailerCreate(name="Example Store", website=url)
     with pytest.raises(ValueError):
@@ -423,7 +432,7 @@ def test_manual_price_url_enforces_database_column_length():
         "http://www.ebay.ca/item",
     ],
 )
-def test_ebay_listing_links_reject_unsafe_or_untrusted_urls(url):
+def test_ebay_listing_links_reject_unsafe_or_untrusted_urls(url: str):
     with pytest.raises(ValueError):
         schemas.EbayListingImport(
             item_id="v1|12345|0",
