@@ -460,7 +460,7 @@ def test_amazon_product_url_replaces_valid_host_link_with_wrong_partner_tag():
 
 def test_request_json_returns_decoded_object(monkeypatch: pytest.MonkeyPatch):
     class FakeResponse:
-        def __enter__(self) -> FakeResponse:
+        def __enter__(self) -> "FakeResponse":
             return self
 
         def __exit__(self, *args: object) -> None:
@@ -482,7 +482,7 @@ def test_request_json_rejects_non_object_and_invalid_json_responses(
         def __init__(self, body: bytes):
             self.body = body
 
-        def __enter__(self) -> FakeResponse:
+        def __enter__(self) -> "FakeResponse":
             return self
 
         def __exit__(self, *args: object) -> None:
