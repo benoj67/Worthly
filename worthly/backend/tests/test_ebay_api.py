@@ -299,7 +299,7 @@ def test_request_json_decodes_object_and_rejects_non_object_responses(
     monkeypatch.setattr(ebay_api, "urlopen", fake_urlopen)
     assert ebay_api._request_json(ebay_api.EBAY_TOKEN_URL, {}) == {"items": []}
 
-    for payload in (b"[]", b"not-json", b"\\xff"):
+    for payload in (b"[]", b"not-json", b"\xff"):
 
         def invalid_urlopen(*args: Any, payload: bytes = payload, **kwargs: Any) -> FakeResponse:
             return FakeResponse(payload)
