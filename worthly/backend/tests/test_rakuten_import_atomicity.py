@@ -31,7 +31,7 @@ def _product(
         sku=sku,
         category="Computers",
         product_url=f"https://example.com/{product_id}",
-        image_url=None,
+        image_url="https://example.com/image.jpg",
         buy_url=f"https://example.com/buy/{product_id}",
         description=None,
         price=Decimal("899.99"),
