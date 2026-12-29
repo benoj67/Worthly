@@ -1,16 +1,14 @@
+# pyright: reportPrivateUsage=false
 import os
 import sys
-from typing import Any
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-# These tests intentionally exercise private cache and normalization helpers.
-# Keep that white-box coverage explicit while preserving strict typing elsewhere.
-# pyright: reportPrivateUsage=false
 
 import ebay_api
 
@@ -69,7 +67,9 @@ def test_search_mints_application_token_and_uses_canadian_marketplace(monkeypatc
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
     calls: list[Any] = []
 
-    def fake_request(url, headers, body=None):
+    def fake_request(
+        url: str, headers: dict[str, str], body: bytes | None = None
+    ) -> dict[str, Any]:
         calls.append((url, headers, body))
         if url == ebay_api.EBAY_TOKEN_URL:
             return {"access_token": "temporary-token", "expires_in": 7200}
@@ -110,7 +110,9 @@ def test_affiliate_campaign_id_is_passed_only_when_configured(monkeypatch: pytes
     monkeypatch.setenv("EBAY_EPN_CAMPAIGN_ID", "1234567890")
     monkeypatch.setenv("EBAY_EPN_REFERENCE_ID", "worthly-search")
 
-    def fake_request(url, headers, body=None):
+    def fake_request(
+        url: str, headers: dict[str, str], body: bytes | None = None
+    ) -> dict[str, Any]:
         if url == ebay_api.EBAY_TOKEN_URL:
             return {"access_token": "temporary-token", "expires_in": 7200}
         assert headers["X-EBAY-C-ENDUSERCTX"] == (
@@ -140,9 +142,11 @@ def test_invalid_affiliate_campaign_id_is_rejected(monkeypatch: pytest.MonkeyPat
 def test_get_item_gtin_requests_compact_details(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
-    calls = []
+    calls: list[Any] = []
 
-    def fake_request(url, headers, body=None):
+    def fake_request(
+        url: str, headers: dict[str, str], body: bytes | None = None
+    ) -> dict[str, Any]:
         calls.append((url, headers, body))
         if url == ebay_api.EBAY_TOKEN_URL:
             return {"access_token": "temporary-token", "expires_in": 7200}
@@ -174,9 +178,11 @@ def test_get_item_gtin_returns_none_when_not_supplied(monkeypatch: pytest.Monkey
 def test_search_uses_gtin_parameter_without_keyword_query(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
-    calls = []
+    calls: list[Any] = []
 
-    def fake_request(url, headers, body=None):
+    def fake_request(
+        url: str, headers: dict[str, str], body: bytes | None = None
+    ) -> dict[str, Any]:
         calls.append((url, headers, body))
         if url == ebay_api.EBAY_TOKEN_URL:
             return {"access_token": "temporary-token", "expires_in": 7200}
@@ -241,9 +247,9 @@ def test_public_search_rejects_invalid_marketplace_filters(kwargs: dict[str, str
 
 def test_public_search_cache_separates_filter_combinations(monkeypatch: pytest.MonkeyPatch):
     ebay_api.clear_public_search_cache()
-    calls = []
+    calls: list[Any] = []
 
-    def fake_search(query, **kwargs):
+    def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
         calls.append(kwargs.get("filters"))
         return {"total": 0, "items": []}
 
