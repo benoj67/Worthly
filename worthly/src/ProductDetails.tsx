@@ -65,7 +65,7 @@ function ProductDetails({ product, onBack }: ProductDetailsProps) {
 
     const structuredData = document.createElement('script')
     structuredData.type = 'application/ld+json'
-    structuredData.dataset.worthlyProductSchema = 'true'
+    structuredData.dataset['worthlyProductSchema'] = 'true'
     structuredData.textContent = JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'Product',
