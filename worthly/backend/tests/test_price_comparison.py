@@ -206,3 +206,67 @@ def test_comparison_returns_offers_from_multiple_retailers_with_shipping(db: Ses
     assert [row[1] for row in results] == ["Retailer A", "Retailer B"]
     assert [row[3] for row in results] == ["Shipping: $8.99", "Free shipping"]
     assert [row[4] for row in results] == ["in-stock", "in-stock"]
+
+
+@pytest.mark.parametrize(
+    ("current", "average", "lowest", "expected_score"),
+    [
+        (Decimal("101"), Decimal("105"), Decimal("100"), 84),
+        (Decimal("105"), Decimal("110"), Decimal("100"), 83),
+        (Decimal("110"), Decimal("120"), Decimal("100"), 97),
+        (Decimal("120"), Decimal("130"), Decimal("100"), 88),
+        (Decimal("200"), Decimal("100"), Decimal("50"), 0),
+        (Decimal("50"), Decimal("100"), Decimal("49"), 100),
+    ],
+)
+def test_deal_score_applies_discount_and_lowest_price_thresholds(
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    current: Decimal,
+    average: Decimal,
+    lowest: Decimal,
+    expected_score: int,
+):
+    def fake_analytics(_db: Session, _product_id: int) -> dict[str, Decimal | None]:
+        return {
+            "current_price": current,
+            "average_price": average,
+            "lowest_price": lowest,
+        }
+
+    monkeypatch.setattr(crud, "get_product_price_analytics", fake_analytics)
+
+    result = crud.get_product_deal_score(db, 42)
+
+    assert result is not None
+    assert result["product_id"] == 42
+    assert result["deal_score"] == expected_score
+
+
+@pytest.mark.parametrize(
+    ("current", "average", "lowest"),
+    [
+        (None, Decimal("100"), Decimal("90")),
+        (Decimal("95"), None, Decimal("90")),
+        (Decimal("95"), Decimal("100"), None),
+        (Decimal("95"), Decimal("0"), Decimal("90")),
+        (Decimal("95"), Decimal("-1"), Decimal("90")),
+    ],
+)
+def test_deal_score_is_unavailable_without_valid_price_inputs(
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    current: Decimal | None,
+    average: Decimal | None,
+    lowest: Decimal | None,
+):
+    def fake_analytics(_db: Session, _product_id: int) -> dict[str, Decimal | None]:
+        return {
+            "current_price": current,
+            "average_price": average,
+            "lowest_price": lowest,
+        }
+
+    monkeypatch.setattr(crud, "get_product_price_analytics", fake_analytics)
+
+    assert crud.get_product_deal_score(db, 42) is None
