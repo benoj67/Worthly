@@ -31,7 +31,11 @@ def test_public_search_caches_normalized_queries(monkeypatch: pytest.MonkeyPatch
     calls: list[Any] = []
 
     def fake_search(
-        query: str, limit: int = 20, offset: int = 0, sort: str = "bestMatch", filters: list[str] | None = None
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+        sort: str = "bestMatch",
+        filters: list[str] | None = None
     ) -> dict[str, Any]:
         calls.append((query, limit, offset, sort))
         return {"items": [{"title": "Example"}], "total": 1}
@@ -60,12 +64,18 @@ def test_public_search_limits_requests_per_client(monkeypatch: pytest.MonkeyPatc
     assert error.value.status_code == 429
 
 
-def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypatch: pytest.MonkeyPatch):
+def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(
+    monkeypatch: pytest.MonkeyPatch,
+):
     calls: list[Any] = []
 
     def fake_search(
-        query: str, limit: int = 20, offset: int = 0, gtin: str | None = None,
-        sort: str = "bestMatch", filters: list[str] | None = None
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+        gtin: str | None = None,
+        sort: str = "bestMatch",
+        filters: list[str] | None = None
     ) -> dict[str, Any]:
         calls.append((query, limit, offset, gtin, sort))
         return {"items": [], "total": 0}
@@ -77,11 +87,17 @@ def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypa
     assert calls == [("", 20, 0, "012345678905", "bestMatch")]
 
 
-def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypatch: pytest.MonkeyPatch):
+def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(
+    monkeypatch: pytest.MonkeyPatch,
+):
     calls: list[Any] = []
 
     def fake_search(
-        query: str, limit: int = 20, offset: int = 0, sort: str = "bestMatch", filters: list[str] | None = None
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+        sort: str = "bestMatch",
+        filters: list[str] | None = None
     ) -> dict[str, Any]:
         calls.append((query, limit, offset, sort))
         return {"items": [], "total": 0}
@@ -96,8 +112,12 @@ def test_public_search_supports_pagination_and_caches_each_page(monkeypatch: pyt
     calls: list[Any] = []
 
     def fake_search(
-        query: str, limit: int = 20, offset: int = 0, gtin: str | None = None,
-        sort: str = "bestMatch", filters: list[str] | None = None
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+        gtin: str | None = None,
+        sort: str = "bestMatch",
+        filters: list[str] | None = None
     ) -> dict[str, Any]:
         calls.append((query, limit, offset, gtin, sort))
         return {"items": [{"title": f"Result {offset}"}], "total": 45}
@@ -146,8 +166,12 @@ def test_public_search_keeps_sort_orders_in_separate_cache_entries(monkeypatch: 
     calls: list[Any] = []
 
     def fake_search(
-        query: str, limit: int = 20, offset: int = 0, gtin: str | None = None,
-        sort: str = "bestMatch", filters: list[str] | None = None
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+        gtin: str | None = None,
+        sort: str = "bestMatch",
+        filters: list[str] | None = None
     ) -> dict[str, Any]:
         calls.append(sort)
         return {"items": [], "total": 0, "sort": sort}
@@ -185,7 +209,9 @@ def test_public_search_rejects_unsupported_sort_order():
     assert error.value.status_code == 400
 
 
-def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(monkeypatch: pytest.MonkeyPatch):
+def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(
+    monkeypatch: pytest.MonkeyPatch,
+):
     monkeypatch.setattr(ebay_api, "_PUBLIC_SEARCH_MAX_CLIENTS", 2)
     monkeypatch.setattr(
         ebay_api,
@@ -215,7 +241,11 @@ def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch: p
     calls: list[Any] = []
 
     def fake_search(
-        query: str, limit: int = 20, offset: int = 0, sort: str = "bestMatch", filters: list[str] | None = None
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+        sort: str = "bestMatch",
+        filters: list[str] | None = None
     ) -> dict[str, Any]:
         calls.append(query)
         started.set()
@@ -246,7 +276,11 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch: pytest.Monke
     calls: list[Any] = []
 
     def flaky_search(
-        query: str, limit: int = 20, offset: int = 0, sort: str = "bestMatch", filters: list[str] | None = None
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+        sort: str = "bestMatch",
+        filters: list[str] | None = None
     ) -> dict[str, Any]:
         calls.append(query)
         if len(calls) == 1:
