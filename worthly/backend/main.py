@@ -130,7 +130,10 @@ def _parse_cors_origins(configured: str | None) -> list[str]:
             or not parsed.hostname
             or parsed.username is not None
             or parsed.password is not None
-            or port is not None and not 1 <= port <= 65535
+            or (
+                port is not None
+                and not 1 <= port <= 65535
+            )
             or parsed.path not in {"", "/"}
             or parsed.query
             or parsed.fragment
