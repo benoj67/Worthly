@@ -425,3 +425,11 @@ def test_create_identifier_rolls_back_integrity_race():
     finally:
         session.close()
         engine.dispose()
+
+
+def test_rejects_isbn_13_with_invalid_gs1_check_digit():
+    with pytest.raises(ValidationError, match="ISBN-13 has an invalid GS1 check digit"):
+        ProductIdentifierCreate(
+            identifier_type="ISBN",
+            identifier_value="9780306406158",
+        )
