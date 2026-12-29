@@ -111,9 +111,7 @@ def call_preview(
     )
 
 
-def test_preview_validates_feed_and_does_not_write_to_database(
-    db: tuple[Session, models.Retailer]
-):
+def test_preview_validates_feed_and_does_not_write_to_database(db: tuple[Session, models.Retailer]):
     session, retailer = db
     result = call_preview(session, retailer.id, make_feed())
 
@@ -154,7 +152,9 @@ def test_preview_rejects_unknown_retailer(db: tuple[Session, models.Retailer]):
     assert "retailer does not exist" in error.value.detail
 
 
-def test_preview_rejects_invalid_trailer_without_database_writes(db: tuple[Session, models.Retailer]):
+def test_preview_rejects_invalid_trailer_without_database_writes(
+    db: tuple[Session, models.Retailer],
+):
     session, retailer = db
     invalid = make_feed().replace(b"TRL|1", b"TRL|2")
     with pytest.raises(HTTPException) as error:
@@ -164,7 +164,9 @@ def test_preview_rejects_invalid_trailer_without_database_writes(db: tuple[Sessi
     assert session.query(models.Product).count() == 0
 
 
-def test_preview_rejects_oversized_stream_before_buffering_entire_upload(db: tuple[Session, models.Retailer], monkeypatch: pytest.MonkeyPatch):
+def test_preview_rejects_oversized_stream_before_buffering_entire_upload(
+    db: tuple[Session, models.Retailer], monkeypatch: pytest.MonkeyPatch
+):
     session, retailer = db
     monkeypatch.setattr("main.MAX_RAKUTEN_FEED_BYTES", 4)
 
@@ -175,7 +177,9 @@ def test_preview_rejects_oversized_stream_before_buffering_entire_upload(db: tup
     assert session.query(models.Product).count() == 0
 
 
-def test_import_rejects_oversized_stream_before_buffering_entire_upload(db: tuple[Session, models.Retailer], monkeypatch: pytest.MonkeyPatch):
+def test_import_rejects_oversized_stream_before_buffering_entire_upload(
+    db: tuple[Session, models.Retailer], monkeypatch: pytest.MonkeyPatch
+):
     session, retailer = db
     monkeypatch.setattr("main.MAX_RAKUTEN_FEED_BYTES", 4)
 
