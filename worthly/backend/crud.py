@@ -756,9 +756,7 @@ def create_product_identifier(
     return db_identifier
 
 
-def get_catalogue_duplicate_candidates(
-    db: Session, limit: int = 100
-) -> dict[str, Any]:
+def get_catalogue_duplicate_candidates(db: Session, limit: int = 100) -> dict[str, Any]:
     """Find conservative exact-name/brand candidates for manual review only."""
     products = cast(
         list[models.Product],
@@ -820,9 +818,7 @@ def get_catalogue_duplicate_candidates(
     }
 
 
-def get_catalogue_health(
-    db: Session, stale_days: int = 7
-) -> dict[str, Any]:
+def get_catalogue_health(db: Session, stale_days: int = 7) -> dict[str, Any]:
     """Return aggregate catalogue quality and freshness metrics."""
     cutoff = datetime.now(UTC) - timedelta(days=stale_days)
 
