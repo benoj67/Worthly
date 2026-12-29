@@ -1,11 +1,16 @@
 import os
 import sys
+from typing import Any
 from pathlib import Path
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
+
+# These tests intentionally exercise private cache and normalization helpers.
+# Keep that white-box coverage explicit while preserving strict typing elsewhere.
+# pyright: reportPrivateUsage=false
 
 import ebay_api
 
@@ -22,9 +27,11 @@ def reset_public_search_state(monkeypatch: pytest.MonkeyPatch):
 
 
 def test_public_search_caches_normalized_queries(monkeypatch: pytest.MonkeyPatch):
-    calls = []
+    calls: list[Any] = []
 
-    def fake_search(query, limit=20, offset=0, sort="bestMatch", filters=None):
+    def fake_search(
+        query: str, limit: int = 20, offset: int = 0, sort: str = "bestMatch", filters: list[str] | None = None
+    ) -> dict[str, Any]:
         calls.append((query, limit, offset, sort))
         return {"items": [{"title": "Example"}], "total": 1}
 
@@ -55,7 +62,10 @@ def test_public_search_limits_requests_per_client(monkeypatch: pytest.MonkeyPatc
 def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypatch: pytest.MonkeyPatch):
     calls = []
 
-    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch", filters=None):
+    def fake_search(
+        query: str, limit: int = 20, offset: int = 0, gtin: str | None = None,
+        sort: str = "bestMatch", filters: list[str] | None = None
+    ) -> dict[str, Any]:
         calls.append((query, limit, offset, gtin, sort))
         return {"items": [], "total": 0}
 
