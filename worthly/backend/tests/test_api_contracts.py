@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 backend_root = Path(__file__).resolve().parent
@@ -1421,7 +1421,7 @@ def test_get_db_closes_session_when_generator_finishes(monkeypatch: pytest.Monke
     from unittest.mock import MagicMock
 
     fake_session = MagicMock(spec=Session)
-    monkeypatch.setattr(main, "SessionLocal", lambda: fake_session)
+    monkeypatch.setattr(main, "SessionLocal", lambda: cast(Session, fake_session))
 
     dependency = main.get_db()
     assert next(dependency) is fake_session
