@@ -53,6 +53,7 @@ def test_import_creates_product_offer_and_price():
     assert product.image_url == "https://i.ebayimg.com/images/example.jpg"
     assert retailer.name == "eBay Canada"
     assert offer.external_product_id == "v1|12345|0"
+    assert offer.buy_url is not None
     assert offer.buy_url.startswith("https://www.ebay.ca/")
     assert price.price == Decimal("899.99")
     assert price.currency == "CAD"
@@ -77,8 +78,9 @@ def test_reimport_is_idempotent_and_records_only_changed_prices():
     third = crud.import_ebay_listing(db, listing(price="849.99"))
     assert third["price_recorded"] is True
     assert db.query(models.ProductPrice).count() == 2
-    assert offer.source_updated_at is not None
-    assert offer.source_updated_at > datetime.now(UTC).replace(tzinfo=None) - timedelta(minutes=1)
+    source_updated_at = offer.source_updated_at
+    assert source_updated_at is not None
+    assert source_updated_at > datetime.now(UTC).replace(tzinfo=None) - timedelta(minutes=1)
     db.close()
 
 
