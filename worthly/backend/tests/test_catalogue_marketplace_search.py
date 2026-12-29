@@ -133,8 +133,8 @@ def test_catalogue_search_returns_latest_active_in_stock_offer_with_fallback_fie
         "item_url": "https://buy.example/laptop",
         "shipping_information": "Free shipping",
         "availability": "IN_STOCK",
-        "recorded_at": now.isoformat(),
-        "source_updated_at": now.isoformat(),
+        "recorded_at": now.replace(tzinfo=None).isoformat(),
+        "source_updated_at": now.replace(tzinfo=None).isoformat(),
         "source": "Worthly retailer catalogue",
     }
 
