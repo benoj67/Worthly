@@ -14,6 +14,5 @@ export async function getProductAnalytics(
 ): Promise<ProductAnalytics> {
   return requestJson<ProductAnalytics>(`/api/products/${productId}/analytics`, {
     fallbackMessage: 'Unable to retrieve product analytics',
-    signal,
-  })
+    ...(signal ? { signal } : {}),  })
 }
