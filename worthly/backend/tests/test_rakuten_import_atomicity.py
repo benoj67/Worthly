@@ -137,9 +137,7 @@ def test_late_identity_conflict_rolls_back_earlier_records() -> None:
             assert existing_offer.product_id == offer_product.id
             assert existing_offer.external_product_id == "conflicting-external-id"
             assert (
-                db.query(models.Product)
-                .filter_by(name="Product Created Before Conflict")
-                .count()
+                db.query(models.Product).filter_by(name="Product Created Before Conflict").count()
                 == 0
             )
     finally:
