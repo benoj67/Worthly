@@ -1,5 +1,6 @@
 import os
 import sys
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -10,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import amazon_api
@@ -21,7 +22,7 @@ from database import Base
 
 
 @pytest.fixture
-def client():
+def client: TestClient() -> Iterator[TestClient]:
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -30,7 +31,7 @@ def client():
     Base.metadata.create_all(bind=engine)
     TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-    def override_get_db():
+    def override_get_db() -> Iterator[Session]:
         session = TestingSession()
         try:
             yield session
@@ -45,7 +46,7 @@ def client():
 
 
 @pytest.fixture
-def comparison_records(client):
+def comparison_records(client: TestClient) -> int:
     from main import get_db
 
     session = next(main.app.dependency_overrides[get_db]())
@@ -87,7 +88,7 @@ def test_health_endpoint_has_stable_contract(client):
     assert response.json() == {"status": "healthy"}
 
 
-def test_product_search_contract_supports_filters_and_pagination(client):
+def test_product_search_contract_supports_filters_and_pagination(client: TestClient):
     response = client.get(
         "/api/products",
         params={"search": "laptop", "category": "Computers", "limit": 10, "offset": 0},
@@ -106,14 +107,14 @@ def test_product_search_contract_supports_filters_and_pagination(client):
         ({"sort_by": "lowest-price"}, 422),
     ],
 )
-def test_product_search_rejects_invalid_query_parameters(client, params, expected_status):
+def test_product_search_rejects_invalid_query_parameters(client: TestClient, params, expected_status):
     response = client.get("/api/products", params=params)
 
     assert response.status_code == expected_status
 
 
 def test_price_comparison_contract_preserves_currency_and_retailer_details(
-    client, comparison_records
+    client: TestClient, comparison_records
 ):
     response = client.get(f"/api/products/{comparison_records}/compare")
 
@@ -128,7 +129,7 @@ def test_price_comparison_contract_preserves_currency_and_retailer_details(
     assert all(offer["product_url"].startswith("https://") for offer in offers)
 
 
-def test_comparison_returns_not_found_for_unknown_product(client):
+def test_comparison_returns_not_found_for_unknown_product(client: TestClient):
     response = client.get("/api/products/99999/compare")
 
     assert response.status_code == 404
@@ -147,7 +148,7 @@ def test_comparison_returns_not_found_for_unknown_product(client):
         "/api/admin/amazon/status",
     ],
 )
-def test_admin_routes_reject_missing_credentials(client, monkeypatch, path):
+def test_admin_routes_reject_missing_credentials(client: TestClient, monkeypatch, path):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
 
     response = client.get(path)
@@ -196,7 +197,7 @@ def test_admin_routes_reject_missing_credentials(client, monkeypatch, path):
     ],
 )
 def test_admin_write_routes_reject_missing_credentials(
-    client, monkeypatch, path, payload, raw_body
+    client: TestClient, monkeypatch, path, payload, raw_body
 ):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
 
@@ -209,7 +210,7 @@ def test_admin_write_routes_reject_missing_credentials(
     assert response.headers["www-authenticate"] == "Bearer"
 
 
-def test_amazon_upstream_failure_is_returned_as_safe_api_error(client, monkeypatch):
+def test_amazon_upstream_failure_is_returned_as_safe_api_error(client: TestClient, monkeypatch):
     def fail_search(*args, **kwargs):
         raise amazon_api.AmazonApiError("Amazon catalogue access is unavailable.", 503)
 
@@ -220,7 +221,7 @@ def test_amazon_upstream_failure_is_returned_as_safe_api_error(client, monkeypat
     assert response.json() == {"detail": "Amazon catalogue access is unavailable."}
 
 
-def test_affiliate_click_endpoint_rate_limits_repeated_client_events(client, monkeypatch):
+def test_affiliate_click_endpoint_rate_limits_repeated_client_events(client: TestClient, monkeypatch):
     monkeypatch.setattr(main, "AFFILIATE_CLICK_MAX_REQUESTS", 1)
     monkeypatch.setattr(main, "AFFILIATE_CLICK_WINDOW_SECONDS", 60)
 
@@ -255,7 +256,7 @@ def test_affiliate_click_rate_limit_state_is_bounded_and_expires(monkeypatch):
 
 
 def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
-    client, comparison_records
+    client: TestClient, comparison_records
 ):
     from main import get_db
 
@@ -316,7 +317,7 @@ def test_product_price_create_rejects_malformed_currency_codes(currency):
         )
 
 
-def test_cors_preflight_allows_configured_frontend_and_required_headers(client):
+def test_cors_preflight_allows_configured_frontend_and_required_headers(client: TestClient):
     response = client.options(
         "/api/products",
         headers={
@@ -335,7 +336,7 @@ def test_cors_preflight_allows_configured_frontend_and_required_headers(client):
     assert "*" not in response.headers["access-control-allow-methods"]
 
 
-def test_cors_preflight_rejects_unconfigured_frontend_origin(client):
+def test_cors_preflight_rejects_unconfigured_frontend_origin(client: TestClient):
     response = client.options(
         "/api/products",
         headers={
@@ -349,7 +350,7 @@ def test_cors_preflight_rejects_unconfigured_frontend_origin(client):
     assert "access-control-allow-origin" not in response.headers
 
 
-def test_openapi_contract_exposes_core_comparison_routes(client):
+def test_openapi_contract_exposes_core_comparison_routes(client: TestClient):
     response = client.get("/openapi.json")
 
     assert response.status_code == 200
