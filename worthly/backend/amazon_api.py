@@ -6,6 +6,7 @@ import json
 import os
 import threading
 import time
+from typing import Any, cast
 from collections import deque
 from concurrent.futures import Future
 from decimal import Decimal, InvalidOperation
@@ -36,8 +37,8 @@ _token_lock = threading.Lock()
 _cached_token: str | None = None
 _token_expires_at = 0.0
 _search_lock = threading.Lock()
-_search_cache: dict[str, tuple[float, dict]] = {}
-_search_inflight: dict[str, Future[dict]] = {}
+_search_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+_search_inflight: dict[str, Future[dict[str, Any]]] = {}
 _search_requests: dict[str, deque[float]] = {}
 _last_search_request_cleanup = 0.0
 
@@ -82,7 +83,7 @@ def _settings() -> tuple[str, str, str, str]:
     return credential_id, credential_secret, version, partner_tag
 
 
-def configuration_status() -> dict:
+def configuration_status() -> dict[str, bool | str]:
     credential_id, credential_secret, version, partner_tag = _settings()
     return {
         "configured": bool(credential_id and credential_secret and version == "3.1"),
@@ -92,7 +93,9 @@ def configuration_status() -> dict:
     }
 
 
-def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str) -> dict:
+def _request_json(
+    url: str, headers: dict[str, str], body: bytes, *, stage: str
+) -> dict[str, Any]:
     request = Request(url, data=body, headers=headers, method="POST")
     try:
         with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
@@ -100,13 +103,14 @@ def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str)
         decoded = json.loads(payload.decode("utf-8"))
         if not isinstance(decoded, dict):
             raise AmazonApiError("Amazon returned an unexpected response.")
-        return decoded
+        return cast(dict[str, Any], decoded)
     except HTTPError as exc:
         # Amazon returns structured error codes. Read only the public diagnostic
         # fields so we can distinguish bad credentials, store/tag mapping, and
         # account eligibility without ever logging or returning request secrets.
         try:
-            error_payload = json.loads(exc.read().decode("utf-8"))
+            parsed_error = json.loads(exc.read().decode("utf-8"))
+            error_payload = cast(dict[str, Any], parsed_error) if isinstance(parsed_error, dict) else {}
         except (AttributeError, UnicodeDecodeError, json.JSONDecodeError):
             error_payload = {}
         reason = error_payload.get("reason") if isinstance(error_payload, dict) else None
@@ -236,13 +240,13 @@ def get_access_token() -> str:
 
 def _display_value(value: object) -> str | None:
     if isinstance(value, dict):
-        candidate = value.get("displayValue")
+        candidate = cast(dict[str, Any], value).get("displayValue")
         if isinstance(candidate, str) and candidate.strip():
             return candidate.strip()
     return None
 
 
-def _amazon_product_url(item: dict, asin: str, partner_tag: str) -> str:
+def _amazon_product_url(item: dict[str, Any], asin: str, partner_tag: str) -> str:
     supplied = item.get("detailPageURL")
     if isinstance(supplied, str):
         try:
@@ -267,7 +271,9 @@ def _amazon_product_url(item: dict, asin: str, partner_tag: str) -> str:
     return f"https://www.amazon.ca/dp/{asin}?{urlencode({'tag': partner_tag, 'linkCode': 'ogi'})}"
 
 
-def _normalise_item(item: dict, partner_tag: str) -> dict | None:
+def _normalise_item(
+    item: dict[str, Any], partner_tag: str
+) -> dict[str, Any] | None:
     asin = item.get("asin")
     if not isinstance(asin, str) or len(asin) != 10 or not asin.isalnum():
         return None
@@ -336,7 +342,9 @@ def _normalise_item(item: dict, partner_tag: str) -> dict | None:
     }
 
 
-def search_items(query: str, limit: int = 10, offset: int = 0, sort: str = "bestMatch") -> dict:
+def search_items(
+    query: str, limit: int = 10, offset: int = 0, sort: str = "bestMatch"
+) -> dict[str, Any]:
     """Search Amazon.ca. Creators API supports up to ten results per request."""
     normalized_query = " ".join(query.casefold().split())
     if len(normalized_query) < 2 or len(normalized_query) > 100:
@@ -351,7 +359,7 @@ def search_items(query: str, limit: int = 10, offset: int = 0, sort: str = "best
     if sort not in sort_values:
         raise AmazonApiError("Unsupported Amazon sort order.", 400)
 
-    credential_id, credential_secret, version, partner_tag = _settings()
+    partner_tag = _settings()[3]
     if not partner_tag:
         raise AmazonApiError("Amazon Partner Tag is not configured on the Worthly server.", 503)
     token = get_access_token()
@@ -409,7 +417,7 @@ def search_items(query: str, limit: int = 10, offset: int = 0, sort: str = "best
 
 def search_public_items(
     query: str, client_key: str, limit: int = 10, offset: int = 0, sort: str = "bestMatch"
-) -> dict:
+) -> dict[str, Any]:
     """Apply bounded public usage and a short cache before calling Amazon."""
     normalized_query = " ".join(query.casefold().split())
     if len(normalized_query) < 2 or len(normalized_query) > 100:
@@ -430,11 +438,13 @@ def search_public_items(
         pending = _search_inflight.get(cache_key)
         is_leader = pending is None
         if is_leader:
-            pending = Future()
+            pending = Future[dict[str, Any]]()
             _search_inflight[cache_key] = pending
 
     if not is_leader:
+        assert pending is not None
         return pending.result()
+    assert pending is not None
 
     try:
         result = search_items(normalized_query, limit=limit, offset=offset, sort=sort)
