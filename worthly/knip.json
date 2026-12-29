@@ -4,7 +4,8 @@
     "src/main.tsx!",
     "tests/unit/**/*.test.ts",
     "tests/e2e/**/*.spec.ts",
-    "lighthouserc.cjs"
+    "lighthouserc.cjs",
+    ".dependency-cruiser.cjs"
   ],
   "project": [
     "src/**/*.{ts,tsx}!",
