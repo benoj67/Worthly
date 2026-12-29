@@ -84,6 +84,7 @@ def test_accepts_formatted_upc_with_spaces_and_hyphens():
     assert identifier.identifier_value == "0123 4567-8905"
 
 
+@pytest.mark.database
 def test_product_identifier_is_idempotent_for_same_product():
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
@@ -116,6 +117,7 @@ def test_product_identifier_is_idempotent_for_same_product():
         engine.dispose()
 
 
+@pytest.mark.database
 def test_globally_unique_identifier_cannot_be_assigned_to_two_products():
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
@@ -148,6 +150,7 @@ def test_globally_unique_identifier_cannot_be_assigned_to_two_products():
         engine.dispose()
 
 
+@pytest.mark.database
 def test_mpn_can_be_reused_by_different_products():
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
@@ -184,6 +187,7 @@ def test_mpn_can_be_reused_by_different_products():
         engine.dispose()
 
 
+@pytest.mark.database
 def test_gtin_upc_and_ean_share_one_global_identifier_namespace():
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
@@ -226,6 +230,7 @@ def test_gtin_upc_and_ean_share_one_global_identifier_namespace():
         engine.dispose()
 
 
+@pytest.mark.database
 def test_database_rejects_cross_type_gtin_family_duplicates():
     from sqlalchemy import create_engine
     from sqlalchemy.exc import IntegrityError
