@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
 from identifier_utils import has_valid_gtin_check_digit, normalize_identifier
 
@@ -209,7 +209,7 @@ class ProductIdentifierCreate(BaseModel):
 
     @field_validator("identifier_value")
     @classmethod
-    def validate_identifier_value(cls, value: str, info):
+    def validate_identifier_value(cls, value: str, info: ValidationInfo) -> str:
         value = value.strip()
         identifier_type = info.data.get("identifier_type")
         compact = normalize_identifier(value)
