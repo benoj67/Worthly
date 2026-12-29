@@ -96,7 +96,9 @@ def test_import_creates_product_offer_identifier_and_price(
     assert identifier.normalized_value == "012345678905"
 
 
-def test_reimport_does_not_duplicate_offer_or_unchanged_price(db: Session, retailer: models.Retailer):
+def test_reimport_does_not_duplicate_offer_or_unchanged_price(
+    db: Session, retailer: models.Retailer
+):
     item = product_record()
     import_rakuten_catalog(db, catalog(item), retailer.id)
 
@@ -123,7 +125,9 @@ def test_changed_price_adds_history_without_new_offer(db: Session, retailer: mod
     assert result["price_records"] == 1
 
 
-def test_delta_delete_deactivates_offer_without_deleting_history(db: Session, retailer: models.Retailer):
+def test_delta_delete_deactivates_offer_without_deleting_history(
+    db: Session, retailer: models.Retailer
+):
     import_rakuten_catalog(db, catalog(product_record()), retailer.id)
 
     deletion = product_record(price=None, retail_price=None, modification="D")
@@ -136,7 +140,9 @@ def test_delta_delete_deactivates_offer_without_deleting_history(db: Session, re
     assert result["deactivated_offers"] == 1
 
 
-def test_conflicting_offer_identity_rolls_back_entire_import(db: Session, retailer: models.Retailer):
+def test_conflicting_offer_identity_rolls_back_entire_import(
+    db: Session, retailer: models.Retailer
+):
     original = models.Product(name="Original Product", brand="Original", category="Computers")
     matched = models.Product(name="Different Product", brand="Different", category="Computers")
     db.add_all([original, matched])
@@ -259,7 +265,9 @@ def test_mpn_match_accepts_same_brand_case_insensitively(db: Session, retailer: 
     assert db.query(models.RetailerOffer).one().product_id == existing.id
 
 
-def test_cross_type_upc_match_reuses_existing_gtin_identifier(db: Session, retailer: models.Retailer):
+def test_cross_type_upc_match_reuses_existing_gtin_identifier(
+    db: Session, retailer: models.Retailer
+):
     existing = models.Product(
         name="Product with GTIN",
         brand="Example Brand",
@@ -347,7 +355,9 @@ def test_invalid_upc_is_never_used_for_matching_or_saved(db: Session, retailer: 
     )
 
 
-def test_sku_only_offer_is_enriched_with_external_product_id(db: Session, retailer: models.Retailer):
+def test_sku_only_offer_is_enriched_with_external_product_id(
+    db: Session, retailer: models.Retailer
+):
     product = models.Product(name="Existing Laptop", brand="Example Brand", category="Computers")
     db.add(product)
     db.flush()
