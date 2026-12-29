@@ -8,7 +8,10 @@ from pathlib import Path
 from typing import Any, Protocol
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+backend_root = Path(__file__).resolve().parent
+while not (backend_root / "amazon_api.py").is_file() and backend_root != backend_root.parent:
+    backend_root = backend_root.parent
+sys.path.insert(0, str(backend_root))
 
 import pytest
 from httpx import Response
