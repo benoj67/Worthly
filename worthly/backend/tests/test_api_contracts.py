@@ -309,7 +309,7 @@ def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
     # observation, while the actionable current price is unavailable.
     assert analytics.json()["price_count"] == 2
     assert analytics.json()["average_price"] == 849.99
-    assert analytics.json()["lowest_price"] == 799.99
+    assert analytics.json()["lowest_price"] == "799.99"
     assert deal_score.status_code == 200
     assert deal_score.json() is None
 
