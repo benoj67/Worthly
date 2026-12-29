@@ -914,9 +914,7 @@ def test_admin_ebay_search_translates_provider_error(
         raise ebay_api.EbayApiError("Provider unavailable", 503)
 
     monkeypatch.setattr(main.ebay_api, "search_items", fail)
-    response: Response = client.get(
-        "/api/admin/ebay/search?q=laptop", headers=_admin_headers()
-    )
+    response: Response = client.get("/api/admin/ebay/search?q=laptop", headers=_admin_headers())
     assert response.status_code == 503
     assert response.json() == {"detail": "Provider unavailable"}
 
@@ -1141,7 +1139,8 @@ def test_rakuten_import_rejects_merchant_mismatch_without_importing(
 ):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
     monkeypatch.setattr(
-        main, "import_rakuten_catalog",
+        main,
+        "import_rakuten_catalog",
         lambda *args: pytest.fail("Importer must not run for a mismatched merchant"),
     )
     response: Response = client.post(
