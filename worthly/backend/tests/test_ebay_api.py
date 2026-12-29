@@ -11,7 +11,7 @@ import ebay_api
 
 
 @pytest.fixture(autouse=True)
-def reset_token_cache(monkeypatch):
+def reset_token_cache(monkeypatch: pytest.MonkeyPatch):
     ebay_api.clear_token_cache()
     monkeypatch.delenv("EBAY_CLIENT_ID", raising=False)
     monkeypatch.delenv("EBAY_CLIENT_SECRET", raising=False)
@@ -20,7 +20,7 @@ def reset_token_cache(monkeypatch):
     ebay_api.clear_token_cache()
 
 
-def test_configuration_status_does_not_expose_secrets(monkeypatch):
+def test_configuration_status_does_not_expose_secrets(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "public-client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "private-secret")
     result = ebay_api.configuration_status()
@@ -36,7 +36,7 @@ def test_missing_credentials_fail_closed():
     assert error.value.status_code == 503
 
 
-def test_search_supports_price_and_newest_sort_orders(monkeypatch):
+def test_search_supports_price_and_newest_sort_orders(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
     requested_urls = []
@@ -57,7 +57,7 @@ def test_search_supports_price_and_newest_sort_orders(monkeypatch):
     assert "sort=" not in requested_urls[3]
 
 
-def test_search_mints_application_token_and_uses_canadian_marketplace(monkeypatch):
+def test_search_mints_application_token_and_uses_canadian_marketplace(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
     calls = []
@@ -97,7 +97,7 @@ def test_search_mints_application_token_and_uses_canadian_marketplace(monkeypatc
     assert "q=RTX+5070" in calls[1][0]
 
 
-def test_affiliate_campaign_id_is_passed_only_when_configured(monkeypatch):
+def test_affiliate_campaign_id_is_passed_only_when_configured(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
     monkeypatch.setenv("EBAY_EPN_CAMPAIGN_ID", "1234567890")
@@ -116,7 +116,7 @@ def test_affiliate_campaign_id_is_passed_only_when_configured(monkeypatch):
     assert result["affiliate_tracking_enabled"] is True
 
 
-def test_invalid_affiliate_campaign_id_is_rejected(monkeypatch):
+def test_invalid_affiliate_campaign_id_is_rejected(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
     monkeypatch.setenv("EBAY_EPN_CAMPAIGN_ID", "not-a-campaign")
@@ -130,7 +130,7 @@ def test_invalid_affiliate_campaign_id_is_rejected(monkeypatch):
         ebay_api.search_items("laptop")
 
 
-def test_get_item_gtin_requests_compact_details(monkeypatch):
+def test_get_item_gtin_requests_compact_details(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
     calls = []
@@ -149,7 +149,7 @@ def test_get_item_gtin_requests_compact_details(monkeypatch):
     assert calls[1][1]["X-EBAY-C-MARKETPLACE-ID"] == "EBAY_CA"
 
 
-def test_get_item_gtin_returns_none_when_not_supplied(monkeypatch):
+def test_get_item_gtin_returns_none_when_not_supplied(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
     monkeypatch.setattr(
@@ -164,7 +164,7 @@ def test_get_item_gtin_returns_none_when_not_supplied(monkeypatch):
     assert ebay_api.get_item_gtin("v1|12345|0") is None
 
 
-def test_search_uses_gtin_parameter_without_keyword_query(monkeypatch):
+def test_search_uses_gtin_parameter_without_keyword_query(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
     calls = []
@@ -183,7 +183,7 @@ def test_search_uses_gtin_parameter_without_keyword_query(monkeypatch):
     assert "q=" not in calls[1][0]
 
 
-def test_public_search_passes_supported_marketplace_filters(monkeypatch):
+def test_public_search_passes_supported_marketplace_filters(monkeypatch: pytest.MonkeyPatch):
     ebay_api.clear_public_search_cache()
     captured = []
 
@@ -232,7 +232,7 @@ def test_public_search_rejects_invalid_marketplace_filters(kwargs):
     assert error.value.status_code == 400
 
 
-def test_public_search_cache_separates_filter_combinations(monkeypatch):
+def test_public_search_cache_separates_filter_combinations(monkeypatch: pytest.MonkeyPatch):
     ebay_api.clear_public_search_cache()
     calls = []
 
