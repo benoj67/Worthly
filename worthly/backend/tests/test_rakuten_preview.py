@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.requests import Request
+from starlette.types import Message, Scope
 
 import models
 from database import Base
@@ -33,7 +34,7 @@ def db() -> Iterator[tuple[Session, models.Retailer]]:
         engine.dispose()
 
 
-def make_feed():
+def make_feed() -> bytes:
     fields = [
         "merchant-product-1",
         "Example Laptop",
@@ -73,14 +74,14 @@ def make_feed():
 def make_request(body: bytes) -> Request:
     sent = False
 
-    async def receive():
+    async def receive() -> Message:
         nonlocal sent
         if sent:
             return {"type": "http.request", "body": b"", "more_body": False}
         sent = True
         return {"type": "http.request", "body": body, "more_body": False}
 
-    scope = {
+    scope: Scope = {
         "type": "http",
         "http_version": "1.1",
         "method": "POST",
