@@ -16,7 +16,7 @@ from concurrent.futures import Future
 from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlparse
 from urllib.request import Request, urlopen
 
 from identifier_utils import has_valid_gtin_check_digit, normalize_identifier
@@ -231,10 +231,30 @@ def configuration_status() -> dict[str, bool | str]:
     }
 
 
+def _validate_api_url(url: str) -> None:
+    try:
+        parsed = urlparse(url)
+        port = parsed.port
+    except ValueError:
+        raise EbayApiError("eBay API URL is invalid.") from None
+
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname != "api.ebay.com"
+        or port not in (None, 443)
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        raise EbayApiError("eBay API URL is not an approved HTTPS endpoint.")
+
+
 def _request_json(
     url: str, headers: dict[str, str], body: bytes | None = None
 ) -> dict[str, Any]:
-    request = Request(url, data=body, headers=headers, method="POST" if body is not None else "GET")
+    _validate_api_url(url)
+    request = Request(  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected
+        url, data=body, headers=headers, method="POST" if body is not None else "GET"
+    )
     try:
         with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             payload = response.read()
