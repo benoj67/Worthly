@@ -554,7 +554,10 @@ def test_public_search_translates_decimal_quantization_failure(
 ):
     from decimal import localcontext
 
-    monkeypatch.setattr(ebay_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0})
+    def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
+        return {"items": [], "total": 0}
+
+    monkeypatch.setattr(ebay_api, "search_items", fake_search)
     with localcontext() as context:
         context.prec = 1
         with pytest.raises(ebay_api.EbayApiError, match="Enter a valid price in CAD"):
