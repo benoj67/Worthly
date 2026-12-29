@@ -69,7 +69,7 @@ def _consume_public_search_quota(client_key: str, now: float) -> None:
             _public_search_requests.pop(key, None)
         _last_public_search_request_cleanup = now
 
-    requests = _public_search_requests.get(client_key)
+    requests: deque[float] | None = _public_search_requests.get(client_key)
     if requests is None:
         if len(_public_search_requests) >= _PUBLIC_SEARCH_MAX_CLIENTS:
             oldest_key = min(
@@ -79,7 +79,7 @@ def _consume_public_search_quota(client_key: str, now: float) -> None:
                 ),
             )
             _public_search_requests.pop(oldest_key, None)
-        requests = deque()
+        requests = deque[float]()
         _public_search_requests[client_key] = requests
 
     while requests and now - requests[0] >= _PUBLIC_SEARCH_WINDOW_SECONDS:
@@ -329,13 +329,14 @@ def get_application_token() -> str:
 
 
 def _normalise_item(item: dict[str, Any]) -> dict[str, Any]:
-    price = item.get("price") or {}
-    image = item.get("image") or {}
-    seller = item.get("seller") or {}
-    shipping_options = item.get("shippingOptions") or []
+    price = cast(dict[str, Any], item.get("price") or {})
+    image = cast(dict[str, Any], item.get("image") or {})
+    seller = cast(dict[str, Any], item.get("seller") or {})
+    shipping_options = cast(list[dict[str, Any]], item.get("shippingOptions") or [])
     shipping_cost = None
     if shipping_options:
-        shipping_cost = (shipping_options[0].get("shippingCost") or {}).get("value")
+        shipping_details = cast(dict[str, Any], shipping_options[0].get("shippingCost") or {})
+        shipping_cost = shipping_details.get("value")
 
     return {
         "item_id": item.get("itemId"),
@@ -417,7 +418,7 @@ def search_items(
         headers["X-EBAY-C-ENDUSERCTX"] = affiliate_context
 
     payload = _request_json(f"{EBAY_BROWSE_URL}?{params}", headers)
-    raw_items = payload.get("itemSummaries") or []
+    raw_items = cast(list[dict[str, Any]], payload.get("itemSummaries") or [])
     return {
         "marketplace_id": marketplace,
         "total": payload.get("total", 0),
