@@ -1,3 +1,4 @@
+# pyright: reportPrivateUsage=false
 import os
 from collections.abc import Iterator
 from decimal import Decimal
@@ -127,6 +128,9 @@ def test_delta_delete_deactivates_offer_without_deleting_history(
     db: Session, retailer: models.Retailer
 ):
     import_rakuten_catalog(db, catalog(product_record()), retailer.id)
+    offer = db.query(models.RetailerOffer).one()
+    offer.is_active = True
+    db.commit()
 
     deletion = product_record(price=None, retail_price=None, modification="D")
     result = import_rakuten_catalog(db, catalog(deletion, is_delta=True), retailer.id)
@@ -457,3 +461,155 @@ def test_ambiguous_duplicate_sku_is_rejected_without_import(db: Session, retaile
         )
 
     assert db.query(models.ProductPrice).count() == 0
+
+
+def test_import_creates_offer_without_price_when_feed_price_is_missing(
+    db: Session, retailer: models.Retailer
+):
+    result = import_rakuten_catalog(
+        db,
+        catalog(product_record(price=None, retail_price=None)),
+        retailer.id,
+    )
+
+    assert result["created_offers"] == 1
+    assert result["price_records"] == 0
+    assert db.query(models.RetailerOffer).count() == 1
+    assert db.query(models.ProductPrice).count() == 0
+
+
+def test_delta_delete_of_already_inactive_offer_is_a_noop(
+    db: Session, retailer: models.Retailer
+):
+    import_rakuten_catalog(db, catalog(product_record()), retailer.id)
+    offer = db.query(models.RetailerOffer).one()
+    offer.is_active = False
+    db.commit()
+
+    result = import_rakuten_catalog(
+        db,
+        catalog(product_record(price=None, retail_price=None, modification="D"), is_delta=True),
+        retailer.id,
+    )
+
+    db.refresh(offer)
+    assert offer.is_active is False
+    assert result["deactivated_offers"] == 0
+    assert db.query(models.ProductPrice).count() == 1
+
+
+def test_import_rejects_missing_retailer(db: Session):
+    with pytest.raises(ValueError, match="Retailer does not exist"):
+        import_rakuten_catalog(db, catalog(product_record()), 999999)
+
+
+def test_sku_match_rejects_offer_with_different_external_product_id(
+    db: Session, retailer: models.Retailer
+):
+    product = models.Product(name="Existing SKU Product", category="Computers")
+    db.add(product)
+    db.flush()
+    db.add(
+        models.RetailerOffer(
+            retailer_id=retailer.id,
+            product_id=product.id,
+            external_product_id="different-external-id",
+            retailer_sku="SKU-1",
+        )
+    )
+    db.commit()
+
+    with pytest.raises(ValueError, match="different external product ID"):
+        import_rakuten_catalog(db, catalog(product_record()), retailer.id)
+
+    assert db.query(models.ProductPrice).count() == 0
+
+
+def test_save_identifier_ignores_empty_and_invalid_gtin_values(
+    db: Session, retailer: models.Retailer
+):
+    from rakuten_import import _save_identifier
+
+    product = models.Product(name="Identifier Guard Product", category="Electronics")
+    db.add(product)
+    db.commit()
+
+    _save_identifier(db, product, "UPC", None, "test")
+    _save_identifier(db, product, "UPC", "012345678904", "test")
+
+    assert db.query(models.ProductIdentifier).count() == 0
+
+
+def test_save_identifier_rejects_gtin_already_owned_by_another_product(
+    db: Session, retailer: models.Retailer
+):
+    from rakuten_import import _save_identifier
+
+    first = models.Product(name="GTIN Owner", category="Electronics")
+    second = models.Product(name="GTIN Collision", category="Electronics")
+    db.add_all([first, second])
+    db.flush()
+    db.add(
+        models.ProductIdentifier(
+            product_id=first.id,
+            identifier_type="GTIN",
+            identifier_value="4006381333931",
+            normalized_value="4006381333931",
+            source="test",
+        )
+    )
+    db.commit()
+
+    with pytest.raises(ValueError, match="already assigned to a different catalogue product"):
+        _save_identifier(db, second, "GTIN", "4006381333931", "Rakuten")
+
+    db.rollback()
+    assert db.query(models.ProductIdentifier).count() == 1
+
+
+def test_ambiguous_upc_match_does_not_choose_between_legacy_products(
+    db: Session, retailer: models.Retailer
+):
+    from sqlalchemy import text
+
+    first = models.Product(name="Legacy Product One", category="Electronics")
+    second = models.Product(name="Legacy Product Two", category="Electronics")
+    db.add_all([first, second])
+    db.flush()
+    db.execute(text("DROP INDEX uq_product_identifiers_global"))
+    db.execute(text("DROP INDEX uq_product_identifiers_gtin_family"))
+    db.add_all(
+        [
+            models.ProductIdentifier(
+                product_id=first.id,
+                identifier_type="UPC",
+                identifier_value="012345678905",
+                normalized_value="012345678905",
+                source="legacy-import",
+            ),
+            models.ProductIdentifier(
+                product_id=second.id,
+                identifier_type="EAN",
+                identifier_value="012345678905",
+                normalized_value="012345678905",
+                source="legacy-import",
+            ),
+        ]
+    )
+    db.commit()
+
+    with pytest.raises(ValueError, match="already assigned to a different catalogue product"):
+        import_rakuten_catalog(
+            db,
+            catalog(
+                product_record(
+                    product_id="ambiguous-listing",
+                    sku="AMBIGUOUS-SKU",
+                    upc="012345678905",
+                    manufacturer_part_number=None,
+                )
+            ),
+            retailer.id,
+        )
+    db.rollback()
+    assert db.query(models.Product).count() == 2
