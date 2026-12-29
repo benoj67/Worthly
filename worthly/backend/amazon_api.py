@@ -57,7 +57,7 @@ def _consume_search_quota(client_key: str, now: float) -> None:
             _search_requests.pop(key, None)
         _last_search_request_cleanup = now
 
-    requests = _search_requests.get(client_key)
+    requests: deque[float] | None = _search_requests.get(client_key)
     if requests is None:
         if len(_search_requests) >= SEARCH_MAX_CLIENTS:
             oldest_key = min(
@@ -65,7 +65,7 @@ def _consume_search_quota(client_key: str, now: float) -> None:
                 key=lambda key: _search_requests[key][-1] if _search_requests[key] else 0.0,
             )
             _search_requests.pop(oldest_key, None)
-        requests = deque()
+        requests = deque[float]()
         _search_requests[client_key] = requests
 
     while requests and now - requests[0] >= SEARCH_WINDOW_SECONDS:
@@ -133,8 +133,8 @@ def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str)
             )
         except (AttributeError, UnicodeDecodeError, json.JSONDecodeError):
             error_payload = {}
-        reason = error_payload.get("reason") if isinstance(error_payload, dict) else None
-        oauth_error = error_payload.get("error") if isinstance(error_payload, dict) else None
+        reason = error_payload.get("reason")
+        oauth_error = error_payload.get("error")
 
         if stage == "oauth" and exc.code in (400, 401, 403):
             if oauth_error == "invalid_client":
@@ -295,13 +295,16 @@ def _normalise_item(item: dict[str, Any], partner_tag: str) -> dict[str, Any] | 
     asin = item.get("asin")
     if not isinstance(asin, str) or len(asin) != 10 or not asin.isalnum():
         return None
-    item_info = item.get("itemInfo") or {}
+    item_info = cast(dict[str, Any], item.get("itemInfo") or {})
     title = _display_value(item_info.get("title"))
     if not title:
         return None
-    images = item.get("images") or {}
-    primary = images.get("primary") or {}
-    image = primary.get("large") or primary.get("medium") or primary.get("small") or {}
+    images = cast(dict[str, Any], item.get("images") or {})
+    primary = cast(dict[str, Any], images.get("primary") or {})
+    image = cast(
+        dict[str, Any],
+        primary.get("large") or primary.get("medium") or primary.get("small") or {},
+    )
     image_url = image.get("url") if isinstance(image, dict) else None
     if isinstance(image_url, str):
         try:
@@ -319,8 +322,9 @@ def _normalise_item(item: dict[str, Any], partner_tag: str) -> dict[str, Any] | 
             valid_image_url = False
         if not valid_image_url:
             image_url = None
-    listings = (item.get("offersV2") or {}).get("listings") or []
-    listing = next(
+    offers = cast(dict[str, Any], item.get("offersV2") or {})
+    listings = cast(list[dict[str, Any]], offers.get("listings") or [])
+    listing: dict[str, Any] = next(
         (
             entry
             for entry in listings
@@ -328,7 +332,8 @@ def _normalise_item(item: dict[str, Any], partner_tag: str) -> dict[str, Any] | 
         ),
         {},
     )
-    money = (listing.get("price") or {}).get("money") or {}
+    price_info = cast(dict[str, Any], listing.get("price") or {})
+    money = cast(dict[str, Any], price_info.get("money") or {})
     amount = money.get("amount")
     currency = money.get("currency") or "CAD"
     price = None
@@ -339,9 +344,12 @@ def _normalise_item(item: dict[str, Any], partner_tag: str) -> dict[str, Any] | 
                 price = format(decimal_price, "f")
         except (InvalidOperation, ValueError, TypeError):
             price = None
-    availability = (listing.get("availability") or {}).get("type")
-    condition = (listing.get("condition") or {}).get("value")
-    seller = (listing.get("merchantInfo") or {}).get("name")
+    availability_info = cast(dict[str, Any], listing.get("availability") or {})
+    availability = availability_info.get("type")
+    condition_info = cast(dict[str, Any], listing.get("condition") or {})
+    condition = condition_info.get("value")
+    merchant_info = cast(dict[str, Any], listing.get("merchantInfo") or {})
+    seller = merchant_info.get("name")
     return {
         "item_id": asin,
         "asin": asin,
@@ -415,12 +423,11 @@ def search_items(
         json.dumps(request_payload).encode("utf-8"),
         stage="catalog",
     )
-    result = payload.get("searchResult") or {}
-    raw_items = result.get("items") or []
+    result = cast(dict[str, Any], payload.get("searchResult") or {})
+    raw_items = cast(list[dict[str, Any]], result.get("items") or [])
     items = [
         normalized
         for item in raw_items
-        if isinstance(item, dict)
         if (normalized := _normalise_item(item, partner_tag)) is not None
     ]
     return {
