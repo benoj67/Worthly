@@ -46,7 +46,7 @@ jobs:
       - name: Check formatting across the frontend
         run: bun run format:check
       - name: Audit frontend dependency graph and module boundaries
-        run: bunx --bun --package=dependency-cruiser@18.7.2 --package=typescript@6.0.3 depcruise --config .dependency-cruiser.cjs src
+        run: bunx --bun --package=typescript@6.0.3 --package=dependency-cruiser@18.7.2 depcruise --config .dependency-cruiser.cjs src
       - name: Audit unused files, exports, and dependencies
         run: bun run knip
       - name: Audit production-only files and dependencies
