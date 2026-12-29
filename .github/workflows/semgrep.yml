@@ -28,7 +28,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Scan application code
-        run: semgrep scan --config auto --error --sarif --output semgrep.sarif
+        run: |
+          semgrep scan --config auto --json --output semgrep.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("semgrep.json").read_text())
+          for finding in report.get("results", []):
+              extra = finding.get("extra", {})
+              print(
+                  f"{finding.get('check_id')} "
+                  f"{finding.get('path')}:{finding.get('start', {}).get('line')} "
+                  f"{extra.get('severity')}: {extra.get('message', '').splitlines()[0]}"
+              )
+          PY
+          semgrep scan --config auto --error --sarif --output semgrep.sarif
       - name: Upload SARIF results
         if: always() && hashFiles('semgrep.sarif') != ''
         uses: github/codeql-action/upload-sarif@db488ddef3bf6cb639b32c2e9a7c0a7ea8271d28 # v4.37.8
