@@ -85,7 +85,7 @@ export default function PriceHistoryChart({ productId }: Props) {
           {prices.map((price, index) => {
             const x = cadHistory.length === 1 ? 50 : (index / (cadHistory.length - 1)) * 300
             const y = 130 - ((price - minPrice) / range) * 110
-            return <circle key={cadHistory[index].id} cx={x} cy={y} r="4" fill="#16a36a" />
+            return <circle key={cadHistory[index]?.id ?? index} cx={x} cy={y} r="4" fill="#16a36a" />
           })}
         </svg>
       </div>
