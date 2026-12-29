@@ -14,11 +14,11 @@ type AppErrorBoundaryState = {
 export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorBoundaryState> {
   override state: AppErrorBoundaryState = { hasError: false }
 
-  static override getDerivedStateFromError(): AppErrorBoundaryState {
+  static getDerivedStateFromError(): AppErrorBoundaryState {
     return { hasError: true }
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo): void {
+  override componentDidCatch(error: Error, info: ErrorInfo): void {
     captureMonitoringException(error, info.componentStack)
   }
 
