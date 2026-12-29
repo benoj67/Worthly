@@ -355,9 +355,7 @@ def read_product_prices(
 
 
 @app.get("/api/products/{product_id}/analytics")
-def get_product_analytics(
-    product_id: int, db: Session = Depends(get_db)
-) -> dict[str, Any]:
+def get_product_analytics(product_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     product = crud.get_product(db, product_id)
 
     if not product:
