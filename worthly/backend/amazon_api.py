@@ -112,9 +112,7 @@ def _validate_api_url(url: str) -> None:
 
 def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str) -> dict[str, Any]:
     _validate_api_url(url)
-    request = Request(
-        url, data=body, headers=headers, method="POST"
-    )
+    request = Request(url, data=body, headers=headers, method="POST")
     try:
         # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
