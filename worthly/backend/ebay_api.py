@@ -11,6 +11,7 @@ import json
 import os
 import threading
 import time
+from typing import Any, cast
 from collections import deque
 from concurrent.futures import Future
 from decimal import Decimal, InvalidOperation
@@ -48,8 +49,8 @@ _PUBLIC_SEARCH_WINDOW_SECONDS = 60
 _PUBLIC_SEARCH_MAX_REQUESTS = 20
 _PUBLIC_SEARCH_MAX_CLIENTS = 4096
 _public_search_lock = threading.Lock()
-_public_search_cache: dict[str, tuple[float, dict]] = {}
-_public_search_inflight: dict[str, Future[dict]] = {}
+_public_search_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+_public_search_inflight: dict[str, Future[dict[str, Any]]] = {}
 _public_search_requests: dict[str, deque[float]] = {}
 _last_public_search_request_cleanup = 0.0
 
@@ -102,7 +103,7 @@ def search_public_items(
     min_price: str | None = None,
     max_price: str | None = None,
     free_shipping: bool = False,
-) -> dict:
+) -> dict[str, Any]:
     """Search eBay with validated marketplace filters, caching, and rate limits."""
     normalized_query = " ".join(query.casefold().split())
     if len(normalized_query) < 2 or len(normalized_query) > 80:
@@ -164,11 +165,13 @@ def search_public_items(
         pending = _public_search_inflight.get(cache_key)
         is_leader = pending is None
         if is_leader:
-            pending = Future()
+            pending = Future[dict[str, Any]]()
             _public_search_inflight[cache_key] = pending
 
     if not is_leader:
+        assert pending is not None
         return pending.result()
+    assert pending is not None
 
     filters: list[str] = []
     if condition:
@@ -217,7 +220,7 @@ def clear_public_search_cache() -> None:
         _last_public_search_request_cleanup = 0.0
 
 
-def configuration_status() -> dict:
+def configuration_status() -> dict[str, bool | str]:
     """Report configuration presence without exposing credential values."""
     return {
         "configured": bool(
@@ -228,12 +231,17 @@ def configuration_status() -> dict:
     }
 
 
-def _request_json(url: str, headers: dict[str, str], body: bytes | None = None) -> dict:
+def _request_json(
+    url: str, headers: dict[str, str], body: bytes | None = None
+) -> dict[str, Any]:
     request = Request(url, data=body, headers=headers, method="POST" if body is not None else "GET")
     try:
         with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             payload = response.read()
-        return json.loads(payload.decode("utf-8"))
+        decoded = json.loads(payload.decode("utf-8"))
+        if not isinstance(decoded, dict):
+            raise EbayApiError("eBay returned an unexpected response.", status_code=502)
+        return cast(dict[str, Any], decoded)
     except HTTPError as exc:
         # Never return or log provider response bodies; they can contain sensitive data.
         if exc.code in (401, 403):
@@ -302,7 +310,7 @@ def get_application_token() -> str:
         return token
 
 
-def _normalise_item(item: dict) -> dict:
+def _normalise_item(item: dict[str, Any]) -> dict[str, Any]:
     price = item.get("price") or {}
     image = item.get("image") or {}
     seller = item.get("seller") or {}
@@ -355,7 +363,7 @@ def search_items(
     gtin: str | None = None,
     sort: str = "bestMatch",
     filters: list[str] | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Search listings by keywords or GTIN with optional Browse API field filters."""
     token = get_application_token()
     marketplace = os.getenv("EBAY_MARKETPLACE_ID", "EBAY_CA").strip() or "EBAY_CA"
