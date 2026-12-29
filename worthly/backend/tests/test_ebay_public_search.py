@@ -354,7 +354,9 @@ def test_public_search_cleanup_preserves_replaced_inflight_future(
     replacement: Future[dict[str, Any]] = Future()
 
     def replace_pending(query: str, **kwargs: Any) -> dict[str, Any]:
-        cache_key = f"query:{query}:limit:20:offset:0:sort:bestMatch:filters:None:None:None:None:None:False"
+        cache_key = (
+            f"query:{query}:limit:20:offset:0:sort:bestMatch:filters:None:None:None:None:None:False"
+        )
         ebay_api._public_search_inflight[cache_key] = replacement
         return {"items": [], "total": 0}
 
