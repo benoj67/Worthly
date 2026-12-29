@@ -45,6 +45,8 @@ jobs:
         run: bun run lint
       - name: Check formatting across the frontend
         run: bun run format:check
+      - name: Audit frontend dependency graph and module boundaries
+        run: bunx --bun dependency-cruiser@17.3.8 --config .dependency-cruiser.cjs src
       - name: Audit unused files, exports, and dependencies
         run: bun run knip
       - name: Audit production-only files and dependencies
