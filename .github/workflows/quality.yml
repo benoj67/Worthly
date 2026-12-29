@@ -43,14 +43,10 @@ jobs:
           test ! -e package-lock.json
       - name: Run ESLint
         run: bun run lint
-      - name: Diagnose Prettier formatting differences
-        run: |
-          bunx prettier --write .dependency-cruiser.cjs src/PriceHistoryChart.tsx src/UnifiedMarketplaceSearch.tsx
-          git diff -- .dependency-cruiser.cjs src/PriceHistoryChart.tsx src/UnifiedMarketplaceSearch.tsx
       - name: Check formatting across the frontend
         run: bun run format:check
       - name: Audit frontend dependency graph and module boundaries
-        run: bunx --bun dependency-cruiser@17.3.8 --config .dependency-cruiser.cjs src
+        run: bunx --bun --package=dependency-cruiser@18.7.2 --package=typescript@6.0.3 depcruise --config .dependency-cruiser.cjs src
       - name: Audit unused files, exports, and dependencies
         run: bun run knip
       - name: Audit production-only files and dependencies
