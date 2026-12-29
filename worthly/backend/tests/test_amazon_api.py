@@ -397,3 +397,213 @@ def test_amazon_item_normalization_accepts_https_image_urls():
 def test_request_rejects_non_provider_urls(url: str) -> None:
     with pytest.raises(amazon_api.AmazonApiError):
         amazon_api._request_json(url, {}, b"", stage="search")
+
+
+def test_display_value_rejects_missing_and_blank_values():
+    assert amazon_api._display_value(None) is None
+    assert amazon_api._display_value({"displayValue": "  "}) is None
+    assert amazon_api._display_value({"displayValue": "  Example  "}) == "Example"
+    assert amazon_api._display_value("Example") is None
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        {},
+        {"asin": "short", "itemInfo": {"title": {"displayValue": "Example"}}},
+        {"asin": "B012345678", "itemInfo": {"title": {"displayValue": "  "}}},
+    ],
+)
+def test_amazon_item_normalization_skips_invalid_identity_or_title(item: dict[str, Any]):
+    assert amazon_api._normalise_item(item, "benoj07-20") is None
+
+
+def test_amazon_item_normalization_uses_image_fallback_and_safe_defaults():
+    item = {
+        "asin": "B012345678",
+        "itemInfo": {"title": {"displayValue": "Example"}},
+        "images": {
+            "primary": {
+                "medium": {"url": "https://images.example/medium.jpg"},
+            }
+        },
+        "offersV2": {
+            "listings": [
+                {
+                    "price": {"money": {"amount": "-1", "currency": 42}},
+                    "availability": {"type": "OUT_OF_STOCK"},
+                    "condition": {"value": 123},
+                    "merchantInfo": {"name": 456},
+                }
+            ]
+        },
+    }
+    normalized = amazon_api._normalise_item(item, "benoj07-20")
+    assert normalized is not None
+    assert normalized["image_url"] == "https://images.example/medium.jpg"
+    assert normalized["price"] is None
+    assert normalized["currency"] == "CAD"
+    assert normalized["condition"] == "New"
+    assert normalized["seller"] is None
+    assert normalized["availability"] == "OUT_OF_STOCK"
+    assert normalized["in_stock"] is False
+
+
+def test_amazon_product_url_replaces_valid_host_link_with_wrong_partner_tag():
+    item = {
+        "detailPageURL": "https://www.amazon.ca/dp/B012345678?tag=someone-20",
+    }
+    assert amazon_api._amazon_product_url(item, "B012345678", "benoj07-20") == (
+        "https://www.amazon.ca/dp/B012345678?tag=benoj07-20&linkCode=ogi"
+    )
+
+
+def test_request_json_returns_decoded_object(monkeypatch: pytest.MonkeyPatch):
+    class FakeResponse:
+        def __enter__(self) -> "FakeResponse":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return b'{"access_token":"token"}'
+
+    def fake_urlopen(*args: Any, **kwargs: Any) -> FakeResponse:
+        return FakeResponse()
+
+    monkeypatch.setattr(amazon_api, "urlopen", fake_urlopen)
+    assert amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth") == {
+        "access_token": "token"
+    }
+
+
+def test_request_json_rejects_non_object_and_invalid_json_responses(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    class FakeResponse:
+        def __init__(self, body: bytes):
+            self.body = body
+
+        def __enter__(self) -> "FakeResponse":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return self.body
+
+    for body in (b"[]", b"not-json", b"\xff"):
+
+        def fake_urlopen(*args: Any, body: bytes = body, **kwargs: Any) -> FakeResponse:
+            return FakeResponse(body)
+
+        monkeypatch.setattr(amazon_api, "urlopen", fake_urlopen)
+        with pytest.raises(amazon_api.AmazonApiError, match="unexpected response"):
+            amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth")
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        (400, "Amazon rejected the request"),
+        (429, "rate limit"),
+        (500, "temporarily unavailable"),
+    ],
+)
+def test_request_json_translates_unclassified_http_errors(
+    monkeypatch: pytest.MonkeyPatch, status: int, expected: str
+):
+    from email.message import Message
+    from io import BytesIO
+    from urllib.error import HTTPError
+
+    def reject(*args: Any, **kwargs: Any) -> None:
+        raise HTTPError(
+            amazon_api.AMAZON_TOKEN_URL,
+            status,
+            "Rejected",
+            Message(),
+            BytesIO(b"not-json"),
+        )
+
+    monkeypatch.setattr(amazon_api, "urlopen", reject)
+    with pytest.raises(amazon_api.AmazonApiError, match=expected):
+        amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="other")
+
+
+@pytest.mark.parametrize("failure", ["url", "timeout"])
+def test_request_json_translates_network_failures(monkeypatch: pytest.MonkeyPatch, failure: str):
+    from urllib.error import URLError
+
+    def fail(*args: Any, **kwargs: Any) -> None:
+        if failure == "url":
+            raise URLError("private network detail")
+        raise TimeoutError("private timeout detail")
+
+    monkeypatch.setattr(amazon_api, "urlopen", fail)
+    with pytest.raises(amazon_api.AmazonApiError, match="Unable to reach Amazon"):
+        amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth")
+
+
+def test_token_rejects_unsupported_credential_version(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
+    monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "client-secret")
+    monkeypatch.setenv("AMAZON_CREDENTIAL_VERSION", "2.0")
+    with pytest.raises(amazon_api.AmazonApiError, match="version 3.1"):
+        amazon_api.get_access_token()
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"access_token": "", "expires_in": 3600},
+        {"access_token": "token", "expires_in": "3600"},
+    ],
+)
+def test_token_rejects_invalid_oauth_payload(
+    monkeypatch: pytest.MonkeyPatch, payload: dict[str, Any]
+):
+    monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
+    monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "client-secret")
+
+    def fake_request(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        return payload
+
+    monkeypatch.setattr(amazon_api, "_request_json", fake_request)
+    with pytest.raises(amazon_api.AmazonApiError, match="invalid access token"):
+        amazon_api.get_access_token()
+
+
+def test_search_rejects_missing_partner_tag_and_invalid_query(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("AMAZON_PARTNER_TAG", "")
+    with pytest.raises(amazon_api.AmazonApiError, match="Partner Tag"):
+        amazon_api.search_items("laptop")
+
+    monkeypatch.setenv("AMAZON_PARTNER_TAG", "benoj07-20")
+    with pytest.raises(amazon_api.AmazonApiError, match="between 2 and 100"):
+        amazon_api.search_items(" ")
+    with pytest.raises(amazon_api.AmazonApiError, match="between 2 and 100"):
+        amazon_api.search_items("x")
+
+
+def test_public_search_expires_cached_results(monkeypatch: pytest.MonkeyPatch):
+    calls: list[str] = []
+    clock = [100.0]
+
+    def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
+        calls.append(query)
+        return {"items": [], "total": len(calls)}
+
+    monkeypatch.setattr(amazon_api, "search_items", fake_search)
+    monkeypatch.setattr(amazon_api.time, "monotonic", lambda: clock[0])
+    first = amazon_api.search_public_items("laptop", client_key="client-a")
+    clock[0] += amazon_api.SEARCH_CACHE_TTL_SECONDS + 1
+    second = amazon_api.search_public_items("laptop", client_key="client-b")
+
+    assert first["total"] == 1
+    assert second["total"] == 2
+    assert calls == ["laptop", "laptop"]
+    assert len(amazon_api._search_cache) == 1
