@@ -1,9 +1,7 @@
 from rakuten_feed import parse_product_catalog
 
 
-def _record(
-    *, sale_price: str = "", retail_price: str = "", modification: str = "D"
-) -> str:
+def _record(*, sale_price: str = "", retail_price: str = "", modification: str = "D") -> str:
     fields = [
         "123",
         "Example Laptop",
