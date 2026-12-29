@@ -801,3 +801,13 @@ def test_oauth_http_403_uses_oauth_specific_safe_guidance(monkeypatch: pytest.Mo
 
     assert "Creators API denied the catalogue request" in str(error.value)
     assert "InvalidClient" in str(error.value)
+
+
+def test_public_search_removes_completed_inflight_future(monkeypatch: pytest.MonkeyPatch):
+    amazon_api.clear_caches()
+    monkeypatch.setattr(amazon_api, "search_items", empty_search)
+
+    result = amazon_api.search_public_items("completed request", client_key="cleanup-client")
+
+    assert result == {"items": [], "total": 0}
+    assert amazon_api._search_inflight == {}
