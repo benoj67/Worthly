@@ -200,7 +200,7 @@ def test_parser_accepts_text_streams_blank_lines_and_falls_back_to_retail_price(
         ("HDR|12345|Merchant|now\nHDR|12345|Merchant|later\nTRL|0\n", "multiple headers"),
         (
             "HDR|12345|Merchant|now\n" + _record() + "\nHDR|12345|Merchant|later\nTRL|1\n",
-            "header must be the first",
+            "multiple headers",
         ),
         ("HDR|12345|Merchant|now\n", "missing its trailer"),
         ("HDR|12345|Merchant|now\nTRL|x\n", "trailer count is invalid"),
