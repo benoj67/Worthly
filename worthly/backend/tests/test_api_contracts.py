@@ -599,17 +599,18 @@ def test_admin_affiliate_click_summary_aggregates_only_recent_events(
         )
         session.add(product)
         session.flush()
+        product_id = product.id
         now = datetime.now(UTC)
         session.add_all(
             [
                 models.AffiliateClick(
-                    product_id=product.id,
+                    product_id=product_id,
                     retailer="eBay",
                     placement="product_comparison",
                     created_at=now - timedelta(days=1),
                 ),
                 models.AffiliateClick(
-                    product_id=product.id,
+                    product_id=product_id,
                     retailer="eBay",
                     placement="product_comparison",
                     created_at=now - timedelta(days=3),
@@ -649,7 +650,7 @@ def test_admin_affiliate_click_summary_aggregates_only_recent_events(
     ]
     assert summary["top_products_30_days"] == [
         {
-            "product_id": product.id,
+            "product_id": product_id,
             "product_name": "Affiliate Summary Product",
             "clicks": 2,
         }
