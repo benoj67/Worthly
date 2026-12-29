@@ -9,7 +9,7 @@ backend_root = Path(__file__).resolve().parent
 while not (backend_root / "identifier_utils.py").is_file() and backend_root != backend_root.parent:
     backend_root = backend_root.parent
 sys.path.insert(0, str(backend_root))
-from identifier_utils import normalize_identifier  # noqa: E402
+from identifier_utils import has_valid_gtin_check_digit, normalize_identifier  # noqa: E402
 from schemas import ProductIdentifierCreate  # noqa: E402
 
 IdentifierType = Literal["GTIN", "UPC", "EAN", "MPN", "ASIN", "ISBN"]
@@ -69,6 +69,28 @@ def test_rejects_unknown_identifier_type():
             identifier_type=cast(Any, "SKU"),
             identifier_value="ABC-123",
         )
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("96385074", True),
+        ("012345678905", True),
+        ("4006381333931", True),
+        ("00012345600012", True),
+        ("96385075", False),
+        ("012345678904", False),
+        ("4006381333932", False),
+        ("00012345600013", False),
+        ("1234567", False),
+        ("123456789", False),
+        ("12345678901", False),
+        ("123456789012345", False),
+        ("400638133393A", False),
+    ],
+)
+def test_gtin_check_digit_validation(value: str, expected: bool):
+    assert has_valid_gtin_check_digit(value) is expected
 
 
 def test_normalizes_whitespace_and_hyphens_without_removing_letters():

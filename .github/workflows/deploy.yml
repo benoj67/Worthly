@@ -70,3 +70,26 @@ jobs:
         run: |
           uv pip install --system "mutmut>=3.6,<4"
           PYTHONPATH="$PWD" mutmut run
+          mutmut export-cicd-stats
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          stats = json.loads(Path("mutants/mutmut-cicd-stats.json").read_text())
+          total = int(stats.get("total", 0))
+          skipped = int(stats.get("skipped", 0))
+          killed = int(stats.get("killed", 0))
+          tested = total - skipped
+          failures = {
+              key: int(stats.get(key, 0))
+              for key in ("survived", "no_tests", "suspicious", "timeout", "segfault")
+          }
+          score = 0.0 if tested <= 0 else killed / tested * 100
+          print(f"Mutation score: {killed}/{tested} ({score:.1f}%)")
+          print(f"Mutation failures: {failures}")
+
+          if tested <= 0 or killed != tested or any(failures.values()):
+              raise SystemExit("Mutation testing did not kill every tested mutant.")
+          if stats.get("check_was_interrupted_by_user"):
+              raise SystemExit("Mutation testing was interrupted.")
+          PY

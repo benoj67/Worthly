@@ -12,7 +12,7 @@ typeCheckingMode = "strict"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra -W error::starlette.exceptions.StarletteDeprecationWarning"
 markers = [
   "integration: tests that use Docker-backed external services",
   "database: tests requiring the full SQLAlchemy CRUD application",
@@ -42,7 +42,8 @@ skip_covered = true
 extend-immutable-calls = ["fastapi.Depends"]
 
 [tool.mutmut]
-source_paths = ["identifier_utils.py", "schemas.py"]
+source_paths = ["identifier_utils.py"]
+also_copy = ["schemas.py"]
 pytest_add_cli_args_test_selection = [
   "tests/test_product_identifiers.py",
   "-m",
