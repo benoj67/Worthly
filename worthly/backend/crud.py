@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
@@ -775,7 +775,7 @@ def get_catalogue_duplicate_candidates(db: Session, limit: int = 100):
         groups.setdefault(key, []).append(product)
 
     candidates = []
-    for (brand, name, model_number), matches in groups.items():
+    for (_brand, _name, model_number), matches in groups.items():
         if len(matches) < 2:
             continue
         candidates.append(
