@@ -351,7 +351,9 @@ def test_amazon_item_normalization_rejects_unsafe_image_urls(image_url):
         "images": {"primary": {"large": {"url": image_url}}},
     }
 
-    assert amazon_api._normalise_item(item, "benoj07-20")["image_url"] is None
+    normalized = amazon_api._normalise_item(item, "benoj07-20")
+    assert normalized is not None
+    assert normalized["image_url"] is None
 
 
 def test_amazon_item_normalization_accepts_https_image_urls():
@@ -361,6 +363,8 @@ def test_amazon_item_normalization_accepts_https_image_urls():
         "images": {"primary": {"large": {"url": "https://images.example/image.jpg"}}},
     }
 
-    image_url = amazon_api._normalise_item(item, "benoj07-20")["image_url"]
+    normalized = amazon_api._normalise_item(item, "benoj07-20")
+    assert normalized is not None
+    image_url = normalized["image_url"]
     assert image_url is not None
     assert image_url == "https://images.example/image.jpg"
