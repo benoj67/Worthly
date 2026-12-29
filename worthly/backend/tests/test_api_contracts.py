@@ -509,3 +509,158 @@ def test_ebay_image_url_requires_https_and_rejects_credentials():
         schemas.EbayListingImport(**payload, image_url="http://images.example/item.jpg")
     with pytest.raises(ValueError):
         schemas.EbayListingImport(**payload, image_url="https://user@images.example/item.jpg")
+
+
+def test_affiliate_click_endpoint_records_privacy_safe_event(
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    def allow_click(_client_key: str) -> bool:
+        return True
+
+    monkeypatch.setattr(main, "_consume_affiliate_click_quota", allow_click)
+
+    response: Response = client.post(
+        "/api/affiliate-clicks",
+        json={
+            "retailer": "  Example Retailer  ",
+            "placement": "product_comparison",
+            "campaign": "  winter  ",
+        },
+    )
+
+    assert response.status_code == 202
+    assert response.json() == {"accepted": True}
+
+    session: Session = next(main.app.dependency_overrides[main.get_db]())
+    try:
+        event = session.query(models.AffiliateClick).one()
+        assert event.retailer == "Example Retailer"
+        assert event.placement == "product_comparison"
+        assert event.campaign == "winter"
+        assert event.product_id is None
+        assert "ip_address" not in models.AffiliateClick.__table__.columns
+        assert "user_agent" not in models.AffiliateClick.__table__.columns
+    finally:
+        session.close()
+
+
+def test_affiliate_click_endpoint_rejects_unknown_products(
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    def allow_click(_client_key: str) -> bool:
+        return True
+
+    monkeypatch.setattr(main, "_consume_affiliate_click_quota", allow_click)
+
+    response: Response = client.post(
+        "/api/affiliate-clicks",
+        json={
+            "product_id": 999,
+            "retailer": "Example Retailer",
+            "placement": "product_comparison",
+        },
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Product not found"}
+
+    session: Session = next(main.app.dependency_overrides[main.get_db]())
+    try:
+        assert session.query(models.AffiliateClick).count() == 0
+    finally:
+        session.close()
+
+
+def test_affiliate_click_endpoint_enforces_rate_limit_and_retry_after(
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    def deny_click(_client_key: str) -> bool:
+        return False
+
+    monkeypatch.setattr(main, "_consume_affiliate_click_quota", deny_click)
+
+    response: Response = client.post(
+        "/api/affiliate-clicks",
+        json={
+            "retailer": "Example Retailer",
+            "placement": "product_comparison",
+        },
+    )
+
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == str(main.AFFILIATE_CLICK_WINDOW_SECONDS)
+    assert response.json() == {"detail": "Too many click events. Please try again shortly."}
+
+
+def test_admin_affiliate_click_summary_aggregates_only_recent_events(
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
+    session: Session = next(main.app.dependency_overrides[main.get_db]())
+    try:
+        product = models.Product(
+            name="Affiliate Summary Product",
+            category="Electronics",
+        )
+        session.add(product)
+        session.flush()
+        product_id = product.id
+        now = datetime.now(UTC)
+        session.add_all(
+            [
+                models.AffiliateClick(
+                    product_id=product_id,
+                    retailer="eBay",
+                    placement="product_comparison",
+                    created_at=now - timedelta(days=1),
+                ),
+                models.AffiliateClick(
+                    product_id=product_id,
+                    retailer="eBay",
+                    placement="product_comparison",
+                    created_at=now - timedelta(days=3),
+                ),
+                models.AffiliateClick(
+                    retailer="Amazon",
+                    placement="amazon_search",
+                    created_at=now - timedelta(days=10),
+                ),
+                models.AffiliateClick(
+                    retailer="Old Retailer",
+                    placement="ebay_search",
+                    created_at=now - timedelta(days=40),
+                ),
+            ]
+        )
+        session.commit()
+    finally:
+        session.close()
+
+    response: Response = client.get(
+        "/api/admin/affiliate-clicks/summary",
+        headers={"Authorization": "Bearer test-admin-token"},
+    )
+
+    assert response.status_code == 200
+    summary: dict[str, Any] = response.json()
+    assert summary["last_7_days"] == 2
+    assert summary["last_30_days"] == 3
+    assert summary["by_retailer_30_days"] == [
+        {"retailer": "eBay", "clicks": 2},
+        {"retailer": "Amazon", "clicks": 1},
+    ]
+    assert summary["by_placement_30_days"] == [
+        {"placement": "product_comparison", "clicks": 2},
+        {"placement": "amazon_search", "clicks": 1},
+    ]
+    assert summary["top_products_30_days"] == [
+        {
+            "product_id": product_id,
+            "product_name": "Affiliate Summary Product",
+            "clicks": 2,
+        }
+    ]
