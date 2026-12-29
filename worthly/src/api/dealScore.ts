@@ -16,6 +16,5 @@ export async function getProductDealScore(
 ): Promise<DealScore | null> {
   return requestJson<DealScore | null>(`/api/products/${productId}/deal-score`, {
     fallbackMessage: 'Unable to retrieve deal score',
-    signal,
-  })
+    ...(signal ? { signal } : {}),  })
 }
