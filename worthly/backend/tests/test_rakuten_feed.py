@@ -150,9 +150,7 @@ def test_feed_accepts_prices_with_only_trailing_zeroes_beyond_cents():
         (7, "https://user:password@click.example/affiliate"),
     ],
 )
-def test_feed_rejects_unsafe_product_purchase_and_image_urls(
-    field_index: int, value: str
-):
+def test_feed_rejects_unsafe_product_purchase_and_image_urls(field_index: int, value: str):
     fields = _record().split("|")
     fields[field_index] = value
     source = "HDR|12345|Merchant|now\n" + "|".join(fields) + "\nTRL|1\n"
