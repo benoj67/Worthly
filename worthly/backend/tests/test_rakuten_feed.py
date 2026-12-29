@@ -5,7 +5,9 @@ import pytest
 from rakuten_feed import parse_product_catalog
 
 
-def _record(*, sale_price="89.99", retail_price="99.99", upc="012345678905"):
+def _record(
+    *, sale_price: str = "89.99", retail_price: str = "99.99", upc: str = "012345678905"
+) -> str:
     fields = [
         "123",
         "Example Laptop",
