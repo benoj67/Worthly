@@ -567,6 +567,7 @@ def test_token_rejects_invalid_oauth_payload(
 ):
     monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
     monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "client-secret")
+
     def fake_request(*args: Any, **kwargs: Any) -> dict[str, Any]:
         return payload
 
