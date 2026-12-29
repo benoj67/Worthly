@@ -11,7 +11,7 @@ import ebay_api
 
 
 @pytest.fixture(autouse=True)
-def reset_public_search_state(monkeypatch):
+def reset_public_search_state(monkeypatch: pytest.MonkeyPatch):
     ebay_api.clear_token_cache()
     ebay_api.clear_public_search_cache()
     monkeypatch.delenv("EBAY_CLIENT_ID", raising=False)
@@ -21,7 +21,7 @@ def reset_public_search_state(monkeypatch):
     ebay_api.clear_public_search_cache()
 
 
-def test_public_search_caches_normalized_queries(monkeypatch):
+def test_public_search_caches_normalized_queries(monkeypatch: pytest.MonkeyPatch):
     calls = []
 
     def fake_search(query, limit=20, offset=0, sort="bestMatch", filters=None):
@@ -36,7 +36,7 @@ def test_public_search_caches_normalized_queries(monkeypatch):
     assert calls == [("rtx 5070", 20, 0, "bestMatch")]
 
 
-def test_public_search_limits_requests_per_client(monkeypatch):
+def test_public_search_limits_requests_per_client(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         ebay_api,
         "search_items",
@@ -52,7 +52,7 @@ def test_public_search_limits_requests_per_client(monkeypatch):
     assert error.value.status_code == 429
 
 
-def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypatch):
+def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypatch: pytest.MonkeyPatch):
     calls = []
 
     def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch", filters=None):
@@ -66,7 +66,7 @@ def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypa
     assert calls == [("", 20, 0, "012345678905", "bestMatch")]
 
 
-def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypatch):
+def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypatch: pytest.MonkeyPatch):
     calls = []
 
     def fake_search(query, limit=20, offset=0, sort="bestMatch", filters=None):
@@ -79,7 +79,7 @@ def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypat
     assert calls == [("012345678906", 20, 0, "bestMatch")]
 
 
-def test_public_search_supports_pagination_and_caches_each_page(monkeypatch):
+def test_public_search_supports_pagination_and_caches_each_page(monkeypatch: pytest.MonkeyPatch):
     calls = []
 
     def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch", filters=None):
@@ -126,7 +126,7 @@ def test_public_search_rejects_invalid_page_boundaries():
     assert error.value.status_code == 400
 
 
-def test_public_search_keeps_sort_orders_in_separate_cache_entries(monkeypatch):
+def test_public_search_keeps_sort_orders_in_separate_cache_entries(monkeypatch: pytest.MonkeyPatch):
     calls = []
 
     def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch", filters=None):
@@ -166,7 +166,7 @@ def test_public_search_rejects_unsupported_sort_order():
     assert error.value.status_code == 400
 
 
-def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(monkeypatch):
+def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(ebay_api, "_PUBLIC_SEARCH_MAX_CLIENTS", 2)
     monkeypatch.setattr(
         ebay_api,
@@ -187,7 +187,7 @@ def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(
     assert set(ebay_api._public_search_requests) == {"client-4"}
 
 
-def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch):
+def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch: pytest.MonkeyPatch):
     import threading
     from concurrent.futures import ThreadPoolExecutor
 
@@ -216,7 +216,7 @@ def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch):
     assert ebay_api._public_search_inflight == {}
 
 
-def test_public_search_shares_failure_and_allows_retry(monkeypatch):
+def test_public_search_shares_failure_and_allows_retry(monkeypatch: pytest.MonkeyPatch):
     import threading
     from concurrent.futures import ThreadPoolExecutor
 
