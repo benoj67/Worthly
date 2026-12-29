@@ -22,7 +22,7 @@ from database import Base
 
 
 @pytest.fixture
-def client: TestClient() -> Iterator[TestClient]:
+def client() -> Iterator[TestClient]:
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
