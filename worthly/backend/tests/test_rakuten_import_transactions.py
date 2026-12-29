@@ -11,7 +11,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 import models
@@ -278,6 +278,9 @@ def test_import_rejects_cross_type_gtin_collision_without_attaching_offer(
     import_session: tuple[Session, int],
 ) -> None:
     db, retailer_id = import_session
+    # Simulate a legacy database state from before the cross-type GTIN-family
+    # uniqueness index was introduced. The importer must still fail closed.
+    db.execute(text("DROP INDEX uq_product_identifiers_gtin_family"))
     products = [
         models.Product(
             name=f"Existing Product {index}", brand="Example Brand", category="Computers"
