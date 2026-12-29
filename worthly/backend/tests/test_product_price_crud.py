@@ -1,0 +1,150 @@
+import os
+import sys
+from collections.abc import Iterator
+from decimal import Decimal
+from pathlib import Path
+
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
+import crud
+import models
+import schemas
+from database import Base
+
+
+@pytest.fixture
+def db() -> Iterator[Session]:
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session: Session = sessionmaker(bind=engine)()
+    try:
+        yield session
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_create_product_is_idempotent_for_matching_name_brand_and_model(db: Session):
+    original = crud.create_product(
+        db,
+        schemas.ProductCreate(
+            name="Example Laptop",
+            brand="Example",
+            category="Computers",
+            model_number="EX-100",
+        ),
+    )
+
+    duplicate = crud.create_product(
+        db,
+        schemas.ProductCreate(
+            name="example laptop",
+            brand="example",
+            category="Computers",
+            model_number="ex-100",
+        ),
+    )
+
+    assert duplicate.id == original.id
+    assert db.query(models.Product).count() == 1
+
+
+def test_create_product_does_not_merge_different_brands(db: Session):
+    crud.create_product(
+        db,
+        schemas.ProductCreate(name="Wireless Mouse", brand="Brand A", category="Accessories"),
+    )
+    second = crud.create_product(
+        db,
+        schemas.ProductCreate(name="Wireless Mouse", brand="Brand B", category="Accessories"),
+    )
+
+    assert db.query(models.Product).count() == 2
+    assert second.brand == "Brand B"
+
+
+def test_create_product_price_rejects_missing_product_or_retailer(db: Session):
+    price = schemas.ProductPriceCreate(
+        product_id=999,
+        retailer_id=999,
+        price=Decimal("19.99"),
+    )
+
+    assert crud.create_product_price(db, price) is None
+    assert db.query(models.ProductPrice).count() == 0
+
+
+def test_create_product_price_deduplicates_unchanged_observations(db: Session):
+    product = models.Product(name="USB Cable", category="Accessories")
+    retailer = models.Retailer(name="Example Retailer")
+    db.add_all([product, retailer])
+    db.commit()
+
+    price = schemas.ProductPriceCreate(
+        product_id=product.id,
+        retailer_id=retailer.id,
+        price=Decimal("12.99"),
+        currency="cad",
+        product_url="https://example.com/usb-cable",
+    )
+
+    first = crud.create_product_price(db, price)
+    repeated = crud.create_product_price(db, price)
+
+    assert first is not None
+    assert repeated is not None
+    assert repeated.id == first.id
+    assert repeated.currency == "CAD"
+    assert db.query(models.ProductPrice).count() == 1
+
+
+@pytest.mark.parametrize(
+    ("updated_price", "updated_currency", "in_stock"),
+    [
+        (Decimal("14.99"), "CAD", True),
+        (Decimal("12.99"), "USD", True),
+        (Decimal("12.99"), "CAD", False),
+    ],
+)
+def test_create_product_price_records_meaningful_changes(
+    db: Session,
+    updated_price: Decimal,
+    updated_currency: str,
+    in_stock: bool,
+):
+    product = models.Product(name="USB Cable", category="Accessories")
+    retailer = models.Retailer(name="Example Retailer")
+    db.add_all([product, retailer])
+    db.commit()
+
+    original = schemas.ProductPriceCreate(
+        product_id=product.id,
+        retailer_id=retailer.id,
+        price=Decimal("12.99"),
+        currency="CAD",
+        in_stock=True,
+    )
+    first = crud.create_product_price(db, original)
+    changed = crud.create_product_price(
+        db,
+        schemas.ProductPriceCreate(
+            product_id=product.id,
+            retailer_id=retailer.id,
+            price=updated_price,
+            currency=updated_currency,
+            in_stock=in_stock,
+        ),
+    )
+
+    assert first is not None
+    assert changed is not None
+    assert changed.id != first.id
+    assert db.query(models.ProductPrice).count() == 2
+    assert changed.price == updated_price
+    assert changed.currency == updated_currency
+    assert changed.in_stock is in_stock
