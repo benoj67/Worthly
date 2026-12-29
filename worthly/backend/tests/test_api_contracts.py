@@ -1326,12 +1326,14 @@ def test_admin_retailer_status_routes_return_safe_configuration(
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
     if path.endswith("amazon/status"):
         monkeypatch.setattr(
-            main.amazon_api, "configuration_status",
+            main.amazon_api,
+            "configuration_status",
             lambda: {"configured": False, "marketplace": "www.amazon.ca"},
         )
     else:
         monkeypatch.setattr(
-            main.ebay_api, "configuration_status",
+            main.ebay_api,
+            "configuration_status",
             lambda: {"configured": False, "marketplace_id": "EBAY_CA"},
         )
 
