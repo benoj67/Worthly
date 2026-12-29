@@ -53,4 +53,4 @@ source_paths = [
   "rakuten_import.py",
 ]
 also_copy = ["models.py", "database.py"]
-pytest_add_cli_args_test_selection = ["tests"]
+pytest_add_cli_args_test_selection = ["tests", "--ignore=tests/test_postgres_integration.py"]
