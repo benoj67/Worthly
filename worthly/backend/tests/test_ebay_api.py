@@ -1,11 +1,16 @@
 import os
 import sys
+from typing import Any
 from pathlib import Path
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
+
+# These tests intentionally exercise private cache and normalization helpers.
+# Keep that white-box coverage explicit while preserving strict typing elsewhere.
+# pyright: reportPrivateUsage=false
 
 import ebay_api
 
@@ -39,9 +44,11 @@ def test_missing_credentials_fail_closed():
 def test_search_supports_price_and_newest_sort_orders(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
-    requested_urls = []
+    requested_urls: list[str] = []
 
-    def fake_request(url, headers, body=None):
+    def fake_request(
+        url: str, headers: dict[str, str], body: bytes | None = None
+    ) -> dict[str, Any]:
         requested_urls.append(url)
         if url == ebay_api.EBAY_TOKEN_URL:
             return {"access_token": "temporary-token", "expires_in": 7200}
@@ -60,7 +67,7 @@ def test_search_supports_price_and_newest_sort_orders(monkeypatch: pytest.Monkey
 def test_search_mints_application_token_and_uses_canadian_marketplace(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
-    calls = []
+    calls: list[Any] = []
 
     def fake_request(url, headers, body=None):
         calls.append((url, headers, body))
@@ -187,7 +194,7 @@ def test_public_search_passes_supported_marketplace_filters(monkeypatch: pytest.
     ebay_api.clear_public_search_cache()
     captured = []
 
-    def fake_search(query, **kwargs):
+    def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
         captured.append((query, kwargs))
         return {"total": 0, "items": []}
 
@@ -226,7 +233,7 @@ def test_public_search_passes_supported_marketplace_filters(monkeypatch: pytest.
         {"min_price": "500", "max_price": "100"},
     ],
 )
-def test_public_search_rejects_invalid_marketplace_filters(kwargs):
+def test_public_search_rejects_invalid_marketplace_filters(kwargs: dict[str, str]):
     with pytest.raises(ebay_api.EbayApiError) as error:
         ebay_api.search_public_items("laptop", client_key="invalid-filter-test", **kwargs)
     assert error.value.status_code == 400
