@@ -808,3 +808,42 @@ def test_catalogue_marketplace_search_forwards_filters_and_returns_count(
         "offset": 50,
         "sort_by": "price",
     }
+
+
+def test_price_intelligence_endpoints_return_not_found_for_unknown_products(
+    client: ApiTestClient,
+):
+    analytics: Response = client.get("/api/products/99999/analytics")
+    deal_score: Response = client.get("/api/products/99999/deal-score")
+
+    assert analytics.status_code == 404
+    assert analytics.json()["detail"] == "Product not found"
+    assert deal_score.status_code == 404
+    assert deal_score.json()["detail"] == "Product not found"
+
+
+def test_price_intelligence_endpoints_handle_products_without_price_history(
+    client: ApiTestClient,
+):
+    from main import get_db
+
+    session: Session = next(main.app.dependency_overrides[get_db]())
+    product = models.Product(name="New Catalogue Product", category="Computers")
+    session.add(product)
+    session.commit()
+    product_id = product.id
+    session.close()
+
+    analytics: Response = client.get(f"/api/products/{product_id}/analytics")
+    deal_score: Response = client.get(f"/api/products/{product_id}/deal-score")
+
+    assert analytics.status_code == 200
+    assert analytics.json() == {
+        "price_count": 0,
+        "current_price": None,
+        "average_price": None,
+        "lowest_price": None,
+        "highest_price": None,
+    }
+    assert deal_score.status_code == 200
+    assert deal_score.json() is None
