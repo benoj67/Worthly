@@ -1160,11 +1160,10 @@ def test_rakuten_import_rejects_merchant_mismatch_without_importing(
     client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
 ):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
-    monkeypatch.setattr(
-        main,
-        "import_rakuten_catalog",
-        lambda *args: pytest.fail("Importer must not run for a mismatched merchant"),
-    )
+    def unexpected_import(*args: Any, **kwargs: Any) -> None:
+        pytest.fail("Importer must not run for a mismatched merchant")
+
+    monkeypatch.setattr(main, "import_rakuten_catalog", unexpected_import)
     response: Response = client.post(
         "/api/admin/imports/rakuten?retailer_id=7&expected_merchant_id=other",
         headers=_admin_headers(),
