@@ -11,8 +11,8 @@ import json
 import os
 import threading
 import time
-from typing import Any, cast
 from collections import deque
+from typing import Any, cast
 from concurrent.futures import Future
 from decimal import Decimal, InvalidOperation
 from urllib.error import HTTPError, URLError
