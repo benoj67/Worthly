@@ -12,7 +12,7 @@ typeCheckingMode = "strict"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra -W error::starlette.exceptions.StarletteDeprecationWarning"
 markers = [
   "integration: tests that use Docker-backed external services",
   "database: tests requiring the full SQLAlchemy CRUD application",
