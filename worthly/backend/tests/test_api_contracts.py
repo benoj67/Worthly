@@ -1386,7 +1386,7 @@ def test_rakuten_upload_routes_translate_corrupt_gzip(
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
     response: Response = client.post(
         (
-            f"/api/admin/imports/rakuten/preview?retailer_id=1&expected_merchant_id=12345"
+            "/api/admin/imports/rakuten/preview?retailer_id=1&expected_merchant_id=12345"
             if endpoint == "preview"
             else "/api/admin/imports/rakuten?retailer_id=1&expected_merchant_id=12345"
         ),
