@@ -470,9 +470,9 @@ def test_request_json_returns_decoded_object(monkeypatch: pytest.MonkeyPatch):
             return b'{"access_token":"token"}'
 
     monkeypatch.setattr(amazon_api, "urlopen", lambda *args, **kwargs: FakeResponse())
-    assert amazon_api._request_json(
-        amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth"
-    ) == {"access_token": "token"}
+    assert amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth") == {
+        "access_token": "token"
+    }
 
 
 def test_request_json_rejects_non_object_and_invalid_json_responses(
@@ -533,9 +533,7 @@ def test_request_json_translates_unclassified_http_errors(
 
 
 @pytest.mark.parametrize("failure", ["url", "timeout"])
-def test_request_json_translates_network_failures(
-    monkeypatch: pytest.MonkeyPatch, failure: str
-):
+def test_request_json_translates_network_failures(monkeypatch: pytest.MonkeyPatch, failure: str):
     from urllib.error import URLError
 
     def fail(*args: Any, **kwargs: Any) -> None:
@@ -545,9 +543,7 @@ def test_request_json_translates_network_failures(
 
     monkeypatch.setattr(amazon_api, "urlopen", fail)
     with pytest.raises(amazon_api.AmazonApiError, match="Unable to reach Amazon"):
-        amazon_api._request_json(
-            amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth"
-        )
+        amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth")
 
 
 def test_token_rejects_unsupported_credential_version(monkeypatch: pytest.MonkeyPatch):
