@@ -61,7 +61,9 @@ def test_search_supports_price_and_newest_sort_orders(monkeypatch: pytest.Monkey
     assert "sort=" not in requested_urls[3]
 
 
-def test_search_mints_application_token_and_uses_canadian_marketplace(monkeypatch: pytest.MonkeyPatch):
+def test_search_mints_application_token_and_uses_canadian_marketplace(
+    monkeypatch: pytest.MonkeyPatch,
+):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
     calls: list[Any] = []
@@ -163,6 +165,7 @@ def test_get_item_gtin_requests_compact_details(monkeypatch: pytest.MonkeyPatch)
 def test_get_item_gtin_returns_none_when_not_supplied(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
+
     def fake_request(
         url: str, headers: dict[str, str], body: bytes | None = None
     ) -> dict[str, Any]:
