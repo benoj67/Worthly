@@ -219,7 +219,9 @@ def test_admin_write_routes_reject_missing_credentials(
     assert response.headers["www-authenticate"] == "Bearer"
 
 
-def test_amazon_upstream_failure_is_returned_as_safe_api_error(client: TestClient, monkeypatch):
+def test_amazon_upstream_failure_is_returned_as_safe_api_error(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
     def fail_search(*args: Any, **kwargs: Any) -> None:
         raise amazon_api.AmazonApiError("Amazon catalogue access is unavailable.", 503)
 
@@ -230,7 +232,9 @@ def test_amazon_upstream_failure_is_returned_as_safe_api_error(client: TestClien
     assert response.json() == {"detail": "Amazon catalogue access is unavailable."}
 
 
-def test_affiliate_click_endpoint_rate_limits_repeated_client_events(client: TestClient, monkeypatch):
+def test_affiliate_click_endpoint_rate_limits_repeated_client_events(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
     monkeypatch.setattr(main, "AFFILIATE_CLICK_MAX_REQUESTS", 1)
     monkeypatch.setattr(main, "AFFILIATE_CLICK_WINDOW_SECONDS", 60)
 
