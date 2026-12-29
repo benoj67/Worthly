@@ -37,7 +37,7 @@ def test_public_search_caches_normalized_queries(
         limit: int = 20,
         offset: int = 0,
         sort: str = "bestMatch",
-        filters: list[str] | None = None
+        filters: list[str] | None = None,
     ) -> dict[str, Any]:
         calls.append((query, limit, offset, sort))
         return {"items": [{"title": "Example"}], "total": 1}
@@ -77,7 +77,7 @@ def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(
         offset: int = 0,
         gtin: str | None = None,
         sort: str = "bestMatch",
-        filters: list[str] | None = None
+        filters: list[str] | None = None,
     ) -> dict[str, Any]:
         calls.append((query, limit, offset, gtin, sort))
         return {"items": [], "total": 0}
@@ -99,7 +99,7 @@ def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(
         limit: int = 20,
         offset: int = 0,
         sort: str = "bestMatch",
-        filters: list[str] | None = None
+        filters: list[str] | None = None,
     ) -> dict[str, Any]:
         calls.append((query, limit, offset, sort))
         return {"items": [], "total": 0}
@@ -119,7 +119,7 @@ def test_public_search_supports_pagination_and_caches_each_page(monkeypatch: pyt
         offset: int = 0,
         gtin: str | None = None,
         sort: str = "bestMatch",
-        filters: list[str] | None = None
+        filters: list[str] | None = None,
     ) -> dict[str, Any]:
         calls.append((query, limit, offset, gtin, sort))
         return {"items": [{"title": f"Result {offset}"}], "total": 45}
@@ -173,7 +173,7 @@ def test_public_search_keeps_sort_orders_in_separate_cache_entries(monkeypatch: 
         offset: int = 0,
         gtin: str | None = None,
         sort: str = "bestMatch",
-        filters: list[str] | None = None
+        filters: list[str] | None = None,
     ) -> dict[str, Any]:
         calls.append(sort)
         return {"items": [], "total": 0, "sort": sort}
@@ -247,7 +247,7 @@ def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch: p
         limit: int = 20,
         offset: int = 0,
         sort: str = "bestMatch",
-        filters: list[str] | None = None
+        filters: list[str] | None = None,
     ) -> dict[str, Any]:
         calls.append(query)
         started.set()
@@ -282,7 +282,7 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch: pytest.Monke
         limit: int = 20,
         offset: int = 0,
         sort: str = "bestMatch",
-        filters: list[str] | None = None
+        filters: list[str] | None = None,
     ) -> dict[str, Any]:
         calls.append(query)
         if len(calls) == 1:
