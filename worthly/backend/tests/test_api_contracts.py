@@ -1290,9 +1290,11 @@ def test_product_identifier_routes_cover_create_read_and_conflict(
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
     session: Session = next(main.app.dependency_overrides[main.get_db]())
     product = models.Product(name="Identifier API Product", category="Electronics")
-    session.add(product)
+    other_product = models.Product(name="Other Identifier Product", category="Electronics")
+    session.add_all([product, other_product])
     session.commit()
     product_id = product.id
+    other_product_id = other_product.id
     session.close()
 
     payload = {"identifier_type": "GTIN", "identifier_value": "4006381333931"}
@@ -1301,7 +1303,7 @@ def test_product_identifier_routes_cover_create_read_and_conflict(
     )
     listed: Response = client.get(f"/api/products/{product_id}/identifiers")
     duplicate: Response = client.post(
-        f"/api/products/{product_id}/identifiers", headers=_admin_headers(), json=payload
+        f"/api/products/{other_product_id}/identifiers", headers=_admin_headers(), json=payload
     )
     missing: Response = client.get("/api/products/999999/identifiers")
 
@@ -1383,7 +1385,11 @@ def test_rakuten_upload_routes_translate_corrupt_gzip(
 ):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
     response: Response = client.post(
-        f"/api/admin/imports/rakuten/{endpoint}?retailer_id=1&expected_merchant_id=12345",
+        (
+            f"/api/admin/imports/rakuten/preview?retailer_id=1&expected_merchant_id=12345"
+            if endpoint == "preview"
+            else "/api/admin/imports/rakuten?retailer_id=1&expected_merchant_id=12345"
+        ),
         headers=_admin_headers(),
         content=body,
     )
