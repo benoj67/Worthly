@@ -5,10 +5,10 @@ import os
 import secrets
 import threading
 import time
-from urllib.parse import urlsplit
 from collections import deque
 from collections.abc import Iterator
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
