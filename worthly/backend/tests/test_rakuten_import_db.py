@@ -23,7 +23,7 @@ def db() -> Iterator[Session]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)
     session_factory = sessionmaker(bind=engine)
-    session = session_factory()
+    session: Session = session_factory()
     try:
         yield session
     finally:
@@ -74,7 +74,9 @@ def catalog(*items: RakutenProduct, is_delta: bool = False) -> ParsedCatalog:
     )
 
 
-def test_import_creates_product_offer_identifier_and_price(db, retailer):
+def test_import_creates_product_offer_identifier_and_price(
+    db: Session, retailer: models.Retailer
+):
     result = import_rakuten_catalog(db, catalog(product_record()), retailer.id)
 
     product = db.query(models.Product).one()
@@ -166,7 +168,9 @@ def test_conflicting_offer_identity_rolls_back_entire_import(db: Session, retail
     assert db.query(models.ProductPrice).count() == 0
 
 
-def _add_mpn_product(db: Session, *, name, brand, mpn="SHARED-MPN"):
+def _add_mpn_product(
+    db: Session, *, name: str, brand: str, mpn: str = "SHARED-MPN"
+) -> models.Product:
     product = models.Product(name=name, brand=brand, category="Computers")
     db.add(product)
     db.flush()
