@@ -3,6 +3,7 @@
 import os
 import sys
 from collections.abc import Iterator
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -121,8 +122,6 @@ def test_reimport_updates_existing_offer_without_duplicate_unchanged_price(
 def test_delta_deletion_deactivates_offer_without_creating_a_price(
     import_session: tuple[Session, int],
 ) -> None:
-    from dataclasses import replace
-
     db, retailer_id = import_session
     import_rakuten_catalog(db, _catalog(_product()), retailer_id)
     deletion = replace(
@@ -155,3 +154,87 @@ def test_import_rejects_missing_retailer_without_writing_data(
     assert db.query(models.Product).count() == 0
     assert db.query(models.RetailerOffer).count() == 0
     assert db.query(models.ProductPrice).count() == 0
+
+
+
+def test_import_matches_existing_product_by_valid_upc_and_enriches_image(
+    import_session: tuple[Session, int],
+) -> None:
+    db, retailer_id = import_session
+    product = models.Product(name="Existing Laptop", brand="Example Brand", category="Computers")
+    db.add(product)
+    db.flush()
+    db.add(
+        models.ProductIdentifier(
+            product_id=product.id,
+            identifier_type="UPC",
+            identifier_value="012345678905",
+            normalized_value="012345678905",
+            source="existing-catalogue",
+        )
+    )
+    db.commit()
+
+    result = import_rakuten_catalog(db, _catalog(_product()), retailer_id)
+
+    assert result["matched_products"] == 1
+    assert result["created_products"] == 0
+    assert db.query(models.Product).count() == 1
+    assert product.image_url == "https://example.com/image.jpg"
+    assert db.query(models.RetailerOffer).one().product_id == product.id
+
+
+def test_import_matches_mpn_only_when_manufacturer_brand_matches(
+    import_session: tuple[Session, int],
+) -> None:
+    db, retailer_id = import_session
+    product = models.Product(name="Existing Laptop", brand="Example Brand", category="Computers")
+    db.add(product)
+    db.flush()
+    db.add(
+        models.ProductIdentifier(
+            product_id=product.id,
+            identifier_type="MPN",
+            identifier_value="MODEL-123",
+            normalized_value="MODEL123",
+            source="existing-catalogue",
+        )
+    )
+    db.commit()
+    item = replace(_product(), upc="", brand=" example brand ")
+
+    result = import_rakuten_catalog(db, _catalog(item), retailer_id)
+
+    assert result["matched_products"] == 1
+    assert result["created_products"] == 0
+    assert db.query(models.Product).count() == 1
+    assert db.query(models.RetailerOffer).one().product_id == product.id
+
+
+def test_import_does_not_match_mpn_across_different_brands(
+    import_session: tuple[Session, int],
+) -> None:
+    db, retailer_id = import_session
+    product = models.Product(
+        name="Other Manufacturer Laptop", brand="Other Brand", category="Computers"
+    )
+    db.add(product)
+    db.flush()
+    db.add(
+        models.ProductIdentifier(
+            product_id=product.id,
+            identifier_type="MPN",
+            identifier_value="MODEL-123",
+            normalized_value="MODEL123",
+            source="existing-catalogue",
+        )
+    )
+    db.commit()
+    item = replace(_product(), upc="")
+
+    result = import_rakuten_catalog(db, _catalog(item), retailer_id)
+
+    assert result["matched_products"] == 0
+    assert result["created_products"] == 1
+    assert db.query(models.Product).count() == 2
+    assert db.query(models.RetailerOffer).one().product_id != product.id
