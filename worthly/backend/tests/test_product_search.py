@@ -182,7 +182,7 @@ def test_catalogue_duplicate_candidates_limit_groups():
     try:
         session.add_all(
             [models.Product(name="Duplicate", brand="Brand", category="Test") for _ in range(2)]
-            + [models.Product(name="Other", brand="Brand", category="Test") for i in range(2)]
+            + [models.Product(name="Other", brand="Brand", category="Test") for _ in range(2)]
         )
         session.commit()
 
