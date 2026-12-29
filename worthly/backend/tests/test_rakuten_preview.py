@@ -155,3 +155,15 @@ def test_preview_rejects_invalid_trailer_without_database_writes(db):
     assert error.value.status_code == 400
     assert "declares 2 products" in error.value.detail
     assert session.query(models.Product).count() == 0
+
+
+def test_preview_rejects_oversized_stream_before_buffering_entire_upload(db, monkeypatch):
+    session, retailer = db
+    monkeypatch.setattr("main.MAX_RAKUTEN_FEED_BYTES", 4)
+
+    with pytest.raises(HTTPException) as error:
+        call_preview(session, retailer.id, b"12345")
+
+    assert error.value.status_code == 413
+    assert error.value.detail == "Feed exceeds the 0 MB upload limit."
+    assert session.query(models.Product).count() == 0
