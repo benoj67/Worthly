@@ -12,17 +12,17 @@ type AppErrorBoundaryState = {
 }
 
 export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorBoundaryState> {
-  state: AppErrorBoundaryState = { hasError: false }
+  override state: AppErrorBoundaryState = { hasError: false }
 
-  static getDerivedStateFromError(): AppErrorBoundaryState {
+  static override getDerivedStateFromError(): AppErrorBoundaryState {
     return { hasError: true }
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo): void {
+  override componentDidCatch(error: Error, info: ErrorInfo): void {
     captureMonitoringException(error, info.componentStack)
   }
 
-  render(): ReactNode {
+  override render(): ReactNode {
     return this.state.hasError ? this.props.fallback : this.props.children
   }
 }
