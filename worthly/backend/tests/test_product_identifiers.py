@@ -297,3 +297,135 @@ def test_database_rejects_cross_type_gtin_family_duplicates():
     finally:
         session.close()
         engine.dispose()
+
+
+@pytest.mark.database
+@pytest.mark.parametrize(
+    ("identifier_type", "identifier_value"),
+    [
+        ("ASIN", "B000123456"),
+        ("ISBN", "0306406152"),
+    ],
+)
+def test_asin_and_isbn_are_globally_unique_across_products(
+    identifier_type: IdentifierType, identifier_value: str
+):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    import crud
+    import models
+    from database import Base
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+    try:
+        products = [
+            models.Product(name="Global Identifier One", category="Books"),
+            models.Product(name="Global Identifier Two", category="Books"),
+        ]
+        session.add_all(products)
+        session.commit()
+        payload = ProductIdentifierCreate(
+            identifier_type=identifier_type,
+            identifier_value=identifier_value,
+        )
+
+        first = crud.create_product_identifier(session, products[0].id, payload)
+        duplicate = crud.create_product_identifier(session, products[1].id, payload)
+
+        assert first is not None
+        assert duplicate is None
+        assert session.query(models.ProductIdentifier).count() == 1
+    finally:
+        session.close()
+        engine.dispose()
+
+
+@pytest.mark.database
+def test_create_identifier_returns_none_for_missing_product():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    import crud
+    from database import Base
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+    try:
+        payload = ProductIdentifierCreate(
+            identifier_type="GTIN",
+            identifier_value="4006381333931",
+        )
+        assert crud.create_product_identifier(session, 999999, payload) is None
+    finally:
+        session.close()
+        engine.dispose()
+
+
+@pytest.mark.database
+def test_create_identifier_rolls_back_integrity_race():
+    from sqlalchemy import create_engine, event
+    from sqlalchemy.orm import Session, sessionmaker
+
+    import crud
+    import models
+    from database import Base
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    session: Session = sessionmaker(bind=engine)()
+    try:
+        product = models.Product(name="Race Product", category="Electronics")
+        session.add(product)
+        session.commit()
+
+        def inject_competing_insert(
+            current: Session, flush_context: object, instances: object
+        ) -> None:
+            if current.info.get("duplicate_injected"):
+                return
+            pending = next(
+                (item for item in current.new if isinstance(item, models.ProductIdentifier)),
+                None,
+            )
+            if pending is None:
+                return
+            current.info["duplicate_injected"] = True
+            current.add(
+                models.ProductIdentifier(
+                    product_id=pending.product_id,
+                    identifier_type=pending.identifier_type,
+                    identifier_value=pending.identifier_value,
+                    normalized_value=pending.normalized_value,
+                    source="concurrent-import",
+                )
+            )
+
+        event.listen(session, "before_flush", inject_competing_insert)
+        result = crud.create_product_identifier(
+            session,
+            product.id,
+            ProductIdentifierCreate(
+                identifier_type="GTIN",
+                identifier_value="4006381333931",
+            ),
+        )
+        event.remove(session, "before_flush", inject_competing_insert)
+
+        assert result is None
+        assert session.query(models.ProductIdentifier).count() == 0
+        assert session.info["duplicate_injected"] is True
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def test_rejects_isbn_13_with_invalid_gs1_check_digit():
+    with pytest.raises(ValidationError, match="ISBN-13 has an invalid GS1 check digit"):
+        ProductIdentifierCreate(
+            identifier_type="ISBN",
+            identifier_value="9780306406158",
+        )

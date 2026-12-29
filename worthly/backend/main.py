@@ -149,9 +149,6 @@ def _parse_cors_origins(configured: str | None) -> list[str]:
         if origin not in origins:
             origins.append(origin)
 
-    if not origins:
-        raise RuntimeError("WORTHLY_CORS_ORIGINS must contain at least one valid origin.")
-
     return origins
 
 

@@ -175,17 +175,10 @@ def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str)
             )
             raise AmazonApiError(message, status_code=503) from None
         if exc.code in (401, 403):
-            if stage == "oauth":
-                message = (
-                    "Amazon OAuth rejected the Credential ID/Secret. Verify that both values "
-                    "belong to the same Creators API credential, that the secret was rotated "
-                    "correctly, and that version 3.1 is selected."
-                )
-            else:
-                message = (
-                    "Amazon OAuth succeeded, but the Creators API denied the catalogue request. "
-                    "Check the Partner Tag mapping and Amazon.ca Creators API eligibility."
-                )
+            message = (
+                "Amazon OAuth succeeded, but the Creators API denied the catalogue request. "
+                "Check the Partner Tag mapping and Amazon.ca Creators API eligibility."
+            )
             detail = f" (Amazon reason: {reason})" if isinstance(reason, str) else ""
             raise AmazonApiError(message + detail, status_code=503) from None
         if exc.code == 400 and stage == "catalog":

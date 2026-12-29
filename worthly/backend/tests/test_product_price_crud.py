@@ -148,3 +148,63 @@ def test_create_product_price_records_meaningful_changes(
     assert changed.price == updated_price
     assert changed.currency == updated_currency
     assert changed.in_stock is in_stock
+
+
+def test_get_products_supports_category_sort_and_filters(db: Session):
+    db.add_all(
+        [
+            models.Product(name="Zebra Mouse", brand="Brand Z", category="Accessories"),
+            models.Product(name="Alpha Keyboard", brand="Brand A", category="Accessories"),
+            models.Product(name="Graphics Card", brand="Brand G", category="Computers"),
+        ]
+    )
+    db.commit()
+
+    by_category = crud.get_products(db, category="Accessories", sort_by="category")
+    by_name = crud.get_products(db, search="Brand A", sort_by="name")
+    newest = crud.get_products(db, sort_by="newest")
+
+    assert [product.name for product in by_category] == ["Alpha Keyboard", "Zebra Mouse"]
+    assert [product.name for product in by_name] == ["Alpha Keyboard"]
+    assert newest[0].name == "Graphics Card"
+
+
+def test_create_retailer_returns_existing_case_insensitive_match(db: Session):
+    original = crud.create_retailer(
+        db,
+        schemas.RetailerCreate(name="Example Retailer", website="https://example.com"),
+    )
+    duplicate = crud.create_retailer(
+        db,
+        schemas.RetailerCreate(name="example retailer", website="https://updated.example"),
+    )
+
+    assert duplicate.id == original.id
+    assert db.query(models.Retailer).count() == 1
+    assert duplicate.website == "https://example.com"
+
+
+def test_product_deal_score_returns_none_without_price_history(db: Session):
+    product = models.Product(name="Unpriced Product", category="Electronics")
+    db.add(product)
+    db.commit()
+
+    assert crud.get_product_deal_score(db, product.id) is None
+
+
+def test_database_module_fails_fast_without_database_url(monkeypatch: pytest.MonkeyPatch):
+    import runpy
+
+    import database
+
+    source_path = Path(database.__file__)
+    original_getenv = os.getenv
+
+    def missing_database_url(key: str, default: str | None = None) -> str | None:
+        if key == "DATABASE_URL":
+            return None
+        return original_getenv(key, default)
+
+    monkeypatch.setattr(os, "getenv", missing_database_url)
+    with pytest.raises(RuntimeError, match="DATABASE_URL is missing"):
+        runpy.run_path(str(source_path), run_name="database_without_url")

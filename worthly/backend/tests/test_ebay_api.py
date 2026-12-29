@@ -542,3 +542,53 @@ def test_public_search_removes_failed_inflight_request_and_allows_retry(
         "total": 0,
     }
     assert calls == 2
+
+
+def test_ebay_api_rejects_malformed_url_port():
+    with pytest.raises(ebay_api.EbayApiError, match="URL is invalid"):
+        ebay_api._request_json("https://api.ebay.com:invalid/identity/v1/oauth2/token", {})
+
+
+def test_public_search_translates_decimal_quantization_failure(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from decimal import localcontext
+
+    def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
+        return {"items": [], "total": 0}
+
+    monkeypatch.setattr(ebay_api, "search_items", fake_search)
+    with localcontext() as context:
+        context.prec = 1
+        with pytest.raises(ebay_api.EbayApiError, match="Enter a valid price in CAD"):
+            ebay_api.search_public_items(
+                "laptop",
+                client_key="decimal-client",
+                min_price="12.34",
+            )
+
+
+def test_application_token_rechecks_cache_after_acquiring_lock(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
+    monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
+
+    class TokenRaceLock:
+        def __enter__(self) -> "TokenRaceLock":
+            ebay_api._cached_token = "token-refreshed-by-another-thread"
+            ebay_api._token_expires_at = ebay_api.time.monotonic() + 3600
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    monkeypatch.setattr(ebay_api, "_cached_token", None)
+    monkeypatch.setattr(ebay_api, "_token_expires_at", 0.0)
+    monkeypatch.setattr(ebay_api, "_token_lock", TokenRaceLock())
+
+    def unexpected_request(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        raise AssertionError("The lock-protected cache recheck should avoid a duplicate request")
+
+    monkeypatch.setattr(ebay_api, "_request_json", unexpected_request)
+    assert ebay_api.get_application_token() == "token-refreshed-by-another-thread"

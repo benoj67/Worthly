@@ -8,7 +8,9 @@ from typing import Any
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import create_engine
+import pytest
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 import crud
@@ -271,4 +273,167 @@ def test_ebay_import_reuses_existing_upc_identifier_for_gtin_match():
     assert identifiers[0].identifier_type == "UPC"
     assert db.query(models.RetailerOffer).count() == 1
     assert db.query(models.ProductPrice).count() == 1
+    db.close()
+
+
+def test_import_rejects_gtin_already_assigned_to_multiple_products():
+    db = make_session()
+    first = models.Product(name="First GTIN Product", category="Electronics")
+    second = models.Product(name="Second GTIN Product", category="Electronics")
+    db.add_all([first, second])
+    db.flush()
+    db.execute(text("DROP INDEX uq_product_identifiers_global"))
+    db.execute(text("DROP INDEX uq_product_identifiers_gtin_family"))
+    db.add_all(
+        [
+            models.ProductIdentifier(
+                product_id=first.id,
+                identifier_type="GTIN",
+                identifier_value="012345678905",
+                normalized_value="012345678905",
+                source="legacy-import",
+            ),
+            models.ProductIdentifier(
+                product_id=second.id,
+                identifier_type="EAN",
+                identifier_value="012345678905",
+                normalized_value="012345678905",
+                source="legacy-import",
+            ),
+        ]
+    )
+    db.commit()
+
+    with pytest.raises(ValueError, match="associated with conflicting catalogue products"):
+        crud.import_ebay_listing(db, listing(gtin="012345678905"))
+    db.rollback()
+    db.close()
+
+
+def test_existing_ebay_offer_linked_to_missing_product_is_rejected():
+    db = make_session()
+    retailer = models.Retailer(name="eBay Canada", website="https://www.ebay.ca")
+    db.add(retailer)
+    db.flush()
+    db.add(
+        models.RetailerOffer(
+            retailer_id=retailer.id,
+            product_id=999999,
+            external_product_id="v1|12345|0",
+        )
+    )
+    db.commit()
+
+    with pytest.raises(ValueError, match="linked to a missing product"):
+        crud.import_ebay_listing(db, listing())
+    db.rollback()
+    db.close()
+
+
+def test_existing_ebay_offer_rejects_a_different_product_gtin():
+    db = make_session()
+    product = models.Product(name="Existing GTIN Product", category="Electronics")
+    retailer = models.Retailer(name="eBay Canada", website="https://www.ebay.ca")
+    db.add_all([product, retailer])
+    db.flush()
+    db.add(
+        models.ProductIdentifier(
+            product_id=product.id,
+            identifier_type="EAN",
+            identifier_value="4006381333931",
+            normalized_value="4006381333931",
+            source="existing-feed",
+        )
+    )
+    db.add(
+        models.RetailerOffer(
+            retailer_id=retailer.id,
+            product_id=product.id,
+            external_product_id="v1|12345|0",
+        )
+    )
+    db.commit()
+
+    with pytest.raises(ValueError, match="conflicts with its existing product identifiers"):
+        crud.import_ebay_listing(db, listing(gtin="012345678905"))
+    db.rollback()
+    db.close()
+
+
+def test_existing_ebay_product_is_enriched_when_its_image_is_missing():
+    db = make_session()
+    product = models.Product(name="Existing Product", category="Electronics", image_url=None)
+    retailer = models.Retailer(name="eBay Canada", website="https://www.ebay.ca")
+    db.add_all([product, retailer])
+    db.flush()
+    db.add(
+        models.RetailerOffer(
+            retailer_id=retailer.id,
+            product_id=product.id,
+            external_product_id="v1|12345|0",
+        )
+    )
+    db.commit()
+
+    result = crud.import_ebay_listing(db, listing(image_url="https://i.ebayimg.com/new.jpg"))
+    db.refresh(product)
+
+    assert result["product_id"] == product.id
+    assert product.image_url == "https://i.ebayimg.com/new.jpg"
+    db.close()
+
+
+def test_ebay_import_rolls_back_when_price_commit_fails(monkeypatch: pytest.MonkeyPatch):
+    db = make_session()
+    rollback_called = False
+    original_rollback = db.rollback
+
+    def fail_commit() -> None:
+        raise IntegrityError("INSERT product_prices", {}, RuntimeError("duplicate price"))
+
+    def tracked_rollback() -> None:
+        nonlocal rollback_called
+        rollback_called = True
+        original_rollback()
+
+    monkeypatch.setattr(db, "commit", fail_commit)
+    monkeypatch.setattr(db, "rollback", tracked_rollback)
+
+    with pytest.raises(IntegrityError, match="duplicate price"):
+        crud.import_ebay_listing(db, listing())
+
+    assert rollback_called is True
+    assert db.query(models.Product).count() == 0
+    assert db.query(models.RetailerOffer).count() == 0
+    db.close()
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"affiliate_url": None, "image_url": None, "gtin": None},
+        {"currency": "C4D"},
+        {"gtin": "12345"},
+    ],
+)
+def test_ebay_listing_schema_validates_optional_fields_and_currency(payload: dict[str, Any]):
+    if payload == {"affiliate_url": None, "image_url": None, "gtin": None}:
+        result = listing(**payload)
+        assert result.affiliate_url is None
+        assert result.image_url is None
+        assert result.gtin is None
+        return
+
+    with pytest.raises(ValueError):
+        listing(**payload)
+
+
+def test_reimport_with_matching_gtin_keeps_existing_product_identifiers():
+    db = make_session()
+    first = crud.import_ebay_listing(db, listing(gtin="4006381333931"))
+    second = crud.import_ebay_listing(db, listing(gtin="4006381333931"))
+
+    assert first["product_id"] == second["product_id"]
+    assert db.query(models.Product).count() == 1
+    assert db.query(models.ProductIdentifier).count() == 1
     db.close()

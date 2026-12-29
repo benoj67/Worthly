@@ -126,8 +126,6 @@ def parse_product_catalog(
         if record_type == "HDR":
             if header is not None:
                 raise ValueError("Rakuten feed contains multiple headers")
-            if products or trailer_count is not None:
-                raise ValueError("Rakuten feed header must be the first record")
             if len(row) != 4 or not all(value.strip() for value in row[1:]):
                 raise ValueError("Rakuten feed header is incomplete")
             header = row

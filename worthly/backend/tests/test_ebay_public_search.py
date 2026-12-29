@@ -310,3 +310,62 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch: pytest.Monke
     assert ebay_api._public_search_inflight == {}
     assert ebay_api.search_public_items("retry product", "client-c") == {"items": [], "total": 0}
     assert len(calls) == 2
+
+
+def test_public_search_discards_expired_timestamps_within_active_client(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from collections import deque
+
+    clock = [100.0]
+    monkeypatch.setattr(ebay_api.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(ebay_api, "_last_public_search_request_cleanup", clock[0])
+    monkeypatch.setattr(
+        ebay_api,
+        "_public_search_requests",
+        {"client": deque([30.0, 95.0])},
+    )
+    monkeypatch.setattr(ebay_api, "search_items", empty_search)
+
+    result = ebay_api.search_public_items("laptop", client_key="client")
+
+    assert result["items"] == []
+    assert list(ebay_api._public_search_requests["client"]) == [95.0, 100.0]
+
+
+def test_public_search_evicts_oldest_entry_when_cache_exceeds_capacity(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setattr(ebay_api, "search_items", empty_search)
+
+    for index in range(201):
+        ebay_api.search_public_items(f"product {index}", client_key=f"cache-client-{index}")
+
+    assert len(ebay_api._public_search_cache) == 200
+    assert not any(key.startswith("query:product 0:") for key in ebay_api._public_search_cache)
+    assert any(key.startswith("query:product 200:") for key in ebay_api._public_search_cache)
+
+
+def test_public_search_cleanup_preserves_replaced_inflight_future(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from concurrent.futures import Future
+
+    replacement: Future[dict[str, Any]] = Future()
+
+    def replace_pending(query: str, **kwargs: Any) -> dict[str, Any]:
+        cache_key = (
+            f"query:{query}:limit:20:offset:0:sort:bestMatch:filters:None:None:None:None:None:False"
+        )
+        ebay_api._public_search_inflight[cache_key] = replacement
+        return {"items": [], "total": 0}
+
+    monkeypatch.setattr(ebay_api, "search_items", replace_pending)
+    result = ebay_api.search_public_items("race condition", client_key="race-client")
+
+    assert result == {"items": [], "total": 0}
+    cache_key = (
+        "query:race condition:limit:20:offset:0:sort:bestMatch:"
+        "filters:None:None:None:None:None:False"
+    )
+    assert ebay_api._public_search_inflight[cache_key] is replacement

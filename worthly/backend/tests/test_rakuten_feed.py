@@ -272,3 +272,14 @@ def test_feed_price_and_url_helpers_cover_empty_and_malformed_inputs():
         _feed_url("http://images.example/item.jpg", "image", max_length=100, https_only=True)
     with pytest.raises(ValueError, match="Invalid product URL"):
         _feed_url("https://merchant.example/item path", "product", max_length=100)
+
+
+def test_parser_accepts_records_without_optional_sku():
+    fields = _record().split("|")
+    fields[2] = ""
+    source = "HDR|12345|Merchant|now\n" + "|".join(fields) + "\nTRL|1\n"
+
+    catalog = parse_product_catalog(source)
+
+    assert len(catalog.products) == 1
+    assert catalog.products[0].sku == ""
