@@ -74,9 +74,7 @@ def catalog(*items: RakutenProduct, is_delta: bool = False) -> ParsedCatalog:
     )
 
 
-def test_import_creates_product_offer_identifier_and_price(
-    db: Session, retailer: models.Retailer
-):
+def test_import_creates_product_offer_identifier_and_price(db: Session, retailer: models.Retailer):
     result = import_rakuten_catalog(db, catalog(product_record()), retailer.id)
 
     product = db.query(models.Product).one()
