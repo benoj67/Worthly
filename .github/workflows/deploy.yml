@@ -46,6 +46,9 @@ jobs:
         run: |
           uv pip compile --python-version 3.12 --generate-hashes -o requirements.txt requirements.in
           uv pip compile --python-version 3.12 --generate-hashes -o requirements-dev.txt requirements-dev.in
+          printf '%s\\n' '--- BEGIN GENERATED REQUIREMENTS-DEV ---'
+          cat requirements-dev.txt
+          printf '%s\\n' '--- END GENERATED REQUIREMENTS-DEV ---'
           git diff --exit-code -- requirements.txt requirements-dev.txt
 
       - name: Install backend and development dependencies
