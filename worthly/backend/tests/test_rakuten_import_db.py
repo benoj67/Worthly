@@ -636,15 +636,13 @@ def test_find_offer_uses_external_id_when_incoming_sku_is_absent(
     assert result.id == offer.id
 
 
-def test_find_offer_rejects_ambiguous_external_product_ids(
-):
-    from unittest.mock import MagicMock, sentinel
-
+def test_find_offer_rejects_ambiguous_external_product_ids():
     from typing import cast
+    from unittest.mock import MagicMock, sentinel
 
     from rakuten_import import _find_offer
 
-    db = cast(Session, MagicMock())
+    db = cast(Any, MagicMock())
     query = db.query.return_value
     query.filter.return_value.all.return_value = [sentinel.offer_one, sentinel.offer_two]
 
