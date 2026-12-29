@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -22,6 +22,14 @@ import main
 import models
 import schemas
 from database import Base
+
+
+class ApiTestClient(Protocol):
+    def get(self, url: str, **kwargs: Any) -> Response: ...
+
+    def post(self, url: str, **kwargs: Any) -> Response: ...
+
+    def options(self, url: str, **kwargs: Any) -> Response: ...
 
 
 @pytest.fixture
@@ -49,7 +57,7 @@ def client() -> Iterator[TestClient]:
 
 
 @pytest.fixture
-def comparison_records(client: TestClient) -> int:
+def comparison_records(client: ApiTestClient) -> int:
     from main import get_db
 
     session: Session = next(main.app.dependency_overrides[get_db]())
@@ -84,14 +92,14 @@ def comparison_records(client: TestClient) -> int:
     return product_id
 
 
-def test_health_endpoint_has_stable_contract(client: TestClient):
+def test_health_endpoint_has_stable_contract(client: ApiTestClient):
     response: Response = client.get("/api/health")
 
     assert response.status_code == 200
     assert response.json() == {"status": "healthy"}
 
 
-def test_product_search_contract_supports_filters_and_pagination(client: TestClient):
+def test_product_search_contract_supports_filters_and_pagination(client: ApiTestClient):
     response: Response = client.get(
         "/api/products",
         params={"search": "laptop", "category": "Computers", "limit": 10, "offset": 0},
@@ -111,7 +119,7 @@ def test_product_search_contract_supports_filters_and_pagination(client: TestCli
     ],
 )
 def test_product_search_rejects_invalid_query_parameters(
-    client: TestClient, params: dict[str, str | int], expected_status: int
+    client: ApiTestClient, params: dict[str, str | int], expected_status: int
 ):
     response: Response = client.get("/api/products", params=params)
 
@@ -119,7 +127,7 @@ def test_product_search_rejects_invalid_query_parameters(
 
 
 def test_price_comparison_contract_preserves_currency_and_retailer_details(
-    client: TestClient, comparison_records: int
+    client: ApiTestClient, comparison_records: int
 ):
     response: Response = client.get(f"/api/products/{comparison_records}/compare")
 
@@ -134,7 +142,7 @@ def test_price_comparison_contract_preserves_currency_and_retailer_details(
     assert all(offer["product_url"].startswith("https://") for offer in offers)
 
 
-def test_comparison_returns_not_found_for_unknown_product(client: TestClient):
+def test_comparison_returns_not_found_for_unknown_product(client: ApiTestClient):
     response: Response = client.get("/api/products/99999/compare")
 
     assert response.status_code == 404
@@ -154,7 +162,7 @@ def test_comparison_returns_not_found_for_unknown_product(client: TestClient):
     ],
 )
 def test_admin_routes_reject_missing_credentials(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch, path: str
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch, path: str
 ):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
 
@@ -204,7 +212,7 @@ def test_admin_routes_reject_missing_credentials(
     ],
 )
 def test_admin_write_routes_reject_missing_credentials(
-    client: TestClient,
+    client: ApiTestClient,
     monkeypatch: pytest.MonkeyPatch,
     path: str,
     payload: dict[str, Any] | None,
@@ -222,7 +230,7 @@ def test_admin_write_routes_reject_missing_credentials(
 
 
 def test_amazon_upstream_failure_is_returned_as_safe_api_error(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
 ):
     def fail_search(*args: Any, **kwargs: Any) -> None:
         raise amazon_api.AmazonApiError("Amazon catalogue access is unavailable.", 503)
@@ -235,7 +243,7 @@ def test_amazon_upstream_failure_is_returned_as_safe_api_error(
 
 
 def test_affiliate_click_endpoint_rate_limits_repeated_client_events(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
 ):
     monkeypatch.setattr(main, "AFFILIATE_CLICK_MAX_REQUESTS", 1)
     monkeypatch.setattr(main, "AFFILIATE_CLICK_WINDOW_SECONDS", 60)
@@ -271,7 +279,7 @@ def test_affiliate_click_rate_limit_state_is_bounded_and_expires(monkeypatch: py
 
 
 def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
-    client: TestClient, comparison_records: int
+    client: ApiTestClient, comparison_records: int
 ):
     from main import get_db
 
@@ -332,7 +340,7 @@ def test_product_price_create_rejects_malformed_currency_codes(currency: str):
         )
 
 
-def test_cors_preflight_allows_configured_frontend_and_required_headers(client: TestClient):
+def test_cors_preflight_allows_configured_frontend_and_required_headers(client: ApiTestClient):
     response: Response = client.options(
         "/api/products",
         headers={
@@ -351,7 +359,7 @@ def test_cors_preflight_allows_configured_frontend_and_required_headers(client: 
     assert "*" not in response.headers["access-control-allow-methods"]
 
 
-def test_cors_preflight_rejects_unconfigured_frontend_origin(client: TestClient):
+def test_cors_preflight_rejects_unconfigured_frontend_origin(client: ApiTestClient):
     response: Response = client.options(
         "/api/products",
         headers={
@@ -365,7 +373,7 @@ def test_cors_preflight_rejects_unconfigured_frontend_origin(client: TestClient)
     assert "access-control-allow-origin" not in response.headers
 
 
-def test_openapi_contract_exposes_core_comparison_routes(client: TestClient):
+def test_openapi_contract_exposes_core_comparison_routes(client: ApiTestClient):
     response: Response = client.get("/openapi.json")
 
     assert response.status_code == 200
