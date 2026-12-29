@@ -21,6 +21,7 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 from starlette.testclient import TestClient  # noqa: E402
 
 import amazon_api  # noqa: E402
+import ebay_api  # noqa: E402
 import main  # noqa: E402
 import models  # noqa: E402
 import schemas  # noqa: E402
