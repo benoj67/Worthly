@@ -1,8 +1,8 @@
 import asyncio
 import gzip
+import os
 from collections.abc import Iterator
 from typing import Any
-import os
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ.setdefault("WORTHLY_ADMIN_TOKEN", "test-admin-token")
@@ -19,7 +19,7 @@ from main import import_rakuten_feed_endpoint, preview_rakuten_feed_endpoint
 
 
 @pytest.fixture
-def db: tuple[Session, models.Retailer]() -> Iterator[tuple[Session, models.Retailer]]:
+def db() -> Iterator[tuple[Session, models.Retailer]]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)
     session = sessionmaker(bind=engine)()
@@ -104,7 +104,7 @@ def call_preview(
             request=make_request(body),
             expected_merchant_id=expected_mid,
             is_delta=False,
-            db: tuple[Session, models.Retailer]=db,
+            db=db,
             _=True,
         )
     )
