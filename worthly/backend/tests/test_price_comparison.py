@@ -18,7 +18,7 @@ from database import Base
 
 
 @pytest.fixture
-def db: Session() -> Iterator[Session]:
+def db() -> Iterator[Session]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)
     session = sessionmaker(bind=engine)()
