@@ -23,7 +23,7 @@ from main import import_rakuten_feed_endpoint, preview_rakuten_feed_endpoint
 def db() -> Iterator[tuple[Session, models.Retailer]]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)
-    session = sessionmaker(bind=engine)()
+    session: Session = sessionmaker(bind=engine)()
     retailer = models.Retailer(name="Newegg Canada", website="https://www.newegg.ca")
     session.add(retailer)
     session.commit()
@@ -111,7 +111,9 @@ def call_preview(
     )
 
 
-def test_preview_validates_feed_and_does_not_write_to_database(db):
+def test_preview_validates_feed_and_does_not_write_to_database(
+    db: tuple[Session, models.Retailer]
+):
     session, retailer = db
     result = call_preview(session, retailer.id, make_feed())
 
