@@ -134,7 +134,7 @@ def test_catalogue_search_returns_latest_active_in_stock_offer_with_fallback_fie
         "shipping_information": "Free shipping",
         "availability": "IN_STOCK",
         "recorded_at": now.replace(tzinfo=None).isoformat(),
-        "source_updated_at": now.replace(tzinfo=None).isoformat(),
+        "source_updated_at": (now - timedelta(days=1)).replace(tzinfo=None).isoformat(),
         "source": "Worthly retailer catalogue",
     }
 
@@ -223,7 +223,6 @@ def test_catalogue_search_sorts_by_price_and_newest_and_applies_pagination(db: S
         "Alpha Laptop",
     ]
     assert [item["title"] for item in second_by_price] == ["Gamma Laptop"]
-
 
 
 def test_catalogue_search_keeps_only_latest_legacy_price_per_product_and_retailer(
