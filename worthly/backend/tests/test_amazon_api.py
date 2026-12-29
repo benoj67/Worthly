@@ -778,6 +778,7 @@ def test_search_inflight_cleanup_preserves_a_replaced_future(monkeypatch: pytest
 
     assert result == {"items": [], "total": 0}
     assert amazon_api._search_inflight["race condition:10:0:bestMatch"] is replacement
+    amazon_api._search_inflight.pop("race condition:10:0:bestMatch", None)
     amazon_api.clear_caches()
 
 
