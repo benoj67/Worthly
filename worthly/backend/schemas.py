@@ -1,4 +1,4 @@
-from datetime import datetime, UTC
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 from urllib.parse import urlsplit
