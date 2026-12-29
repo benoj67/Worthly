@@ -7,20 +7,20 @@ export function sanitizeMonitoringEvent<T extends object>(event: T): T {
   if (typeof request !== 'object' || request === null) return event
 
   const metadata = request as Record<string, unknown>
-  if (typeof metadata.url === 'string') {
+  if (typeof metadata['url'] === 'string') {
     try {
-      const url = new URL(metadata.url)
+      const url = new URL(metadata['url'])
       url.search = ''
       url.hash = ''
-      metadata.url = url.toString()
+      metadata['url'] = url.toString()
     } catch {
-      metadata.url = undefined
+      metadata['url'] = undefined
     }
   }
 
-  delete metadata.headers
-  delete metadata.cookies
-  delete metadata.data
+  delete metadata['headers']
+  delete metadata['cookies']
+  delete metadata['data']
   return event
 }
 
