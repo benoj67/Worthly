@@ -279,7 +279,9 @@ def test_import_rejects_cross_type_gtin_collision_without_attaching_offer(
 ) -> None:
     db, retailer_id = import_session
     products = [
-        models.Product(name=f"Existing Product {index}", brand="Example Brand", category="Computers")
+        models.Product(
+            name=f"Existing Product {index}", brand="Example Brand", category="Computers"
+        )
         for index in (1, 2)
     ]
     db.add_all(products)
