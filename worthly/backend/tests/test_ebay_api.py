@@ -275,3 +275,270 @@ def test_public_search_cache_separates_filter_combinations(monkeypatch: pytest.M
 def test_request_rejects_non_provider_urls(url: str) -> None:
     with pytest.raises(ebay_api.EbayApiError):
         ebay_api._request_json(url, {})
+
+
+def test_request_json_decodes_object_and_rejects_non_object_responses(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    class FakeResponse:
+        def __init__(self, payload: bytes):
+            self.payload = payload
+
+        def __enter__(self) -> "FakeResponse":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return self.payload
+
+    def fake_urlopen(*args: Any, **kwargs: Any) -> FakeResponse:
+        return FakeResponse(b'{"items":[]}')
+
+    monkeypatch.setattr(ebay_api, "urlopen", fake_urlopen)
+    assert ebay_api._request_json(ebay_api.EBAY_TOKEN_URL, {}) == {"items": []}
+
+    for payload in (b"[]", b"not-json", b"\\xff"):
+
+        def invalid_urlopen(*args: Any, payload: bytes = payload, **kwargs: Any) -> FakeResponse:
+            return FakeResponse(payload)
+
+        monkeypatch.setattr(ebay_api, "urlopen", invalid_urlopen)
+        with pytest.raises(ebay_api.EbayApiError, match="unexpected response"):
+            ebay_api._request_json(ebay_api.EBAY_TOKEN_URL, {})
+
+
+@pytest.mark.parametrize(
+    ("status", "expected_status", "expected_message"),
+    [
+        (401, 502, "rejected the credentials"),
+        (403, 502, "rejected the credentials"),
+        (429, 503, "rate limit"),
+        (500, 503, "temporarily unavailable"),
+        (400, 502, "rejected the request"),
+    ],
+)
+def test_request_json_translates_provider_http_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    status: int,
+    expected_status: int,
+    expected_message: str,
+):
+    from email.message import Message
+    from urllib.error import HTTPError
+
+    def reject(*args: Any, **kwargs: Any) -> None:
+        raise HTTPError(ebay_api.EBAY_TOKEN_URL, status, "Private provider detail", Message(), None)
+
+    monkeypatch.setattr(ebay_api, "urlopen", reject)
+    with pytest.raises(ebay_api.EbayApiError, match=expected_message) as error:
+        ebay_api._request_json(ebay_api.EBAY_TOKEN_URL, {})
+    assert error.value.status_code == expected_status
+    assert "Private provider detail" not in str(error.value)
+
+
+@pytest.mark.parametrize("failure", ["url", "timeout"])
+def test_request_json_translates_network_failures(
+    monkeypatch: pytest.MonkeyPatch, failure: str
+):
+    from urllib.error import URLError
+
+    def fail(*args: Any, **kwargs: Any) -> None:
+        if failure == "url":
+            raise URLError("private network details")
+        raise TimeoutError("private timeout details")
+
+    monkeypatch.setattr(ebay_api, "urlopen", fail)
+    with pytest.raises(ebay_api.EbayApiError, match="Unable to reach eBay") as error:
+        ebay_api._request_json(ebay_api.EBAY_TOKEN_URL, {})
+    assert error.value.status_code == 503
+    assert "private" not in str(error.value)
+
+
+def test_token_rejects_invalid_provider_payload(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
+    monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
+
+    def invalid_token(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        return {"access_token": "", "expires_in": "3600"}
+
+    monkeypatch.setattr(ebay_api, "_request_json", invalid_token)
+    with pytest.raises(ebay_api.EbayApiError, match="invalid application token"):
+        ebay_api.get_application_token()
+
+
+def test_get_item_gtin_extracts_first_string_from_provider_list(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
+    monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
+    calls: list[str] = []
+
+    def fake_request(
+        url: str, headers: dict[str, str], body: bytes | None = None
+    ) -> dict[str, Any]:
+        calls.append(url)
+        if url == ebay_api.EBAY_TOKEN_URL:
+            return {"access_token": "temporary-token", "expires_in": 7200}
+        return {"gtin": [None, 123, " 012345678905 ", "4006381333931"]}
+
+    monkeypatch.setattr(ebay_api, "_request_json", fake_request)
+    assert ebay_api.get_item_gtin("item|id") == "012345678905"
+    assert "%7C" in calls[1]
+
+
+def test_get_item_gtin_ignores_non_string_and_blank_values(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
+    monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
+
+    def fake_request(
+        url: str, headers: dict[str, str], body: bytes | None = None
+    ) -> dict[str, Any]:
+        if url == ebay_api.EBAY_TOKEN_URL:
+            return {"access_token": "temporary-token", "expires_in": 7200}
+        return {"gtin": [None, 123, "  "]}
+
+    monkeypatch.setattr(ebay_api, "_request_json", fake_request)
+    assert ebay_api.get_item_gtin("item-id") is None
+
+
+def test_item_normalization_uses_affiliate_url_and_shipping_cost():
+    item = {
+        "itemId": "v1|123|0",
+        "title": "Example Item",
+        "price": {"value": "12.50", "currency": "CAD"},
+        "image": {"imageUrl": "https://images.example/item.jpg"},
+        "itemAffiliateWebUrl": "https://www.ebay.ca/itm/affiliate",
+        "itemWebUrl": "https://www.ebay.ca/itm/item",
+        "shippingOptions": [{"shippingCost": {"value": "4.99"}}],
+        "seller": {"username": "seller"},
+        "itemLocation": {"country": "CA"},
+    }
+    normalized = ebay_api._normalise_item(item)
+    assert normalized["item_url"] == "https://www.ebay.ca/itm/affiliate"
+    assert normalized["affiliate_url"] == "https://www.ebay.ca/itm/affiliate"
+    assert normalized["shipping_cost"] == "4.99"
+    assert normalized["item_location"] == "CA"
+
+
+def test_item_normalization_handles_missing_optional_fields():
+    normalized = ebay_api._normalise_item({})
+    assert normalized["item_id"] is None
+    assert normalized["price"] is None
+    assert normalized["shipping_cost"] is None
+    assert normalized["buying_options"] == []
+    assert normalized["item_url"] is None
+
+
+def test_search_items_rejects_unsupported_sort_before_provider_request(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setattr(ebay_api, "get_application_token", lambda: "token")
+    with pytest.raises(ebay_api.EbayApiError, match="Unsupported sort order"):
+        ebay_api.search_items("laptop", sort="unsupported")
+
+
+def test_search_items_omits_affiliate_reference_when_blank(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("EBAY_EPN_CAMPAIGN_ID", "1234567890")
+    monkeypatch.setenv("EBAY_EPN_REFERENCE_ID", "   ")
+    monkeypatch.setattr(ebay_api, "get_application_token", lambda: "token")
+    captured: dict[str, Any] = {}
+
+    def fake_request(url: str, headers: dict[str, str], body: bytes | None = None):
+        captured.update(url=url, headers=headers)
+        return {"itemSummaries": []}
+
+    monkeypatch.setattr(ebay_api, "_request_json", fake_request)
+    result = ebay_api.search_items("laptop", filters=["conditions:{NEW}"])
+    assert result["affiliate_tracking_enabled"] is True
+    assert captured["headers"]["X-EBAY-C-ENDUSERCTX"] == "affiliateCampaignId=1234567890"
+    assert "filter=conditions%3A%7BNEW%7D" in captured["url"]
+
+
+def test_public_search_uses_gtin_search_for_valid_gtin(monkeypatch: pytest.MonkeyPatch):
+    ebay_api.clear_public_search_cache()
+    captured: dict[str, Any] = {}
+
+    def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
+        captured.update(query=query, **kwargs)
+        return {"items": [], "total": 0}
+
+    monkeypatch.setattr(ebay_api, "search_items", fake_search)
+    ebay_api.search_public_items("012345678905", client_key="gtin-client")
+    assert captured["query"] == ""
+    assert captured["gtin"] == "012345678905"
+
+
+@pytest.mark.parametrize(
+    ("query", "kwargs"),
+    [
+        (" ", {}),
+        ("x", {}),
+        ("x" * 81, {}),
+        ("laptop", {"limit": 0}),
+        ("laptop", {"limit": 51}),
+        ("laptop", {"offset": -1}),
+        ("laptop", {"offset": 201}),
+        ("laptop", {"limit": 3, "offset": 2}),
+        ("laptop", {"sort": "unsupported"}),
+    ],
+)
+def test_public_search_rejects_invalid_query_pagination_and_sort(
+    query: str, kwargs: dict[str, Any]
+):
+    with pytest.raises(ebay_api.EbayApiError) as error:
+        ebay_api.search_public_items(query, client_key="invalid-query-client", **kwargs)
+    assert error.value.status_code == 400
+
+
+def test_public_search_expires_cache_and_cleans_inactive_client_quota(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    ebay_api.clear_public_search_cache()
+    monkeypatch.setattr(ebay_api, "_PUBLIC_SEARCH_MAX_CLIENTS", 2)
+    clock = [100.0]
+    calls: list[str] = []
+
+    def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
+        calls.append(query)
+        return {"items": [], "total": len(calls)}
+
+    monkeypatch.setattr(ebay_api, "search_items", fake_search)
+    monkeypatch.setattr(ebay_api.time, "monotonic", lambda: clock[0])
+    first = ebay_api.search_public_items("first laptop", client_key="client-1")
+    ebay_api.search_public_items("second laptop", client_key="client-2")
+    ebay_api.search_public_items("third laptop", client_key="client-3")
+    assert "client-1" not in ebay_api._public_search_requests
+    assert len(ebay_api._public_search_requests) == 2
+
+    clock[0] += ebay_api._PUBLIC_SEARCH_CACHE_TTL_SECONDS + 1
+    fourth = ebay_api.search_public_items("first laptop", client_key="client-4")
+    assert first["total"] == 1
+    assert fourth["total"] == 4
+    assert set(ebay_api._public_search_requests) == {"client-4"}
+    assert calls == ["first laptop", "second laptop", "third laptop", "first laptop"]
+
+
+def test_public_search_removes_failed_inflight_request_and_allows_retry(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    ebay_api.clear_public_search_cache()
+    calls = 0
+
+    def flaky_search(query: str, **kwargs: Any) -> dict[str, Any]:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise ebay_api.EbayApiError("temporary upstream failure", status_code=503)
+        return {"items": [], "total": 0}
+
+    monkeypatch.setattr(ebay_api, "search_items", flaky_search)
+    with pytest.raises(ebay_api.EbayApiError, match="temporary upstream failure"):
+        ebay_api.search_public_items("retry laptop", client_key="client-1")
+    assert ebay_api._public_search_inflight == {}
+    assert ebay_api.search_public_items("retry laptop", client_key="client-2") == {
+        "items": [],
+        "total": 0,
+    }
+    assert calls == 2
