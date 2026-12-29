@@ -1,6 +1,6 @@
 import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
@@ -60,7 +60,7 @@ def test_catalogue_health_reports_coverage_and_price_freshness():
                 price=899.99,
                 currency="CAD",
                 in_stock=True,
-                recorded_at=datetime.now(timezone.utc) - timedelta(days=10),
+                recorded_at=datetime.now(UTC) - timedelta(days=10),
             )
         )
         session.commit()
