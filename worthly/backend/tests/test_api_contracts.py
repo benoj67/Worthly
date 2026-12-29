@@ -92,7 +92,7 @@ def test_health_endpoint_has_stable_contract(client: TestClient):
 
 
 def test_product_search_contract_supports_filters_and_pagination(client: TestClient):
-    response = client.get(
+    response: Response = client.get(
         "/api/products",
         params={"search": "laptop", "category": "Computers", "limit": 10, "offset": 0},
     )
@@ -113,7 +113,7 @@ def test_product_search_contract_supports_filters_and_pagination(client: TestCli
 def test_product_search_rejects_invalid_query_parameters(
     client: TestClient, params: dict[str, str | int], expected_status: int
 ):
-    response = client.get("/api/products", params=params)
+    response: Response = client.get("/api/products", params=params)
 
     assert response.status_code == expected_status
 
@@ -121,7 +121,7 @@ def test_product_search_rejects_invalid_query_parameters(
 def test_price_comparison_contract_preserves_currency_and_retailer_details(
     client: TestClient, comparison_records: int
 ):
-    response = client.get(f"/api/products/{comparison_records}/compare")
+    response: Response = client.get(f"/api/products/{comparison_records}/compare")
 
     assert response.status_code == 200
     offers: list[dict[str, Any]] = response.json()
@@ -135,7 +135,7 @@ def test_price_comparison_contract_preserves_currency_and_retailer_details(
 
 
 def test_comparison_returns_not_found_for_unknown_product(client: TestClient):
-    response = client.get("/api/products/99999/compare")
+    response: Response = client.get("/api/products/99999/compare")
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Product not found"
@@ -158,7 +158,7 @@ def test_admin_routes_reject_missing_credentials(
 ):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
 
-    response = client.get(path)
+    response: Response = client.get(path)
 
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
@@ -213,9 +213,9 @@ def test_admin_write_routes_reject_missing_credentials(
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
 
     if raw_body is None:
-        response = client.post(path, json=payload)
+        response: Response = client.post(path, json=payload)
     else:
-        response = client.post(path, content=raw_body)
+        response: Response = client.post(path, content=raw_body)
 
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
@@ -228,7 +228,7 @@ def test_amazon_upstream_failure_is_returned_as_safe_api_error(
         raise amazon_api.AmazonApiError("Amazon catalogue access is unavailable.", 503)
 
     monkeypatch.setattr(amazon_api, "search_public_items", fail_search)
-    response = client.get("/api/amazon/search", params={"q": "laptop"})
+    response: Response = client.get("/api/amazon/search", params={"q": "laptop"})
 
     assert response.status_code == 503
     assert response.json() == {"detail": "Amazon catalogue access is unavailable."}
@@ -333,7 +333,7 @@ def test_product_price_create_rejects_malformed_currency_codes(currency: str):
 
 
 def test_cors_preflight_allows_configured_frontend_and_required_headers(client: TestClient):
-    response = client.options(
+    response: Response = client.options(
         "/api/products",
         headers={
             "Origin": "https://benoj67.github.io",
@@ -352,7 +352,7 @@ def test_cors_preflight_allows_configured_frontend_and_required_headers(client: 
 
 
 def test_cors_preflight_rejects_unconfigured_frontend_origin(client: TestClient):
-    response = client.options(
+    response: Response = client.options(
         "/api/products",
         headers={
             "Origin": "https://untrusted.example",
@@ -366,7 +366,7 @@ def test_cors_preflight_rejects_unconfigured_frontend_origin(client: TestClient)
 
 
 def test_openapi_contract_exposes_core_comparison_routes(client: TestClient):
-    response = client.get("/openapi.json")
+    response: Response = client.get("/openapi.json")
 
     assert response.status_code == 200
     document: dict[str, Any] = response.json()
