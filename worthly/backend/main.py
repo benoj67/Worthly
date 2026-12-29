@@ -142,8 +142,6 @@ def _parse_cors_origins(configured: str | None) -> list[str]:
 
         scheme = parsed.scheme.lower()
         hostname = parsed.hostname
-        if hostname is None:
-            raise RuntimeError("WORTHLY_CORS_ORIGINS contains an invalid origin.")
         host = f"[{hostname.lower()}]" if ":" in hostname else hostname.lower()
         default_port = 80 if scheme == "http" else 443
         port_suffix = f":{port}" if port is not None and port != default_port else ""
