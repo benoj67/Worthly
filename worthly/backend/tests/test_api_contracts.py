@@ -1,3 +1,4 @@
+# pyright: reportPrivateUsage=false
 import os
 import sys
 from collections.abc import Iterator
@@ -269,11 +270,11 @@ def test_affiliate_click_rate_limit_state_is_bounded_and_expires(monkeypatch: py
 
 
 def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
-    client: TestClient, comparison_records
+    client: TestClient, comparison_records: int
 ):
     from main import get_db
 
-    session = next(main.app.dependency_overrides[get_db]())
+    session: Session = next(main.app.dependency_overrides[get_db]())
     product_id = comparison_records
     cad_retailer = session.query(models.Retailer).filter_by(name="Canadian Store").one()
     session.add(
