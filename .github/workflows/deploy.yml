@@ -69,4 +69,4 @@ jobs:
       - name: Run focused mutation testing
         run: |
           uv pip install --system "mutmut>=3.3,<4"
-          mutmut run --CI
+          mutmut run
