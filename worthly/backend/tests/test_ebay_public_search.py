@@ -27,7 +27,9 @@ def reset_public_search_state(monkeypatch: pytest.MonkeyPatch):
     ebay_api.clear_public_search_cache()
 
 
-def test_public_search_caches_normalized_queries(monkeypatch: pytest.MonkeyPatch):
+def test_public_search_caches_normalized_queries(
+    monkeypatch: pytest.MonkeyPatch,
+):
     calls: list[Any] = []
 
     def fake_search(
