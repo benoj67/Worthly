@@ -253,6 +253,6 @@ def test_concurrent_rakuten_imports_for_same_retailer_are_serialized():
                 assert verify.query(models.RetailerOffer).count() == 1
                 assert verify.query(models.ProductPrice).count() == 1
         finally:
-            if "first_session" in locals():
+            if first_session is not None:
                 first_session.close()
             engine.dispose()
