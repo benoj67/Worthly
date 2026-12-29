@@ -145,9 +145,7 @@ def test_public_search_caches_normalized_queries(monkeypatch: pytest.MonkeyPatch
 
 
 def test_public_search_rate_limits_each_client(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(
-        amazon_api, "search_items", empty_search
-    )
+    monkeypatch.setattr(amazon_api, "search_items", empty_search)
     for index in range(amazon_api.SEARCH_MAX_REQUESTS):
         amazon_api.search_public_items(f"product {index}", client_key="client")
     with pytest.raises(amazon_api.AmazonApiError) as error:
@@ -239,11 +237,11 @@ def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
     assert "client-secret" not in str(error.value)
 
 
-def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(monkeypatch: pytest.MonkeyPatch):
+def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(
+    monkeypatch: pytest.MonkeyPatch,
+):
     monkeypatch.setattr(amazon_api, "SEARCH_MAX_CLIENTS", 2)
-    monkeypatch.setattr(
-        amazon_api, "search_items", empty_search
-    )
+    monkeypatch.setattr(amazon_api, "search_items", empty_search)
     clock = [100.0]
     monkeypatch.setattr(amazon_api.time, "monotonic", lambda: clock[0])
 
