@@ -20,7 +20,7 @@ jobs:
   backend-check:
     name: Backend tests, lint and type checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: worthly/backend
@@ -66,7 +66,7 @@ jobs:
       - name: Run backend tests with coverage
         run: pytest -q --cov --cov-report=term-missing
 
-      - name: Run focused mutation testing
+      - name: Run backend mutation testing
         run: |
           uv pip install --system "mutmut>=3.6,<4"
           PYTHONPATH="$PWD" mutmut run
