@@ -40,7 +40,7 @@ def retailer(db: Session) -> models.Retailer:
 
 
 def product_record(**overrides: Any) -> RakutenProduct:
-    values = {
+    values: dict[str, Any] = {
         "product_id": "merchant-product-1",
         "name": "Example Laptop",
         "sku": "SKU-1",
