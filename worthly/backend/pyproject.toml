@@ -42,10 +42,15 @@ skip_covered = true
 extend-immutable-calls = ["fastapi.Depends"]
 
 [tool.mutmut]
-source_paths = ["identifier_utils.py"]
-also_copy = ["schemas.py"]
-pytest_add_cli_args_test_selection = [
-  "tests/test_product_identifiers.py",
-  "-m",
-  "not database",
+source_paths = [
+  "identifier_utils.py",
+  "schemas.py",
+  "crud.py",
+  "main.py",
+  "amazon_api.py",
+  "ebay_api.py",
+  "rakuten_feed.py",
+  "rakuten_import.py",
 ]
+also_copy = ["models.py", "database.py"]
+pytest_add_cli_args_test_selection = ["tests", "--ignore=tests/test_postgres_integration.py"]
