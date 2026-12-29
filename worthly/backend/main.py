@@ -553,10 +553,9 @@ async def read_limited_request_body(request: Request, max_bytes: int) -> bytes:
     body = bytearray()
     async for chunk in request.stream():
         if len(body) + len(chunk) > max_bytes:
-            limit_mb = max_bytes // (1024 * 1024)
             raise HTTPException(
                 status_code=413,
-                detail=f"Feed exceeds the {limit_mb} MB upload limit.",
+                detail="Feed exceeds the 25 MB upload limit.",
             )
         body.extend(chunk)
     return bytes(body)
