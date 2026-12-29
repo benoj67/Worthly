@@ -1,7 +1,7 @@
 import os
 from collections.abc import Iterator
-from typing import Any
 from decimal import Decimal
+from typing import Any
 
 # The production database module requires a URL at import time. Tests create
 # their own isolated SQLite engine, so provide a harmless default for imports.
@@ -19,7 +19,7 @@ from rakuten_import import import_rakuten_catalog
 
 
 @pytest.fixture
-def db: Session() -> Iterator[Session]:
+def db() -> Iterator[Session]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)
     session_factory = sessionmaker(bind=engine)
@@ -32,7 +32,7 @@ def db: Session() -> Iterator[Session]:
 
 
 @pytest.fixture
-def retailer: models.Retailer(db: Session) -> models.Retailer:
+def retailer(db: Session) -> models.Retailer:
     value = models.Retailer(name="Example Merchant", website="https://example.com")
     db.add(value)
     db.commit()
