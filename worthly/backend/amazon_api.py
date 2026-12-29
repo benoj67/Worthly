@@ -114,7 +114,7 @@ def _request_json(
     url: str, headers: dict[str, str], body: bytes, *, stage: str
 ) -> dict[str, Any]:
     _validate_api_url(url)
-    request = Request(  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected
+    request = Request(  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         url, data=body, headers=headers, method="POST"
     )
     try:
