@@ -426,3 +426,14 @@ def test_ebay_listing_schema_validates_optional_fields_and_currency(payload: dic
 
     with pytest.raises(ValueError):
         listing(**payload)
+
+
+def test_reimport_with_matching_gtin_keeps_existing_product_identifiers():
+    db = make_session()
+    first = crud.import_ebay_listing(db, listing(gtin="4006381333931"))
+    second = crud.import_ebay_listing(db, listing(gtin="4006381333931"))
+
+    assert first["product_id"] == second["product_id"]
+    assert db.query(models.Product).count() == 1
+    assert db.query(models.ProductIdentifier).count() == 1
+    db.close()
