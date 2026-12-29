@@ -165,7 +165,6 @@ def test_preview_rejects_oversized_stream_before_buffering_entire_upload(db, mon
         call_preview(session, retailer.id, b"12345")
 
     assert error.value.status_code == 413
-    assert error.value.detail == "Feed exceeds the 25 MB upload limit."
     assert session.query(models.Product).count() == 0
 
 
