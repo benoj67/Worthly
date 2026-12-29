@@ -1,5 +1,7 @@
 import asyncio
 import gzip
+from collections.abc import Iterator
+from typing import Any
 import os
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
@@ -8,7 +10,7 @@ os.environ.setdefault("WORTHLY_ADMIN_TOKEN", "test-admin-token")
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 from starlette.requests import Request
 
 import models
@@ -17,7 +19,7 @@ from main import import_rakuten_feed_endpoint, preview_rakuten_feed_endpoint
 
 
 @pytest.fixture
-def db():
+def db: tuple[Session, models.Retailer]() -> Iterator[tuple[Session, models.Retailer]]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)
     session = sessionmaker(bind=engine)()
@@ -68,7 +70,7 @@ def make_feed():
     ).encode()
 
 
-def make_request(body):
+def make_request(body: bytes) -> Request:
     sent = False
 
     async def receive():
@@ -93,14 +95,16 @@ def make_request(body):
     return Request(scope, receive)
 
 
-def call_preview(db, retailer_id, body, expected_mid="12345"):
+def call_preview(
+    db: Session, retailer_id: int, body: bytes, expected_mid: str = "12345"
+) -> dict[str, Any]:
     return asyncio.run(
         preview_rakuten_feed_endpoint(
             retailer_id=retailer_id,
             request=make_request(body),
             expected_merchant_id=expected_mid,
             is_delta=False,
-            db=db,
+            db: tuple[Session, models.Retailer]=db,
             _=True,
         )
     )
@@ -124,13 +128,13 @@ def test_preview_validates_feed_and_does_not_write_to_database(db):
     assert session.query(models.ProductPrice).count() == 0
 
 
-def test_preview_accepts_gzip_feed(db):
+def test_preview_accepts_gzip_feed(db: tuple[Session, models.Retailer]):
     session, retailer = db
     result = call_preview(session, retailer.id, gzip.compress(make_feed()))
     assert result["record_count"] == 1
 
 
-def test_preview_rejects_advertiser_id_mismatch(db):
+def test_preview_rejects_advertiser_id_mismatch(db: tuple[Session, models.Retailer]):
     session, retailer = db
     with pytest.raises(HTTPException) as error:
         call_preview(session, retailer.id, make_feed(), expected_mid="wrong")
@@ -139,7 +143,7 @@ def test_preview_rejects_advertiser_id_mismatch(db):
     assert session.query(models.Product).count() == 0
 
 
-def test_preview_rejects_unknown_retailer(db):
+def test_preview_rejects_unknown_retailer(db: tuple[Session, models.Retailer]):
     session, _ = db
     with pytest.raises(HTTPException) as error:
         call_preview(session, 9999, make_feed())
@@ -147,7 +151,7 @@ def test_preview_rejects_unknown_retailer(db):
     assert "retailer does not exist" in error.value.detail
 
 
-def test_preview_rejects_invalid_trailer_without_database_writes(db):
+def test_preview_rejects_invalid_trailer_without_database_writes(db: tuple[Session, models.Retailer]):
     session, retailer = db
     invalid = make_feed().replace(b"TRL|1", b"TRL|2")
     with pytest.raises(HTTPException) as error:
@@ -157,7 +161,7 @@ def test_preview_rejects_invalid_trailer_without_database_writes(db):
     assert session.query(models.Product).count() == 0
 
 
-def test_preview_rejects_oversized_stream_before_buffering_entire_upload(db, monkeypatch):
+def test_preview_rejects_oversized_stream_before_buffering_entire_upload(db: tuple[Session, models.Retailer], monkeypatch: pytest.MonkeyPatch):
     session, retailer = db
     monkeypatch.setattr("main.MAX_RAKUTEN_FEED_BYTES", 4)
 
@@ -168,7 +172,7 @@ def test_preview_rejects_oversized_stream_before_buffering_entire_upload(db, mon
     assert session.query(models.Product).count() == 0
 
 
-def test_import_rejects_oversized_stream_before_buffering_entire_upload(db, monkeypatch):
+def test_import_rejects_oversized_stream_before_buffering_entire_upload(db: tuple[Session, models.Retailer], monkeypatch: pytest.MonkeyPatch):
     session, retailer = db
     monkeypatch.setattr("main.MAX_RAKUTEN_FEED_BYTES", 4)
 
