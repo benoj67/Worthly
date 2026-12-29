@@ -43,6 +43,7 @@ extend-immutable-calls = ["fastapi.Depends"]
 
 [tool.mutmut]
 source_paths = ["identifier_utils.py"]
+also_copy = ["schemas.py"]
 pytest_add_cli_args_test_selection = [
   "tests/test_product_identifiers.py",
   "-m",
