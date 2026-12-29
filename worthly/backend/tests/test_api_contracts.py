@@ -21,6 +21,7 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 from starlette.testclient import TestClient  # noqa: E402
 
 import amazon_api  # noqa: E402
+import ebay_api  # noqa: E402
 import main  # noqa: E402
 import models  # noqa: E402
 import schemas  # noqa: E402
@@ -707,3 +708,103 @@ def test_admin_verification_accepts_the_configured_bearer_token(
 
     assert response.status_code == 200
     assert response.json() == {"authorized": True}
+
+
+def test_amazon_public_search_forwards_normalized_query_and_pagination(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    captured: dict[str, Any] = {}
+
+    def search_items(
+        query: str,
+        *,
+        client_key: str,
+        limit: int,
+        offset: int,
+        sort: str,
+    ) -> dict[str, Any]:
+        captured.update(
+            {
+                "query": query,
+                "client_key": client_key,
+                "limit": limit,
+                "offset": offset,
+                "sort": sort,
+            }
+        )
+        return {"items": [{"asin": "B000000001"}], "total": 1}
+
+    monkeypatch.setattr(amazon_api, "search_public_items", search_items)
+
+    response: Response = client.get(
+        "/api/amazon/search",
+        params={"q": "  laptop  ", "limit": 5, "offset": 10, "sort": "price"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"items": [{"asin": "B000000001"}], "total": 1}
+    assert captured == {
+        "query": "laptop",
+        "client_key": "testclient",
+        "limit": 5,
+        "offset": 10,
+        "sort": "price",
+    }
+
+
+def test_ebay_public_search_translates_upstream_errors_safely(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    def fail_search(*args: Any, **kwargs: Any) -> None:
+        raise ebay_api.EbayApiError("eBay search is temporarily unavailable.", 503)
+
+    monkeypatch.setattr(ebay_api, "search_public_items", fail_search)
+
+    response: Response = client.get("/api/ebay/search", params={"q": "laptop"})
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "eBay search is temporarily unavailable."}
+
+
+def test_catalogue_marketplace_search_forwards_filters_and_returns_count(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    captured: dict[str, Any] = {}
+    offers: list[dict[str, Any]] = [
+        {"product_id": 1, "retailer_name": "Amazon.ca", "price": "499.99"},
+        {"product_id": 2, "retailer_name": "eBay.ca", "price": "479.99"},
+    ]
+
+    def search_offers(
+        db: Session,
+        query: str,
+        *,
+        limit: int,
+        offset: int,
+        sort_by: str,
+    ) -> list[dict[str, Any]]:
+        captured.update(
+            {
+                "query": query,
+                "limit": limit,
+                "offset": offset,
+                "sort_by": sort_by,
+            }
+        )
+        return offers
+
+    monkeypatch.setattr(main.crud, "search_catalogue_offers", search_offers)
+
+    response: Response = client.get(
+        "/api/marketplace/catalogue-search",
+        params={"q": "  monitor ", "limit": 25, "offset": 50, "sort": "price"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"total_returned": 2, "items": offers}
+    assert captured == {
+        "query": "monitor",
+        "limit": 25,
+        "offset": 50,
+        "sort_by": "price",
+    }
