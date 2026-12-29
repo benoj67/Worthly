@@ -192,22 +192,21 @@ def test_product_deal_score_returns_none_without_price_history(db: Session):
     assert crud.get_product_deal_score(db, product.id) is None
 
 
-def test_database_module_fails_fast_without_database_url(tmp_path: Path):
-    import subprocess
+def test_database_module_fails_fast_without_database_url(monkeypatch: pytest.MonkeyPatch):
+    import database
 
-    environment = os.environ.copy()
-    environment.pop("DATABASE_URL", None)
-    backend_path = str(Path(__file__).resolve().parents[1])
-    code = f"import sys; sys.path.insert(0, {backend_path!r}); import database"
+    source_path = Path(database.__file__)
+    source = source_path.read_text(encoding="utf-8")
+    original_getenv = os.getenv
 
-    result = subprocess.run(
-        [sys.executable, "-c", code],
-        cwd=tmp_path,
-        env=environment,
-        capture_output=True,
-        check=False,
-        text=True,
-    )
+    def missing_database_url(key: str, default: str | None = None) -> str | None:
+        if key == "DATABASE_URL":
+            return None
+        return original_getenv(key, default)
 
-    assert result.returncode != 0
-    assert "DATABASE_URL is missing from your .env file" in result.stderr
+    monkeypatch.setattr(os, "getenv", missing_database_url)
+    namespace: dict[str, object] = {"__name__": "database_without_url"}
+    with pytest.raises(RuntimeError, match="DATABASE_URL is missing"):
+        exec(compile(source, str(source_path), "exec"), namespace)
+
+
