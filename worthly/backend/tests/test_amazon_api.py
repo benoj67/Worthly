@@ -779,3 +779,25 @@ def test_search_inflight_cleanup_preserves_a_replaced_future(monkeypatch: pytest
     assert result == {"items": [], "total": 0}
     assert amazon_api._search_inflight["race condition:10:0:bestMatch"] is replacement
     amazon_api.clear_caches()
+
+
+def test_oauth_http_403_uses_oauth_specific_safe_guidance(monkeypatch: pytest.MonkeyPatch):
+    from email.message import Message
+    from io import BytesIO
+    from urllib.error import HTTPError
+
+    def reject(*args: Any, **kwargs: Any) -> None:
+        raise HTTPError(
+            amazon_api.AMAZON_TOKEN_URL,
+            403,
+            "Forbidden",
+            Message(),
+            BytesIO(b'{"reason":"InvalidClient"}'),
+        )
+
+    monkeypatch.setattr(amazon_api, "urlopen", reject)
+    with pytest.raises(amazon_api.AmazonApiError) as error:
+        amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth")
+
+    assert "Amazon OAuth rejected the Credential ID/Secret" in str(error.value)
+    assert "InvalidClient" in str(error.value)
