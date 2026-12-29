@@ -226,7 +226,7 @@ def test_concurrent_rakuten_imports_for_same_retailer_are_serialized():
             ).with_for_update().one()
             started = [threading.Event(), threading.Event()]
 
-            def import_in_second_session(index):
+            def import_in_second_session(index: int):
                 with session_factory() as second_session:
                     started[index].set()
                     return import_rakuten_catalog(second_session, catalog, retailer_id)
