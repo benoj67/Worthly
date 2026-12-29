@@ -11,6 +11,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
+from httpx import Response
 from starlette.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -84,7 +85,7 @@ def comparison_records(client: TestClient) -> int:
 
 
 def test_health_endpoint_has_stable_contract(client: TestClient):
-    response = client.get("/api/health")
+    response: Response = client.get("/api/health")
 
     assert response.status_code == 200
     assert response.json() == {"status": "healthy"}
@@ -123,7 +124,7 @@ def test_price_comparison_contract_preserves_currency_and_retailer_details(
     response = client.get(f"/api/products/{comparison_records}/compare")
 
     assert response.status_code == 200
-    offers = response.json()
+    offers: list[dict[str, Any]] = response.json()
     assert len(offers) == 2
     assert {offer["currency"] for offer in offers} == {"CAD", "USD"}
     assert {offer["retailer_name"] for offer in offers} == {
@@ -243,8 +244,8 @@ def test_affiliate_click_endpoint_rate_limits_repeated_client_events(
         "retailer": "Amazon.ca",
         "placement": "amazon_search",
     }
-    first = client.post("/api/affiliate-clicks", json=payload)
-    second = client.post("/api/affiliate-clicks", json=payload)
+    first: Response = client.post("/api/affiliate-clicks", json=payload)
+    second: Response = client.post("/api/affiliate-clicks", json=payload)
 
     assert first.status_code == 202
     assert first.json() == {"accepted": True}
@@ -291,8 +292,8 @@ def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
     session.commit()
     session.close()
 
-    analytics = client.get(f"/api/products/{product_id}/analytics")
-    deal_score = client.get(f"/api/products/{product_id}/deal-score")
+    analytics: Response = client.get(f"/api/products/{product_id}/analytics")
+    deal_score: Response = client.get(f"/api/products/{product_id}/deal-score")
 
     assert analytics.status_code == 200
     assert analytics.json()["current_price"] is None
@@ -344,7 +345,7 @@ def test_cors_preflight_allows_configured_frontend_and_required_headers(client: 
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "https://benoj67.github.io"
     assert "POST" in response.headers["access-control-allow-methods"]
-    allowed_headers = response.headers["access-control-allow-headers"].lower()
+    allowed_headers: str = response.headers["access-control-allow-headers"].lower()
     assert "authorization" in allowed_headers
     assert "content-type" in allowed_headers
     assert "*" not in response.headers["access-control-allow-methods"]
@@ -368,8 +369,8 @@ def test_openapi_contract_exposes_core_comparison_routes(client: TestClient):
     response = client.get("/openapi.json")
 
     assert response.status_code == 200
-    document = response.json()
-    paths = document["paths"]
+    document: dict[str, Any] = response.json()
+    paths: dict[str, Any] = document["paths"]
     assert {
         "/api/health",
         "/api/products",
