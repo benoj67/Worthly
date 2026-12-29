@@ -65,3 +65,8 @@ jobs:
 
       - name: Run backend tests with coverage
         run: pytest -q --cov --cov-report=term-missing
+
+      - name: Run focused mutation testing
+        run: |
+          uv pip install --system "mutmut>=3.3,<4"
+          mutmut run --CI
