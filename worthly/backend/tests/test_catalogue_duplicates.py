@@ -84,12 +84,42 @@ def test_duplicate_candidates_without_model_numbers_require_manual_review(db: Se
 def test_duplicate_candidates_keep_model_variants_separate_and_apply_limit(db: Session):
     db.add_all(
         [
-            models.Product(name="Example Laptop", brand="ACME", model_number="A1"),
-            models.Product(name="Example Laptop", brand="ACME", model_number="A1"),
-            models.Product(name="Example Laptop", brand="ACME", model_number="B2"),
-            models.Product(name="Example Laptop", brand="ACME", model_number="B2"),
-            models.Product(name="Example Tablet", brand="ACME", model_number="T1"),
-            models.Product(name="Example Tablet", brand="ACME", model_number="T1"),
+            models.Product(
+                name="Example Laptop",
+                brand="ACME",
+                category="Computers",
+                model_number="A1",
+            ),
+            models.Product(
+                name="Example Laptop",
+                brand="ACME",
+                category="Computers",
+                model_number="A1",
+            ),
+            models.Product(
+                name="Example Laptop",
+                brand="ACME",
+                category="Computers",
+                model_number="B2",
+            ),
+            models.Product(
+                name="Example Laptop",
+                brand="ACME",
+                category="Computers",
+                model_number="B2",
+            ),
+            models.Product(
+                name="Example Tablet",
+                brand="ACME",
+                category="Computers",
+                model_number="T1",
+            ),
+            models.Product(
+                name="Example Tablet",
+                brand="ACME",
+                category="Computers",
+                model_number="T1",
+            ),
         ]
     )
     db.commit()
