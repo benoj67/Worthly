@@ -182,6 +182,7 @@ def test_concurrent_rakuten_imports_for_same_retailer_are_serialized():
         )
         engine = create_engine(connection_url, pool_size=5)
         session_factory = sessionmaker(bind=engine)
+        first_session: Session | None = None
         try:
             Base.metadata.create_all(bind=engine)
             with session_factory() as setup:
