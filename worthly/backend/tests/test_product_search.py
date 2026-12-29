@@ -2,6 +2,8 @@ import os
 import sys
 from pathlib import Path
 
+from sqlalchemy.orm import Session
+
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -16,7 +18,7 @@ from database import Base
 def test_product_search_matches_name_brand_category_and_model_number():
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)
-    session = sessionmaker(bind=engine)()
+    session: Session = sessionmaker(bind=engine)()
 
     try:
         products = [
