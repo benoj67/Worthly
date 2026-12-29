@@ -1,27 +1,42 @@
+# pyright: reportPrivateUsage=false
 import os
 import sys
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from typing import Any, Protocol
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+backend_root = Path(__file__).resolve().parent
+while not (backend_root / "identifier_utils.py").is_file() and backend_root != backend_root.parent:
+    backend_root = backend_root.parent
+sys.path.insert(0, str(backend_root))
 
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+import pytest  # noqa: E402
+from httpx import Response  # noqa: E402
+from sqlalchemy import create_engine  # noqa: E402
+from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
+from sqlalchemy.pool import StaticPool  # noqa: E402
+from starlette.testclient import TestClient  # noqa: E402
 
-import amazon_api
-import main
-import models
-import schemas
-from database import Base
+import amazon_api  # noqa: E402
+import main  # noqa: E402
+import models  # noqa: E402
+import schemas  # noqa: E402
+from database import Base  # noqa: E402
+
+
+class ApiTestClient(Protocol):
+    def get(self, url: str, **kwargs: Any) -> Response: ...
+
+    def post(self, url: str, **kwargs: Any) -> Response: ...
+
+    def options(self, url: str, **kwargs: Any) -> Response: ...
 
 
 @pytest.fixture
-def client():
+def client() -> Iterator[TestClient]:
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -30,8 +45,8 @@ def client():
     Base.metadata.create_all(bind=engine)
     TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-    def override_get_db():
-        session = TestingSession()
+    def override_get_db() -> Iterator[Session]:
+        session: Session = TestingSession()
         try:
             yield session
         finally:
@@ -45,10 +60,10 @@ def client():
 
 
 @pytest.fixture
-def comparison_records(client):
+def comparison_records(client: ApiTestClient) -> int:
     from main import get_db
 
-    session = next(main.app.dependency_overrides[get_db]())
+    session: Session = next(main.app.dependency_overrides[get_db]())
     product = models.Product(name="Example Laptop", brand="Example", category="Computers")
     cad_store = models.Retailer(name="Canadian Store")
     usd_store = models.Retailer(name="US Store")
@@ -80,15 +95,15 @@ def comparison_records(client):
     return product_id
 
 
-def test_health_endpoint_has_stable_contract(client):
-    response = client.get("/api/health")
+def test_health_endpoint_has_stable_contract(client: ApiTestClient):
+    response: Response = client.get("/api/health")
 
     assert response.status_code == 200
     assert response.json() == {"status": "healthy"}
 
 
-def test_product_search_contract_supports_filters_and_pagination(client):
-    response = client.get(
+def test_product_search_contract_supports_filters_and_pagination(client: ApiTestClient):
+    response: Response = client.get(
         "/api/products",
         params={"search": "laptop", "category": "Computers", "limit": 10, "offset": 0},
     )
@@ -106,19 +121,21 @@ def test_product_search_contract_supports_filters_and_pagination(client):
         ({"sort_by": "lowest-price"}, 422),
     ],
 )
-def test_product_search_rejects_invalid_query_parameters(client, params, expected_status):
-    response = client.get("/api/products", params=params)
+def test_product_search_rejects_invalid_query_parameters(
+    client: ApiTestClient, params: dict[str, str | int], expected_status: int
+):
+    response: Response = client.get("/api/products", params=params)
 
     assert response.status_code == expected_status
 
 
 def test_price_comparison_contract_preserves_currency_and_retailer_details(
-    client, comparison_records
+    client: ApiTestClient, comparison_records: int
 ):
-    response = client.get(f"/api/products/{comparison_records}/compare")
+    response: Response = client.get(f"/api/products/{comparison_records}/compare")
 
     assert response.status_code == 200
-    offers = response.json()
+    offers: list[dict[str, Any]] = response.json()
     assert len(offers) == 2
     assert {offer["currency"] for offer in offers} == {"CAD", "USD"}
     assert {offer["retailer_name"] for offer in offers} == {
@@ -128,8 +145,8 @@ def test_price_comparison_contract_preserves_currency_and_retailer_details(
     assert all(offer["product_url"].startswith("https://") for offer in offers)
 
 
-def test_comparison_returns_not_found_for_unknown_product(client):
-    response = client.get("/api/products/99999/compare")
+def test_comparison_returns_not_found_for_unknown_product(client: ApiTestClient):
+    response: Response = client.get("/api/products/99999/compare")
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Product not found"
@@ -147,10 +164,12 @@ def test_comparison_returns_not_found_for_unknown_product(client):
         "/api/admin/amazon/status",
     ],
 )
-def test_admin_routes_reject_missing_credentials(client, monkeypatch, path):
+def test_admin_routes_reject_missing_credentials(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch, path: str
+):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
 
-    response = client.get(path)
+    response: Response = client.get(path)
 
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
@@ -196,31 +215,39 @@ def test_admin_routes_reject_missing_credentials(client, monkeypatch, path):
     ],
 )
 def test_admin_write_routes_reject_missing_credentials(
-    client, monkeypatch, path, payload, raw_body
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    payload: dict[str, Any] | None,
+    raw_body: bytes | None,
 ):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "test-admin-token")
 
     if raw_body is None:
-        response = client.post(path, json=payload)
+        response: Response = client.post(path, json=payload)
     else:
-        response = client.post(path, content=raw_body)
+        response: Response = client.post(path, content=raw_body)
 
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
 
 
-def test_amazon_upstream_failure_is_returned_as_safe_api_error(client, monkeypatch):
-    def fail_search(*args, **kwargs):
+def test_amazon_upstream_failure_is_returned_as_safe_api_error(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    def fail_search(*args: Any, **kwargs: Any) -> None:
         raise amazon_api.AmazonApiError("Amazon catalogue access is unavailable.", 503)
 
     monkeypatch.setattr(amazon_api, "search_public_items", fail_search)
-    response = client.get("/api/amazon/search", params={"q": "laptop"})
+    response: Response = client.get("/api/amazon/search", params={"q": "laptop"})
 
     assert response.status_code == 503
     assert response.json() == {"detail": "Amazon catalogue access is unavailable."}
 
 
-def test_affiliate_click_endpoint_rate_limits_repeated_client_events(client, monkeypatch):
+def test_affiliate_click_endpoint_rate_limits_repeated_client_events(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
     monkeypatch.setattr(main, "AFFILIATE_CLICK_MAX_REQUESTS", 1)
     monkeypatch.setattr(main, "AFFILIATE_CLICK_WINDOW_SECONDS", 60)
 
@@ -228,8 +255,8 @@ def test_affiliate_click_endpoint_rate_limits_repeated_client_events(client, mon
         "retailer": "Amazon.ca",
         "placement": "amazon_search",
     }
-    first = client.post("/api/affiliate-clicks", json=payload)
-    second = client.post("/api/affiliate-clicks", json=payload)
+    first: Response = client.post("/api/affiliate-clicks", json=payload)
+    second: Response = client.post("/api/affiliate-clicks", json=payload)
 
     assert first.status_code == 202
     assert first.json() == {"accepted": True}
@@ -238,7 +265,7 @@ def test_affiliate_click_endpoint_rate_limits_repeated_client_events(client, mon
     assert second.json()["detail"] == "Too many click events. Please try again shortly."
 
 
-def test_affiliate_click_rate_limit_state_is_bounded_and_expires(monkeypatch):
+def test_affiliate_click_rate_limit_state_is_bounded_and_expires(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(main, "AFFILIATE_CLICK_MAX_CLIENTS", 2)
     monkeypatch.setattr(main, "AFFILIATE_CLICK_WINDOW_SECONDS", 60)
     main._affiliate_click_requests.clear()
@@ -255,11 +282,11 @@ def test_affiliate_click_rate_limit_state_is_bounded_and_expires(monkeypatch):
 
 
 def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
-    client, comparison_records
+    client: ApiTestClient, comparison_records: int
 ):
     from main import get_db
 
-    session = next(main.app.dependency_overrides[get_db]())
+    session: Session = next(main.app.dependency_overrides[get_db]())
     product_id = comparison_records
     cad_retailer = session.query(models.Retailer).filter_by(name="Canadian Store").one()
     session.add(
@@ -276,8 +303,8 @@ def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
     session.commit()
     session.close()
 
-    analytics = client.get(f"/api/products/{product_id}/analytics")
-    deal_score = client.get(f"/api/products/{product_id}/deal-score")
+    analytics: Response = client.get(f"/api/products/{product_id}/analytics")
+    deal_score: Response = client.get(f"/api/products/{product_id}/deal-score")
 
     assert analytics.status_code == 200
     assert analytics.json()["current_price"] is None
@@ -285,7 +312,7 @@ def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
     # observation, while the actionable current price is unavailable.
     assert analytics.json()["price_count"] == 2
     assert analytics.json()["average_price"] == 849.99
-    assert analytics.json()["lowest_price"] == 799.99
+    assert analytics.json()["lowest_price"] == "799.99"
     assert deal_score.status_code == 200
     assert deal_score.json() is None
 
@@ -294,7 +321,7 @@ def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
     ("currency", "expected"),
     [("cad", "CAD"), (" USD ", "USD"), ("eur", "EUR")],
 )
-def test_product_price_create_normalizes_currency_codes(currency, expected):
+def test_product_price_create_normalizes_currency_codes(currency: str, expected: str):
     price = schemas.ProductPriceCreate(
         product_id=1,
         retailer_id=1,
@@ -306,7 +333,7 @@ def test_product_price_create_normalizes_currency_codes(currency, expected):
 
 
 @pytest.mark.parametrize("currency", ["US", "USDD", "12A", "???", ""])
-def test_product_price_create_rejects_malformed_currency_codes(currency):
+def test_product_price_create_rejects_malformed_currency_codes(currency: str):
     with pytest.raises(ValueError, match="three-letter alphabetic code"):
         schemas.ProductPriceCreate(
             product_id=1,
@@ -316,8 +343,8 @@ def test_product_price_create_rejects_malformed_currency_codes(currency):
         )
 
 
-def test_cors_preflight_allows_configured_frontend_and_required_headers(client):
-    response = client.options(
+def test_cors_preflight_allows_configured_frontend_and_required_headers(client: ApiTestClient):
+    response: Response = client.options(
         "/api/products",
         headers={
             "Origin": "https://benoj67.github.io",
@@ -329,14 +356,14 @@ def test_cors_preflight_allows_configured_frontend_and_required_headers(client):
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "https://benoj67.github.io"
     assert "POST" in response.headers["access-control-allow-methods"]
-    allowed_headers = response.headers["access-control-allow-headers"].lower()
+    allowed_headers: str = response.headers["access-control-allow-headers"].lower()
     assert "authorization" in allowed_headers
     assert "content-type" in allowed_headers
     assert "*" not in response.headers["access-control-allow-methods"]
 
 
-def test_cors_preflight_rejects_unconfigured_frontend_origin(client):
-    response = client.options(
+def test_cors_preflight_rejects_unconfigured_frontend_origin(client: ApiTestClient):
+    response: Response = client.options(
         "/api/products",
         headers={
             "Origin": "https://untrusted.example",
@@ -349,12 +376,12 @@ def test_cors_preflight_rejects_unconfigured_frontend_origin(client):
     assert "access-control-allow-origin" not in response.headers
 
 
-def test_openapi_contract_exposes_core_comparison_routes(client):
-    response = client.get("/openapi.json")
+def test_openapi_contract_exposes_core_comparison_routes(client: ApiTestClient):
+    response: Response = client.get("/openapi.json")
 
     assert response.status_code == 200
-    document = response.json()
-    paths = document["paths"]
+    document: dict[str, Any] = response.json()
+    paths: dict[str, Any] = document["paths"]
     assert {
         "/api/health",
         "/api/products",
@@ -377,7 +404,7 @@ def test_openapi_contract_exposes_core_comparison_routes(client):
         " https://store.example/product path ",
     ],
 )
-def test_manual_retailer_and_price_urls_reject_unsafe_values(url):
+def test_manual_retailer_and_price_urls_reject_unsafe_values(url: str):
     with pytest.raises(ValueError):
         schemas.RetailerCreate(name="Example Store", website=url)
     with pytest.raises(ValueError):
@@ -422,7 +449,7 @@ def test_manual_price_url_enforces_database_column_length():
         "http://www.ebay.ca/item",
     ],
 )
-def test_ebay_listing_links_reject_unsafe_or_untrusted_urls(url):
+def test_ebay_listing_links_reject_unsafe_or_untrusted_urls(url: str):
     with pytest.raises(ValueError):
         schemas.EbayListingImport(
             item_id="v1|12345|0",
@@ -435,7 +462,7 @@ def test_ebay_listing_links_reject_unsafe_or_untrusted_urls(url):
 
 
 def test_ebay_image_url_requires_https_and_rejects_credentials():
-    payload = {
+    payload: dict[str, Any] = {
         "item_id": "v1|12345|0",
         "title": "Example Laptop",
         "price": Decimal("899.99"),

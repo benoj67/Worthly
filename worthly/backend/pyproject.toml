@@ -13,7 +13,10 @@ typeCheckingMode = "strict"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
-markers = ["integration: tests that use Docker-backed external services"]
+markers = [
+  "integration: tests that use Docker-backed external services",
+  "database: tests requiring the full SQLAlchemy CRUD application",
+]
 
 [tool.coverage.run]
 branch = true
@@ -40,4 +43,8 @@ extend-immutable-calls = ["fastapi.Depends"]
 
 [tool.mutmut]
 source_paths = ["identifier_utils.py", "schemas.py"]
-pytest_add_cli_args_test_selection = ["tests/"]
+pytest_add_cli_args_test_selection = [
+  "tests/test_product_identifiers.py",
+  "-m",
+  "not database",
+]

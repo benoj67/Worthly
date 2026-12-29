@@ -5,7 +5,9 @@ import pytest
 from rakuten_feed import parse_product_catalog
 
 
-def _record(*, sale_price="89.99", retail_price="99.99", upc="012345678905"):
+def _record(
+    *, sale_price: str = "89.99", retail_price: str = "99.99", upc: str = "012345678905"
+) -> str:
     fields = [
         "123",
         "Example Laptop",
@@ -105,14 +107,14 @@ def test_feed_rejects_duplicate_skus():
 
 
 @pytest.mark.parametrize("price", ["1.999", "100000000", "-1", "NaN", "Infinity"])
-def test_feed_rejects_prices_outside_database_precision(price):
+def test_feed_rejects_prices_outside_database_precision(price: str):
     source = "HDR|12345|Merchant|now\n" + _record(sale_price=price) + "\nTRL|1\n"
     with pytest.raises(ValueError, match="sale price"):
         parse_product_catalog(source)
 
 
 @pytest.mark.parametrize("currency", ["12A", "CA", "CADX"])
-def test_feed_rejects_malformed_currency_codes(currency):
+def test_feed_rejects_malformed_currency_codes(currency: str):
     fields = _record().split("|")
     fields[25] = currency
     source = "HDR|12345|Merchant|now\n" + "|".join(fields) + "\nTRL|1\n"
@@ -148,7 +150,7 @@ def test_feed_accepts_prices_with_only_trailing_zeroes_beyond_cents():
         (7, "https://user:password@click.example/affiliate"),
     ],
 )
-def test_feed_rejects_unsafe_product_purchase_and_image_urls(field_index, value):
+def test_feed_rejects_unsafe_product_purchase_and_image_urls(field_index: int, value: str):
     fields = _record().split("|")
     fields[field_index] = value
     source = "HDR|12345|Merchant|now\n" + "|".join(fields) + "\nTRL|1\n"

@@ -3,26 +3,27 @@ import sys
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 import crud
 import models
 import schemas
 
 
-def make_session():
+def make_session() -> Session:
     engine = create_engine("sqlite:///:memory:")
     models.Base.metadata.create_all(bind=engine)
     return sessionmaker(bind=engine)()
 
 
-def listing(**overrides):
-    values = {
+def listing(**overrides: Any) -> schemas.EbayListingImport:
+    values: dict[str, Any] = {
         "item_id": "v1|12345|0",
         "title": "Example Laptop",
         "price": "899.99",

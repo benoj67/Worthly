@@ -26,9 +26,9 @@ jobs:
         working-directory: worthly
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.5.0
       - name: Install frontend dependencies
@@ -46,7 +46,13 @@ jobs:
       - name: Check formatting across the frontend
         run: bun run format:check
       - name: Audit frontend dependency graph and module boundaries
-        run: bunx --bun dependency-cruiser@17.3.8 --config .dependency-cruiser.cjs src
+        run: |
+          report="$(NODE_PATH="$PWD/node_modules" bunx --bun dependency-cruiser@18.7.2 --config .dependency-cruiser.cjs --output-type err-long src)"
+          printf '%s\n' "$report"
+          if grep -qE "missing-tsc-transpiler|0 modules, 0 dependencies cruised" <<< "$report"; then
+            echo "dependency-cruiser did not analyze the TypeScript source tree."
+            exit 1
+          fi
       - name: Audit unused files, exports, and dependencies
         run: bun run knip
       - name: Audit production-only files and dependencies

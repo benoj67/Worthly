@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 
 from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
@@ -299,7 +300,7 @@ def get_products(
     offset: int = 0,
     category: str | None = None,
     sort_by: str = "name",
-):
+) -> list[models.Product]:
     query = db.query(models.Product)
 
     if search:
@@ -331,7 +332,7 @@ def search_catalogue_offers(
     limit: int = 50,
     offset: int = 0,
     sort_by: str = "bestMatch",
-):
+) -> list[dict[str, Any]]:
     """Search current in-stock offers already imported from connected retailer feeds."""
     query_text = " ".join(search.split())
     if len(query_text) < 2:
@@ -415,7 +416,7 @@ def search_catalogue_offers(
             models.Product.name.asc(), models.Retailer.name.asc(), price.price.asc()
         )
 
-    rows = query.offset(offset).limit(limit).all()
+    rows = cast(list[Any], query.offset(offset).limit(limit).all())
     return [
         {
             "id": row.price_id,
@@ -755,12 +756,12 @@ def create_product_identifier(
     return db_identifier
 
 
-def get_catalogue_duplicate_candidates(db: Session, limit: int = 100):
+def get_catalogue_duplicate_candidates(db: Session, limit: int = 100) -> dict[str, Any]:
     """Find conservative exact-name/brand candidates for manual review only."""
     products = db.query(models.Product).order_by(models.Product.id.asc()).all()
-    groups = {}
+    groups: dict[tuple[str, str, str], list[models.Product]] = {}
 
-    def key_part(value):
+    def key_part(value: str | None) -> str:
         return " ".join((value or "").casefold().split())
 
     for product in products:
@@ -774,7 +775,7 @@ def get_catalogue_duplicate_candidates(db: Session, limit: int = 100):
         key = (brand, name, model_number)
         groups.setdefault(key, []).append(product)
 
-    candidates = []
+    candidates: list[dict[str, Any]] = []
     for (_brand, _name, model_number), matches in groups.items():
         if len(matches) < 2:
             continue
@@ -814,7 +815,7 @@ def get_catalogue_duplicate_candidates(db: Session, limit: int = 100):
     }
 
 
-def get_catalogue_health(db: Session, stale_days: int = 7):
+def get_catalogue_health(db: Session, stale_days: int = 7) -> dict[str, Any]:
     """Return aggregate catalogue quality and freshness metrics."""
     cutoff = datetime.now(UTC) - timedelta(days=stale_days)
 

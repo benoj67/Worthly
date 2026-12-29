@@ -1,6 +1,8 @@
+# pyright: reportPrivateUsage=false
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -10,8 +12,12 @@ import pytest
 import amazon_api
 
 
+def empty_search(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    return {"items": [], "total": 0}
+
+
 @pytest.fixture(autouse=True)
-def reset_amazon_state(monkeypatch):
+def reset_amazon_state(monkeypatch: pytest.MonkeyPatch):
     amazon_api.clear_caches()
     monkeypatch.delenv("AMAZON_CREDENTIAL_ID", raising=False)
     monkeypatch.delenv("AMAZON_CREDENTIAL_SECRET", raising=False)
@@ -21,7 +27,7 @@ def reset_amazon_state(monkeypatch):
     amazon_api.clear_caches()
 
 
-def test_configuration_status_does_not_expose_credentials(monkeypatch):
+def test_configuration_status_does_not_expose_credentials(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
     monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "secret-value")
     status = amazon_api.configuration_status()
@@ -40,12 +46,14 @@ def test_missing_credentials_fail_closed():
     assert error.value.status_code == 503
 
 
-def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch):
+def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
     monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "client-secret")
-    calls = []
+    calls: list[Any] = []
 
-    def fake_request(url, headers, body, **kwargs):
+    def fake_request(
+        url: str, headers: dict[str, str], body: bytes, **kwargs: Any
+    ) -> dict[str, Any]:
         import json
 
         payload = json.loads(body)
@@ -106,7 +114,7 @@ def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch):
     assert api_call[2]["currencyOfPreference"] == "CAD"
 
 
-def test_search_falls_back_to_tagged_canadian_product_url(monkeypatch):
+def test_search_falls_back_to_tagged_canadian_product_url(monkeypatch: pytest.MonkeyPatch):
     item = {"asin": "B012345678", "itemInfo": {"title": {"displayValue": "Example"}}}
     normalized = amazon_api._normalise_item(item, "benoj07-20")
     assert normalized is not None
@@ -122,23 +130,22 @@ def test_search_rejects_invalid_page_and_sort():
         amazon_api.search_items("laptop", sort="unsupported")
 
 
-def test_public_search_caches_normalized_queries(monkeypatch):
-    calls = []
-    monkeypatch.setattr(
-        amazon_api,
-        "search_items",
-        lambda query, **kwargs: calls.append((query, kwargs)) or {"items": [], "total": 0},
-    )
+def test_public_search_caches_normalized_queries(monkeypatch: pytest.MonkeyPatch):
+    calls: list[Any] = []
+
+    def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
+        calls.append((query, kwargs))
+        return {"items": [], "total": 0}
+
+    monkeypatch.setattr(amazon_api, "search_items", fake_search)
     first = amazon_api.search_public_items("  RTX   5070 ", client_key="client")
     second = amazon_api.search_public_items("rtx 5070", client_key="client")
     assert first == second
     assert len(calls) == 1
 
 
-def test_public_search_rate_limits_each_client(monkeypatch):
-    monkeypatch.setattr(
-        amazon_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0}
-    )
+def test_public_search_rate_limits_each_client(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(amazon_api, "search_items", empty_search)
     for index in range(amazon_api.SEARCH_MAX_REQUESTS):
         amazon_api.search_public_items(f"product {index}", client_key="client")
     with pytest.raises(amazon_api.AmazonApiError) as error:
@@ -153,17 +160,19 @@ def test_public_search_rate_limits_each_client(monkeypatch):
         ("catalog", "Amazon OAuth succeeded, but the Creators API denied"),
     ],
 )
-def test_auth_failures_identify_the_rejected_stage(monkeypatch, stage, expected):
+def test_auth_failures_identify_the_rejected_stage(
+    monkeypatch: pytest.MonkeyPatch, stage: str, expected: str
+):
     from email.message import Message
     from urllib.error import HTTPError
 
-    def reject_request(*args, **kwargs):
+    def reject_request(*args: Any, **kwargs: Any) -> None:
         headers = Message()
-        raise HTTPError("https://amazon.example", 403, "Forbidden", headers, None)
+        raise HTTPError("https://api.amazon.com", 403, "Forbidden", headers, None)
 
     monkeypatch.setattr(amazon_api, "urlopen", reject_request)
     with pytest.raises(amazon_api.AmazonApiError) as error:
-        amazon_api._request_json("https://amazon.example", {}, b"{}", stage=stage)
+        amazon_api._request_json("https://api.amazon.com", {}, b"{}", stage=stage)
     assert expected in str(error.value)
     assert error.value.status_code == 503
     assert "secret-value" not in str(error.value)
@@ -200,16 +209,20 @@ def test_auth_failures_identify_the_rejected_stage(monkeypatch, stage, expected)
     ],
 )
 def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
-    monkeypatch, stage, status, payload, expected
+    monkeypatch: pytest.MonkeyPatch,
+    stage: str,
+    status: int,
+    payload: dict[str, Any],
+    expected: str,
 ):
     import json
     from email.message import Message
     from io import BytesIO
     from urllib.error import HTTPError
 
-    def reject_request(*args, **kwargs):
+    def reject_request(*args: Any, **kwargs: Any) -> None:
         raise HTTPError(
-            "https://amazon.example",
+            "https://api.amazon.com",
             status,
             "Rejected",
             Message(),
@@ -218,17 +231,17 @@ def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
 
     monkeypatch.setattr(amazon_api, "urlopen", reject_request)
     with pytest.raises(amazon_api.AmazonApiError) as error:
-        amazon_api._request_json("https://amazon.example", {}, b"{}", stage=stage)
+        amazon_api._request_json("https://api.amazon.com", {}, b"{}", stage=stage)
     assert expected.casefold() in str(error.value).casefold()
     assert error.value.status_code == 503
     assert "client-secret" not in str(error.value)
 
 
-def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(monkeypatch):
+def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(
+    monkeypatch: pytest.MonkeyPatch,
+):
     monkeypatch.setattr(amazon_api, "SEARCH_MAX_CLIENTS", 2)
-    monkeypatch.setattr(
-        amazon_api, "search_items", lambda *args, **kwargs: {"items": [], "total": 0}
-    )
+    monkeypatch.setattr(amazon_api, "search_items", empty_search)
     clock = [100.0]
     monkeypatch.setattr(amazon_api.time, "monotonic", lambda: clock[0])
 
@@ -243,15 +256,15 @@ def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(
     assert set(amazon_api._search_requests) == {"client-4"}
 
 
-def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch):
+def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch: pytest.MonkeyPatch):
     import threading
     from concurrent.futures import ThreadPoolExecutor
 
     started = threading.Event()
     release = threading.Event()
-    calls = []
+    calls: list[Any] = []
 
-    def fake_search(query, **kwargs):
+    def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
         calls.append(query)
         started.set()
         assert release.wait(timeout=2)
@@ -272,15 +285,15 @@ def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch):
     assert amazon_api._search_inflight == {}
 
 
-def test_public_search_shares_failure_and_allows_retry(monkeypatch):
+def test_public_search_shares_failure_and_allows_retry(monkeypatch: pytest.MonkeyPatch):
     import threading
     from concurrent.futures import ThreadPoolExecutor
 
     started = threading.Event()
     release = threading.Event()
-    calls = []
+    calls: list[Any] = []
 
-    def flaky_search(query, **kwargs):
+    def flaky_search(query: str, **kwargs: Any) -> dict[str, Any]:
         calls.append(query)
         if len(calls) == 1:
             started.set()
@@ -319,7 +332,7 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch):
         "http://www.amazon.ca/dp/B012345678?tag=benoj07-20",
     ],
 )
-def test_product_url_rejects_untrusted_or_malformed_amazon_detail_links(detail_url):
+def test_product_url_rejects_untrusted_or_malformed_amazon_detail_links(detail_url: str):
     item = {"asin": "B012345678", "detailPageURL": detail_url}
 
     assert amazon_api._amazon_product_url(item, "B012345678", "benoj07-20") == (
@@ -346,7 +359,7 @@ def test_product_url_preserves_valid_tagged_amazon_ca_link():
         "https://images.example/image path.jpg",
     ],
 )
-def test_amazon_item_normalization_rejects_unsafe_image_urls(image_url):
+def test_amazon_item_normalization_rejects_unsafe_image_urls(image_url: str):
     item = {
         "asin": "B012345678",
         "itemInfo": {"title": {"displayValue": "Example"}},
@@ -370,3 +383,17 @@ def test_amazon_item_normalization_accepts_https_image_urls():
     image_url = normalized["image_url"]
     assert image_url is not None
     assert image_url == "https://images.example/image.jpg"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///etc/passwd",
+        "http://creatorsapi.amazon/v1/search",
+        "https://attacker.example/v1/search",
+        "https://api.amazon.com:444/auth/o2/token",
+    ],
+)
+def test_request_rejects_non_provider_urls(url: str) -> None:
+    with pytest.raises(amazon_api.AmazonApiError):
+        amazon_api._request_json(url, {}, b"", stage="search")

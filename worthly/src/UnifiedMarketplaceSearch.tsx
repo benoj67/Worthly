@@ -953,7 +953,9 @@ export default function UnifiedMarketplaceSearch({
                         rel="noopener noreferrer sponsored"
                         onClick={() =>
                           trackAffiliateClick({
-                            product_id: offer.productId,
+                            ...(offer.productId !== undefined
+                              ? { product_id: offer.productId }
+                              : {}),
                             retailer: offer.retailer,
                             placement: offer.placement,
                           })

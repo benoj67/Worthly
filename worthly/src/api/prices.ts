@@ -22,7 +22,7 @@ export async function getProductPrices(
 ): Promise<ProductPrice[]> {
   return requestJson<ProductPrice[]>(`/api/products/${productId}/compare`, {
     fallbackMessage: 'Unable to retrieve price comparisons',
-    signal,
+    ...(signal ? { signal } : {}),
   })
 }
 

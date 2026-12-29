@@ -2,11 +2,11 @@ import os
 import sys
 from pathlib import Path
 
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 
 import crud
 import models
@@ -16,7 +16,7 @@ from database import Base
 def test_product_search_matches_name_brand_category_and_model_number():
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)
-    session = sessionmaker(bind=engine)()
+    session: Session = sessionmaker(bind=engine)()
 
     try:
         products = [
@@ -181,8 +181,8 @@ def test_catalogue_duplicate_candidates_limit_groups():
 
     try:
         session.add_all(
-            [models.Product(name="Duplicate", brand="Brand", category="Test") for i in range(2)]
-            + [models.Product(name="Other", brand="Brand", category="Test") for i in range(2)]
+            [models.Product(name="Duplicate", brand="Brand", category="Test") for _ in range(2)]
+            + [models.Product(name="Other", brand="Brand", category="Test") for _ in range(2)]
         )
         session.commit()
 

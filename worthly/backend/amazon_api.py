@@ -9,6 +9,7 @@ import time
 from collections import deque
 from concurrent.futures import Future
 from decimal import Decimal, InvalidOperation
+from typing import Any, cast
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlparse
 from urllib.request import Request, urlopen
@@ -36,8 +37,8 @@ _token_lock = threading.Lock()
 _cached_token: str | None = None
 _token_expires_at = 0.0
 _search_lock = threading.Lock()
-_search_cache: dict[str, tuple[float, dict]] = {}
-_search_inflight: dict[str, Future[dict]] = {}
+_search_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+_search_inflight: dict[str, Future[dict[str, Any]]] = {}
 _search_requests: dict[str, deque[float]] = {}
 _last_search_request_cleanup = 0.0
 
@@ -56,7 +57,7 @@ def _consume_search_quota(client_key: str, now: float) -> None:
             _search_requests.pop(key, None)
         _last_search_request_cleanup = now
 
-    requests = _search_requests.get(client_key)
+    requests: deque[float] | None = _search_requests.get(client_key)
     if requests is None:
         if len(_search_requests) >= SEARCH_MAX_CLIENTS:
             oldest_key = min(
@@ -64,7 +65,7 @@ def _consume_search_quota(client_key: str, now: float) -> None:
                 key=lambda key: _search_requests[key][-1] if _search_requests[key] else 0.0,
             )
             _search_requests.pop(oldest_key, None)
-        requests = deque()
+        requests = deque[float]()
         _search_requests[client_key] = requests
 
     while requests and now - requests[0] >= SEARCH_WINDOW_SECONDS:
@@ -82,7 +83,7 @@ def _settings() -> tuple[str, str, str, str]:
     return credential_id, credential_secret, version, partner_tag
 
 
-def configuration_status() -> dict:
+def configuration_status() -> dict[str, bool | str]:
     credential_id, credential_secret, version, partner_tag = _settings()
     return {
         "configured": bool(credential_id and credential_secret and version == "3.1"),
@@ -92,25 +93,47 @@ def configuration_status() -> dict:
     }
 
 
-def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str) -> dict:
+def _validate_api_url(url: str) -> None:
+    try:
+        parsed = urlparse(url)
+        port = parsed.port
+    except ValueError:
+        raise AmazonApiError("Amazon API URL is invalid.") from None
+
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname not in {"creatorsapi.amazon", "api.amazon.com"}
+        or port not in (None, 443)
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        raise AmazonApiError("Amazon API URL is not an approved HTTPS endpoint.")
+
+
+def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str) -> dict[str, Any]:
+    _validate_api_url(url)
     request = Request(url, data=body, headers=headers, method="POST")
     try:
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             payload = response.read()
         decoded = json.loads(payload.decode("utf-8"))
         if not isinstance(decoded, dict):
             raise AmazonApiError("Amazon returned an unexpected response.")
-        return decoded
+        return cast(dict[str, Any], decoded)
     except HTTPError as exc:
         # Amazon returns structured error codes. Read only the public diagnostic
         # fields so we can distinguish bad credentials, store/tag mapping, and
         # account eligibility without ever logging or returning request secrets.
         try:
-            error_payload = json.loads(exc.read().decode("utf-8"))
+            parsed_error = json.loads(exc.read().decode("utf-8"))
+            error_payload = (
+                cast(dict[str, Any], parsed_error) if isinstance(parsed_error, dict) else {}
+            )
         except (AttributeError, UnicodeDecodeError, json.JSONDecodeError):
             error_payload = {}
-        reason = error_payload.get("reason") if isinstance(error_payload, dict) else None
-        oauth_error = error_payload.get("error") if isinstance(error_payload, dict) else None
+        reason = error_payload.get("reason")
+        oauth_error = error_payload.get("error")
 
         if stage == "oauth" and exc.code in (400, 401, 403):
             if oauth_error == "invalid_client":
@@ -236,13 +259,13 @@ def get_access_token() -> str:
 
 def _display_value(value: object) -> str | None:
     if isinstance(value, dict):
-        candidate = value.get("displayValue")
+        candidate = cast(dict[str, Any], value).get("displayValue")
         if isinstance(candidate, str) and candidate.strip():
             return candidate.strip()
     return None
 
 
-def _amazon_product_url(item: dict, asin: str, partner_tag: str) -> str:
+def _amazon_product_url(item: dict[str, Any], asin: str, partner_tag: str) -> str:
     supplied = item.get("detailPageURL")
     if isinstance(supplied, str):
         try:
@@ -267,18 +290,21 @@ def _amazon_product_url(item: dict, asin: str, partner_tag: str) -> str:
     return f"https://www.amazon.ca/dp/{asin}?{urlencode({'tag': partner_tag, 'linkCode': 'ogi'})}"
 
 
-def _normalise_item(item: dict, partner_tag: str) -> dict | None:
+def _normalise_item(item: dict[str, Any], partner_tag: str) -> dict[str, Any] | None:
     asin = item.get("asin")
     if not isinstance(asin, str) or len(asin) != 10 or not asin.isalnum():
         return None
-    item_info = item.get("itemInfo") or {}
+    item_info = cast(dict[str, Any], item.get("itemInfo") or {})
     title = _display_value(item_info.get("title"))
     if not title:
         return None
-    images = item.get("images") or {}
-    primary = images.get("primary") or {}
-    image = primary.get("large") or primary.get("medium") or primary.get("small") or {}
-    image_url = image.get("url") if isinstance(image, dict) else None
+    images = cast(dict[str, Any], item.get("images") or {})
+    primary = cast(dict[str, Any], images.get("primary") or {})
+    image = cast(
+        dict[str, Any],
+        primary.get("large") or primary.get("medium") or primary.get("small") or {},
+    )
+    image_url = image.get("url")
     if isinstance(image_url, str):
         try:
             parsed_image_url = urlparse(image_url)
@@ -295,16 +321,14 @@ def _normalise_item(item: dict, partner_tag: str) -> dict | None:
             valid_image_url = False
         if not valid_image_url:
             image_url = None
-    listings = (item.get("offersV2") or {}).get("listings") or []
-    listing = next(
-        (
-            entry
-            for entry in listings
-            if isinstance(entry, dict) and (entry.get("isBuyBoxWinner") or entry.get("price"))
-        ),
-        {},
+    offers = cast(dict[str, Any], item.get("offersV2") or {})
+    listings = cast(list[dict[str, Any]], offers.get("listings") or [])
+    listing: dict[str, Any] = next(
+        (entry for entry in listings if entry.get("isBuyBoxWinner") or entry.get("price")),
+        cast(dict[str, Any], {}),
     )
-    money = (listing.get("price") or {}).get("money") or {}
+    price_info = cast(dict[str, Any], listing.get("price") or {})
+    money = cast(dict[str, Any], price_info.get("money") or {})
     amount = money.get("amount")
     currency = money.get("currency") or "CAD"
     price = None
@@ -315,9 +339,12 @@ def _normalise_item(item: dict, partner_tag: str) -> dict | None:
                 price = format(decimal_price, "f")
         except (InvalidOperation, ValueError, TypeError):
             price = None
-    availability = (listing.get("availability") or {}).get("type")
-    condition = (listing.get("condition") or {}).get("value")
-    seller = (listing.get("merchantInfo") or {}).get("name")
+    availability_info = cast(dict[str, Any], listing.get("availability") or {})
+    availability = availability_info.get("type")
+    condition_info = cast(dict[str, Any], listing.get("condition") or {})
+    condition = condition_info.get("value")
+    merchant_info = cast(dict[str, Any], listing.get("merchantInfo") or {})
+    seller = merchant_info.get("name")
     return {
         "item_id": asin,
         "asin": asin,
@@ -336,7 +363,9 @@ def _normalise_item(item: dict, partner_tag: str) -> dict | None:
     }
 
 
-def search_items(query: str, limit: int = 10, offset: int = 0, sort: str = "bestMatch") -> dict:
+def search_items(
+    query: str, limit: int = 10, offset: int = 0, sort: str = "bestMatch"
+) -> dict[str, Any]:
     """Search Amazon.ca. Creators API supports up to ten results per request."""
     normalized_query = " ".join(query.casefold().split())
     if len(normalized_query) < 2 or len(normalized_query) > 100:
@@ -351,7 +380,7 @@ def search_items(query: str, limit: int = 10, offset: int = 0, sort: str = "best
     if sort not in sort_values:
         raise AmazonApiError("Unsupported Amazon sort order.", 400)
 
-    credential_id, credential_secret, version, partner_tag = _settings()
+    partner_tag = _settings()[3]
     if not partner_tag:
         raise AmazonApiError("Amazon Partner Tag is not configured on the Worthly server.", 503)
     token = get_access_token()
@@ -389,12 +418,11 @@ def search_items(query: str, limit: int = 10, offset: int = 0, sort: str = "best
         json.dumps(request_payload).encode("utf-8"),
         stage="catalog",
     )
-    result = payload.get("searchResult") or {}
-    raw_items = result.get("items") or []
+    result = cast(dict[str, Any], payload.get("searchResult") or {})
+    raw_items = cast(list[dict[str, Any]], result.get("items") or [])
     items = [
         normalized
         for item in raw_items
-        if isinstance(item, dict)
         if (normalized := _normalise_item(item, partner_tag)) is not None
     ]
     return {
@@ -409,7 +437,7 @@ def search_items(query: str, limit: int = 10, offset: int = 0, sort: str = "best
 
 def search_public_items(
     query: str, client_key: str, limit: int = 10, offset: int = 0, sort: str = "bestMatch"
-) -> dict:
+) -> dict[str, Any]:
     """Apply bounded public usage and a short cache before calling Amazon."""
     normalized_query = " ".join(query.casefold().split())
     if len(normalized_query) < 2 or len(normalized_query) > 100:
@@ -430,11 +458,13 @@ def search_public_items(
         pending = _search_inflight.get(cache_key)
         is_leader = pending is None
         if is_leader:
-            pending = Future()
+            pending = Future[dict[str, Any]]()
             _search_inflight[cache_key] = pending
 
     if not is_leader:
+        assert pending is not None
         return pending.result()
+    assert pending is not None
 
     try:
         result = search_items(normalized_query, limit=limit, offset=offset, sort=sort)

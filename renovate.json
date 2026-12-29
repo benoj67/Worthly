@@ -19,22 +19,26 @@
   "packageRules": [
     {
       "matchUpdateTypes": ["patch", "minor"],
+      "minimumReleaseAge": "7 days",
       "groupName": "non-major dependency updates",
       "groupSlug": "non-major-dependencies",
       "automerge": false
     },
     {
       "matchUpdateTypes": ["major"],
+      "minimumReleaseAge": "7 days",
       "groupName": null,
       "automerge": false
     },
     {
       "matchManagers": ["github-actions"],
+      "minimumReleaseAge": "7 days",
       "groupName": "GitHub Actions updates",
       "groupSlug": "github-actions"
     },
     {
       "matchPackageNames": ["knip"],
+      "minimumReleaseAge": "7 days",
       "rangeStrategy": "pin"
     }
   ]

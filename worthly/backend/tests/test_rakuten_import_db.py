@@ -1,5 +1,7 @@
 import os
+from collections.abc import Iterator
 from decimal import Decimal
+from typing import Any
 
 # The production database module requires a URL at import time. Tests create
 # their own isolated SQLite engine, so provide a harmless default for imports.
@@ -7,7 +9,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 import models
 from database import Base
@@ -17,11 +19,11 @@ from rakuten_import import import_rakuten_catalog
 
 
 @pytest.fixture
-def db():
+def db() -> Iterator[Session]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)
     session_factory = sessionmaker(bind=engine)
-    session = session_factory()
+    session: Session = session_factory()
     try:
         yield session
     finally:
@@ -30,15 +32,15 @@ def db():
 
 
 @pytest.fixture
-def retailer(db):
+def retailer(db: Session) -> models.Retailer:
     value = models.Retailer(name="Example Merchant", website="https://example.com")
     db.add(value)
     db.commit()
     return value
 
 
-def product_record(**overrides):
-    values = {
+def product_record(**overrides: Any) -> RakutenProduct:
+    values: dict[str, Any] = {
         "product_id": "merchant-product-1",
         "name": "Example Laptop",
         "sku": "SKU-1",
@@ -61,7 +63,7 @@ def product_record(**overrides):
     return RakutenProduct(**values)
 
 
-def catalog(*items, is_delta=False):
+def catalog(*items: RakutenProduct, is_delta: bool = False) -> ParsedCatalog:
     return ParsedCatalog(
         merchant_id="12345",
         merchant_name="Example Merchant",
@@ -72,7 +74,7 @@ def catalog(*items, is_delta=False):
     )
 
 
-def test_import_creates_product_offer_identifier_and_price(db, retailer):
+def test_import_creates_product_offer_identifier_and_price(db: Session, retailer: models.Retailer):
     result = import_rakuten_catalog(db, catalog(product_record()), retailer.id)
 
     product = db.query(models.Product).one()
@@ -92,7 +94,9 @@ def test_import_creates_product_offer_identifier_and_price(db, retailer):
     assert identifier.normalized_value == "012345678905"
 
 
-def test_reimport_does_not_duplicate_offer_or_unchanged_price(db, retailer):
+def test_reimport_does_not_duplicate_offer_or_unchanged_price(
+    db: Session, retailer: models.Retailer
+):
     item = product_record()
     import_rakuten_catalog(db, catalog(item), retailer.id)
 
@@ -106,7 +110,7 @@ def test_reimport_does_not_duplicate_offer_or_unchanged_price(db, retailer):
     assert result["price_records"] == 0
 
 
-def test_changed_price_adds_history_without_new_offer(db, retailer):
+def test_changed_price_adds_history_without_new_offer(db: Session, retailer: models.Retailer):
     import_rakuten_catalog(db, catalog(product_record()), retailer.id)
 
     changed = product_record(price=Decimal("849.99"))
@@ -119,7 +123,9 @@ def test_changed_price_adds_history_without_new_offer(db, retailer):
     assert result["price_records"] == 1
 
 
-def test_delta_delete_deactivates_offer_without_deleting_history(db, retailer):
+def test_delta_delete_deactivates_offer_without_deleting_history(
+    db: Session, retailer: models.Retailer
+):
     import_rakuten_catalog(db, catalog(product_record()), retailer.id)
 
     deletion = product_record(price=None, retail_price=None, modification="D")
@@ -132,7 +138,9 @@ def test_delta_delete_deactivates_offer_without_deleting_history(db, retailer):
     assert result["deactivated_offers"] == 1
 
 
-def test_conflicting_offer_identity_rolls_back_entire_import(db, retailer):
+def test_conflicting_offer_identity_rolls_back_entire_import(
+    db: Session, retailer: models.Retailer
+):
     original = models.Product(name="Original Product", brand="Original", category="Computers")
     matched = models.Product(name="Different Product", brand="Different", category="Computers")
     db.add_all([original, matched])
@@ -164,7 +172,9 @@ def test_conflicting_offer_identity_rolls_back_entire_import(db, retailer):
     assert db.query(models.ProductPrice).count() == 0
 
 
-def _add_mpn_product(db, *, name, brand, mpn="SHARED-MPN"):
+def _add_mpn_product(
+    db: Session, *, name: str, brand: str, mpn: str = "SHARED-MPN"
+) -> models.Product:
     product = models.Product(name=name, brand=brand, category="Computers")
     db.add(product)
     db.flush()
@@ -181,7 +191,7 @@ def _add_mpn_product(db, *, name, brand, mpn="SHARED-MPN"):
     return product
 
 
-def test_mpn_match_requires_brand_on_incoming_record(db, retailer):
+def test_mpn_match_requires_brand_on_incoming_record(db: Session, retailer: models.Retailer):
     existing = _add_mpn_product(db, name="Brand A Laptop", brand="Brand A")
 
     result = import_rakuten_catalog(
@@ -205,7 +215,7 @@ def test_mpn_match_requires_brand_on_incoming_record(db, retailer):
     assert db.query(models.RetailerOffer).one().product_id != existing.id
 
 
-def test_mpn_match_rejects_different_brand(db, retailer):
+def test_mpn_match_rejects_different_brand(db: Session, retailer: models.Retailer):
     existing = _add_mpn_product(db, name="Brand A Laptop", brand="Brand A")
 
     result = import_rakuten_catalog(
@@ -229,7 +239,7 @@ def test_mpn_match_rejects_different_brand(db, retailer):
     assert db.query(models.RetailerOffer).one().product_id != existing.id
 
 
-def test_mpn_match_accepts_same_brand_case_insensitively(db, retailer):
+def test_mpn_match_accepts_same_brand_case_insensitively(db: Session, retailer: models.Retailer):
     existing = _add_mpn_product(db, name="Brand A Laptop", brand="Brand A")
 
     result = import_rakuten_catalog(
@@ -253,7 +263,9 @@ def test_mpn_match_accepts_same_brand_case_insensitively(db, retailer):
     assert db.query(models.RetailerOffer).one().product_id == existing.id
 
 
-def test_cross_type_upc_match_reuses_existing_gtin_identifier(db, retailer):
+def test_cross_type_upc_match_reuses_existing_gtin_identifier(
+    db: Session, retailer: models.Retailer
+):
     existing = models.Product(
         name="Product with GTIN",
         brand="Example Brand",
@@ -300,7 +312,7 @@ def test_cross_type_upc_match_reuses_existing_gtin_identifier(db, retailer):
     assert identifiers[0].identifier_type == "GTIN"
 
 
-def test_invalid_upc_is_never_used_for_matching_or_saved(db, retailer):
+def test_invalid_upc_is_never_used_for_matching_or_saved(db: Session, retailer: models.Retailer):
     existing = models.Product(name="Existing Product", brand="Example Brand", category="Computers")
     db.add(existing)
     db.flush()
@@ -341,7 +353,9 @@ def test_invalid_upc_is_never_used_for_matching_or_saved(db, retailer):
     )
 
 
-def test_sku_only_offer_is_enriched_with_external_product_id(db, retailer):
+def test_sku_only_offer_is_enriched_with_external_product_id(
+    db: Session, retailer: models.Retailer
+):
     product = models.Product(name="Existing Laptop", brand="Example Brand", category="Computers")
     db.add(product)
     db.flush()
@@ -371,7 +385,7 @@ def test_sku_only_offer_is_enriched_with_external_product_id(db, retailer):
     assert result["updated_offers"] == 1
 
 
-def test_conflicting_external_id_and_sku_rolls_back_import(db, retailer):
+def test_conflicting_external_id_and_sku_rolls_back_import(db: Session, retailer: models.Retailer):
     first_product = models.Product(
         name="First Product", brand="Example Brand", category="Computers"
     )
@@ -405,7 +419,7 @@ def test_conflicting_external_id_and_sku_rolls_back_import(db, retailer):
     assert db.query(models.ProductPrice).count() == 0
 
 
-def test_ambiguous_duplicate_sku_is_rejected_without_import(db, retailer):
+def test_ambiguous_duplicate_sku_is_rejected_without_import(db: Session, retailer: models.Retailer):
     first = models.Product(name="First", category="Computers")
     second = models.Product(name="Second", category="Computers")
     db.add_all([first, second])

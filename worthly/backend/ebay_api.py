@@ -14,8 +14,9 @@ import time
 from collections import deque
 from concurrent.futures import Future
 from decimal import Decimal, InvalidOperation
+from typing import Any, cast
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlparse
 from urllib.request import Request, urlopen
 
 from identifier_utils import has_valid_gtin_check_digit, normalize_identifier
@@ -48,8 +49,8 @@ _PUBLIC_SEARCH_WINDOW_SECONDS = 60
 _PUBLIC_SEARCH_MAX_REQUESTS = 20
 _PUBLIC_SEARCH_MAX_CLIENTS = 4096
 _public_search_lock = threading.Lock()
-_public_search_cache: dict[str, tuple[float, dict]] = {}
-_public_search_inflight: dict[str, Future[dict]] = {}
+_public_search_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+_public_search_inflight: dict[str, Future[dict[str, Any]]] = {}
 _public_search_requests: dict[str, deque[float]] = {}
 _last_public_search_request_cleanup = 0.0
 
@@ -68,7 +69,7 @@ def _consume_public_search_quota(client_key: str, now: float) -> None:
             _public_search_requests.pop(key, None)
         _last_public_search_request_cleanup = now
 
-    requests = _public_search_requests.get(client_key)
+    requests: deque[float] | None = _public_search_requests.get(client_key)
     if requests is None:
         if len(_public_search_requests) >= _PUBLIC_SEARCH_MAX_CLIENTS:
             oldest_key = min(
@@ -78,7 +79,7 @@ def _consume_public_search_quota(client_key: str, now: float) -> None:
                 ),
             )
             _public_search_requests.pop(oldest_key, None)
-        requests = deque()
+        requests = deque[float]()
         _public_search_requests[client_key] = requests
 
     while requests and now - requests[0] >= _PUBLIC_SEARCH_WINDOW_SECONDS:
@@ -102,7 +103,7 @@ def search_public_items(
     min_price: str | None = None,
     max_price: str | None = None,
     free_shipping: bool = False,
-) -> dict:
+) -> dict[str, Any]:
     """Search eBay with validated marketplace filters, caching, and rate limits."""
     normalized_query = " ".join(query.casefold().split())
     if len(normalized_query) < 2 or len(normalized_query) > 80:
@@ -164,11 +165,13 @@ def search_public_items(
         pending = _public_search_inflight.get(cache_key)
         is_leader = pending is None
         if is_leader:
-            pending = Future()
+            pending = Future[dict[str, Any]]()
             _public_search_inflight[cache_key] = pending
 
     if not is_leader:
+        assert pending is not None
         return pending.result()
+    assert pending is not None
 
     filters: list[str] = []
     if condition:
@@ -217,7 +220,7 @@ def clear_public_search_cache() -> None:
         _last_public_search_request_cleanup = 0.0
 
 
-def configuration_status() -> dict:
+def configuration_status() -> dict[str, bool | str]:
     """Report configuration presence without exposing credential values."""
     return {
         "configured": bool(
@@ -228,12 +231,34 @@ def configuration_status() -> dict:
     }
 
 
-def _request_json(url: str, headers: dict[str, str], body: bytes | None = None) -> dict:
+def _validate_api_url(url: str) -> None:
+    try:
+        parsed = urlparse(url)
+        port = parsed.port
+    except ValueError:
+        raise EbayApiError("eBay API URL is invalid.") from None
+
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname != "api.ebay.com"
+        or port not in (None, 443)
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        raise EbayApiError("eBay API URL is not an approved HTTPS endpoint.")
+
+
+def _request_json(url: str, headers: dict[str, str], body: bytes | None = None) -> dict[str, Any]:
+    _validate_api_url(url)
     request = Request(url, data=body, headers=headers, method="POST" if body is not None else "GET")
     try:
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             payload = response.read()
-        return json.loads(payload.decode("utf-8"))
+        decoded = json.loads(payload.decode("utf-8"))
+        if not isinstance(decoded, dict):
+            raise EbayApiError("eBay returned an unexpected response.", status_code=502)
+        return cast(dict[str, Any], decoded)
     except HTTPError as exc:
         # Never return or log provider response bodies; they can contain sensitive data.
         if exc.code in (401, 403):
@@ -302,14 +327,15 @@ def get_application_token() -> str:
         return token
 
 
-def _normalise_item(item: dict) -> dict:
-    price = item.get("price") or {}
-    image = item.get("image") or {}
-    seller = item.get("seller") or {}
-    shipping_options = item.get("shippingOptions") or []
+def _normalise_item(item: dict[str, Any]) -> dict[str, Any]:
+    price = cast(dict[str, Any], item.get("price") or {})
+    image = cast(dict[str, Any], item.get("image") or {})
+    seller = cast(dict[str, Any], item.get("seller") or {})
+    shipping_options = cast(list[dict[str, Any]], item.get("shippingOptions") or [])
     shipping_cost = None
     if shipping_options:
-        shipping_cost = (shipping_options[0].get("shippingCost") or {}).get("value")
+        shipping_details = cast(dict[str, Any], shipping_options[0].get("shippingCost") or {})
+        shipping_cost = shipping_details.get("value")
 
     return {
         "item_id": item.get("itemId"),
@@ -323,7 +349,7 @@ def _normalise_item(item: dict) -> dict:
         "seller": seller.get("username"),
         "shipping_cost": shipping_cost,
         "buying_options": item.get("buyingOptions") or [],
-        "item_location": (item.get("itemLocation") or {}).get("country"),
+        "item_location": cast(dict[str, Any], item.get("itemLocation") or {}).get("country"),
         "item_creation_date": item.get("itemCreationDate"),
     }
 
@@ -344,7 +370,8 @@ def get_item_gtin(item_id: str) -> str | None:
     )
     gtin = result.get("gtin")
     if isinstance(gtin, list):
-        gtin = next((value for value in gtin if isinstance(value, str)), None)
+        gtin_values = cast(list[object], gtin)
+        gtin = next((value for value in gtin_values if isinstance(value, str)), None)
     return gtin.strip() if isinstance(gtin, str) and gtin.strip() else None
 
 
@@ -355,7 +382,7 @@ def search_items(
     gtin: str | None = None,
     sort: str = "bestMatch",
     filters: list[str] | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Search listings by keywords or GTIN with optional Browse API field filters."""
     token = get_application_token()
     marketplace = os.getenv("EBAY_MARKETPLACE_ID", "EBAY_CA").strip() or "EBAY_CA"
@@ -391,7 +418,7 @@ def search_items(
         headers["X-EBAY-C-ENDUSERCTX"] = affiliate_context
 
     payload = _request_json(f"{EBAY_BROWSE_URL}?{params}", headers)
-    raw_items = payload.get("itemSummaries") or []
+    raw_items = cast(list[dict[str, Any]], payload.get("itemSummaries") or [])
     return {
         "marketplace_id": marketplace,
         "total": payload.get("total", 0),

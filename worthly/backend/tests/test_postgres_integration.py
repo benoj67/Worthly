@@ -182,6 +182,7 @@ def test_concurrent_rakuten_imports_for_same_retailer_are_serialized():
         )
         engine = create_engine(connection_url, pool_size=5)
         session_factory = sessionmaker(bind=engine)
+        first_session: Session | None = None
         try:
             Base.metadata.create_all(bind=engine)
             with session_factory() as setup:
@@ -226,7 +227,7 @@ def test_concurrent_rakuten_imports_for_same_retailer_are_serialized():
             ).with_for_update().one()
             started = [threading.Event(), threading.Event()]
 
-            def import_in_second_session(index):
+            def import_in_second_session(index: int):
                 with session_factory() as second_session:
                     started[index].set()
                     return import_rakuten_catalog(second_session, catalog, retailer_id)
@@ -253,6 +254,6 @@ def test_concurrent_rakuten_imports_for_same_retailer_are_serialized():
                 assert verify.query(models.RetailerOffer).count() == 1
                 assert verify.query(models.ProductPrice).count() == 1
         finally:
-            if "first_session" in locals():
+            if first_session is not None:
                 first_session.close()
             engine.dispose()

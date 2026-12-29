@@ -45,7 +45,7 @@ def _find_product(db: Session, item: RakutenProduct) -> models.Product | None:
         )
         candidates = query.all()
         incoming_brand = item.brand.strip().casefold()
-        matching_product_ids = set()
+        matching_product_ids: set[int] = set()
         for identifier in candidates:
             candidate = db.get(models.Product, identifier.product_id)
             candidate_brand = (candidate.brand or "").strip().casefold() if candidate else ""

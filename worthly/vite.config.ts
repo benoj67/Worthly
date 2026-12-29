@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   // GitHub Pages serves the project from /Worthly/, while Cloudflare serves it at /.
-  base: process.env.VITE_BASE_PATH ?? (process.env.GITHUB_ACTIONS ? '/Worthly/' : '/'),
+  base: process.env['VITE_BASE_PATH'] ?? (process.env['GITHUB_ACTIONS'] ? '/Worthly/' : '/'),
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
