@@ -1412,9 +1412,8 @@ def test_affiliate_click_quota_discards_expired_timestamps_for_active_client(
     assert list(main._affiliate_click_requests["active-client"]) == [95.0, 100.0]
 
 
-def test_cors_parser_rejects_empty_origin_configuration():
-    with pytest.raises(RuntimeError, match="at least one valid origin"):
-        main._parse_cors_origins("")
+def test_cors_parser_uses_default_origins_when_configuration_is_empty():
+    assert main._parse_cors_origins("") == main.DEFAULT_CORS_ORIGINS
 
 
 def test_get_db_closes_session_when_generator_finishes(monkeypatch: pytest.MonkeyPatch):
