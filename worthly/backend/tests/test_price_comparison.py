@@ -1,5 +1,6 @@
 import os
 import sys
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -9,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 import crud
 import models
@@ -17,7 +18,7 @@ from database import Base
 
 
 @pytest.fixture
-def db():
+def db: Session() -> Iterator[Session]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(bind=engine)
     session = sessionmaker(bind=engine)()
@@ -29,7 +30,16 @@ def db():
 
 
 def add_price(
-    db, product, retailer, amount, recorded_at, *, offer=None, in_stock=True, currency="CAD"
+    db: Session,
+    product: models.Product,
+    retailer: models.Retailer,
+    amount: str,
+    recorded_at: datetime,
+    *,
+    offer: models.RetailerOffer | None = None,
+    in_stock: bool = True,
+    currency: str = "CAD",
+) -> models.ProductPrice:
 ):
     value = models.ProductPrice(
         product_id=product.id,
@@ -46,7 +56,7 @@ def add_price(
     return value
 
 
-def test_comparison_returns_latest_price_per_active_offer(db):
+def test_comparison_returns_latest_price_per_active_offer(db: Session):
     product = models.Product(name="Laptop", category="Computers")
     retailer = models.Retailer(name="Example Store")
     db.add_all([product, retailer])
@@ -91,7 +101,7 @@ def test_comparison_returns_latest_price_per_active_offer(db):
     assert results[1][2] == "https://affiliate.example/a"
 
 
-def test_manual_prices_collapse_to_latest_per_retailer(db):
+def test_manual_prices_collapse_to_latest_per_retailer(db: Session):
     product = models.Product(name="Monitor", category="Electronics")
     retailer = models.Retailer(name="Manual Store")
     db.add_all([product, retailer])
@@ -109,7 +119,7 @@ def test_manual_prices_collapse_to_latest_per_retailer(db):
     assert results[0][2] is None
 
 
-def test_comparison_uses_id_to_break_equal_timestamp_ties(db):
+def test_comparison_uses_id_to_break_equal_timestamp_ties(db: Session):
     product = models.Product(name="Keyboard", category="Electronics")
     retailer = models.Retailer(name="Tie Store")
     db.add_all([product, retailer])
@@ -126,7 +136,7 @@ def test_comparison_uses_id_to_break_equal_timestamp_ties(db):
     assert results[0][0].price == Decimal("119.99")
 
 
-def test_comparison_groups_currencies_before_comparing_amounts(db):
+def test_comparison_groups_currencies_before_comparing_amounts(db: Session):
     product = models.Product(name="Camera", category="Electronics")
     cad_store = models.Retailer(name="Canadian Store")
     usd_store = models.Retailer(name="US Store")
@@ -143,7 +153,7 @@ def test_comparison_groups_currencies_before_comparing_amounts(db):
     ]
 
 
-def test_price_analytics_uses_only_cad_records(db):
+def test_price_analytics_uses_only_cad_records(db: Session):
     product = models.Product(name="GPU", category="Electronics")
     retailer = models.Retailer(name="Currency Store")
     db.add_all([product, retailer])
@@ -161,7 +171,7 @@ def test_price_analytics_uses_only_cad_records(db):
     assert analytics["highest_price"] == Decimal("900.00")
 
 
-def test_comparison_returns_offers_from_multiple_retailers_with_shipping(db):
+def test_comparison_returns_offers_from_multiple_retailers_with_shipping(db: Session):
     product = models.Product(name="USB-C Dock", category="Computers")
     retailer_a = models.Retailer(name="Retailer A")
     retailer_b = models.Retailer(name="Retailer B")
