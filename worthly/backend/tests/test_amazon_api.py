@@ -496,9 +496,7 @@ def test_request_json_rejects_non_object_and_invalid_json_responses(
             amazon_api, "urlopen", lambda *args, body=body, **kwargs: FakeResponse(body)
         )
         with pytest.raises(amazon_api.AmazonApiError, match="unexpected response"):
-            amazon_api._request_json(
-                amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth"
-            )
+            amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth")
 
 
 @pytest.mark.parametrize(
@@ -527,9 +525,7 @@ def test_request_json_translates_unclassified_http_errors(
 
     monkeypatch.setattr(amazon_api, "urlopen", reject)
     with pytest.raises(amazon_api.AmazonApiError, match=expected):
-        amazon_api._request_json(
-            amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="other"
-        )
+        amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="other")
 
 
 @pytest.mark.parametrize("failure", ["url", "timeout"])
