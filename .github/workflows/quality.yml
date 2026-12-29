@@ -46,7 +46,13 @@ jobs:
       - name: Check formatting across the frontend
         run: bun run format:check
       - name: Audit frontend dependency graph and module boundaries
-        run: bunx --bun --package=typescript@6.0.3 --package=dependency-cruiser@18.7.2 depcruise --config .dependency-cruiser.cjs src
+        run: |
+          report="$(NODE_PATH="$PWD/node_modules" bunx --bun dependency-cruiser@18.7.2 --config .dependency-cruiser.cjs --output-type err-long src)"
+          printf '%s\n' "$report"
+          if grep -qE "missing-tsc-transpiler|0 modules, 0 dependencies cruised" <<< "$report"; then
+            echo "dependency-cruiser did not analyze the TypeScript source tree."
+            exit 1
+          fi
       - name: Audit unused files, exports, and dependencies
         run: bun run knip
       - name: Audit production-only files and dependencies
