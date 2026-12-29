@@ -349,6 +349,12 @@ def test_cors_origins_are_normalized_and_deduplicated():
     ]
 
 
+def test_cors_origins_omit_scheme_default_ports():
+    assert main._parse_cors_origins(
+        "https://EXAMPLE.com:443,http://localhost:80,https://[::1]:8443"
+    ) == ["https://example.com", "http://localhost", "https://[::1]:8443"]
+
+
 @pytest.mark.parametrize(
     "configured",
     [

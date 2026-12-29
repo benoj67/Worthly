@@ -140,7 +140,12 @@ def _parse_cors_origins(configured: str | None) -> list[str]:
         ):
             raise RuntimeError("WORTHLY_CORS_ORIGINS contains an invalid origin.")
 
-        origin = f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
+        scheme = parsed.scheme.lower()
+        hostname = parsed.hostname
+        host = f"[{hostname.lower()}]" if ":" in hostname else hostname.lower()
+        default_port = 80 if scheme == "http" else 443
+        port_suffix = f":{port}" if port is not None and port != default_port else ""
+        origin = f"{scheme}://{host}{port_suffix}"
         if origin not in origins:
             origins.append(origin)
 
