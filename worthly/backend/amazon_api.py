@@ -324,11 +324,7 @@ def _normalise_item(item: dict[str, Any], partner_tag: str) -> dict[str, Any] | 
     offers = cast(dict[str, Any], item.get("offersV2") or {})
     listings = cast(list[dict[str, Any]], offers.get("listings") or [])
     listing: dict[str, Any] = next(
-        (
-            entry
-            for entry in listings
-            if entry.get("isBuyBoxWinner") or entry.get("price")
-        ),
+        (entry for entry in listings if entry.get("isBuyBoxWinner") or entry.get("price")),
         cast(dict[str, Any], {}),
     )
     price_info = cast(dict[str, Any], listing.get("price") or {})
