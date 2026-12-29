@@ -1,4 +1,5 @@
 import sys
+from typing import Literal
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,8 @@ from pydantic import ValidationError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from identifier_utils import normalize_identifier
 from schemas import ProductIdentifierCreate
+
+IdentifierType = Literal["GTIN", "UPC", "EAN", "MPN", "ASIN", "ISBN"]
 
 
 @pytest.mark.parametrize(
@@ -22,7 +25,9 @@ from schemas import ProductIdentifierCreate
         ("MPN", "RTX-4090"),
     ],
 )
-def test_accepts_supported_product_identifiers(identifier_type, identifier_value):
+def test_accepts_supported_product_identifiers(
+    identifier_type: IdentifierType, identifier_value: str
+):
     identifier = ProductIdentifierCreate(
         identifier_type=identifier_type,
         identifier_value=identifier_value,
@@ -43,7 +48,9 @@ def test_accepts_supported_product_identifiers(identifier_type, identifier_value
         ("ISBN", "0306406153"),
     ],
 )
-def test_rejects_malformed_product_identifiers(identifier_type, identifier_value):
+def test_rejects_malformed_product_identifiers(
+    identifier_type: IdentifierType, identifier_value: str
+):
     with pytest.raises(ValidationError):
         ProductIdentifierCreate(
             identifier_type=identifier_type,
