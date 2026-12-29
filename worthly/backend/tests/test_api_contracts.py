@@ -1179,3 +1179,210 @@ def test_rakuten_import_rejects_merchant_mismatch_without_importing(
     )
     assert response.status_code == 400
     assert "Advertiser ID mismatch" in response.json()["detail"]
+
+
+def test_root_and_catalogue_read_routes_have_stable_contracts(client: ApiTestClient):
+    root: Response = client.get("/")
+    assert root.status_code == 200
+    assert root.json() == {"message": "Welcome to the Worthly API", "status": "running"}
+
+    session: Session = next(main.app.dependency_overrides[main.get_db]())
+    product = models.Product(name="Coverage Product", brand="Example", category="Computers")
+    retailer = models.Retailer(name="Coverage Retailer", website="https://retailer.example")
+    session.add_all([product, retailer])
+    session.commit()
+    product_id = product.id
+    session.close()
+
+    product_response: Response = client.get(f"/api/products/{product_id}")
+    categories: Response = client.get("/api/categories")
+    retailers: Response = client.get("/api/retailers")
+    missing: Response = client.get("/api/products/999999")
+
+    assert product_response.status_code == 200
+    assert product_response.json()["name"] == "Coverage Product"
+    assert categories.json() == ["Computers"]
+    assert retailers.json()[0]["name"] == "Coverage Retailer"
+    assert missing.status_code == 404
+    assert missing.json()["detail"] == "Product not found"
+
+
+def test_admin_catalogue_health_and_duplicate_candidate_routes(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    session: Session = next(main.app.dependency_overrides[main.get_db]())
+    session.add(models.Product(name="Admin Catalogue Product", category="Electronics"))
+    session.commit()
+    session.close()
+
+    headers = _admin_headers()
+    health: Response = client.get("/api/admin/catalogue-health", headers=headers)
+    duplicates: Response = client.get(
+        "/api/admin/catalogue-duplicate-candidates?limit=25", headers=headers
+    )
+
+    assert health.status_code == 200
+    assert isinstance(health.json(), dict)
+    assert duplicates.status_code == 200
+    assert isinstance(duplicates.json(), dict)
+
+
+def test_admin_product_retailer_and_price_write_routes(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    headers = _admin_headers()
+
+    created_product: Response = client.post(
+        "/api/products",
+        headers=headers,
+        json={"name": "Created Through API", "brand": "Worthly", "category": "Electronics"},
+    )
+    created_retailer: Response = client.post(
+        "/api/retailers",
+        headers=headers,
+        json={"name": "Created Retailer", "website": "https://store.example"},
+    )
+    assert created_product.status_code == 200
+    assert created_retailer.status_code == 200
+
+    product_id = created_product.json()["id"]
+    retailer_id = created_retailer.json()["id"]
+    created_price: Response = client.post(
+        "/api/prices",
+        headers=headers,
+        json={
+            "product_id": product_id,
+            "retailer_id": retailer_id,
+            "price": "29.99",
+            "currency": "CAD",
+            "product_url": "https://store.example/product",
+        },
+    )
+    prices: Response = client.get(f"/api/products/{product_id}/prices")
+
+    assert created_price.status_code == 200
+    assert created_price.json()["price"] == "29.99"
+    assert prices.status_code == 200
+    assert len(prices.json()) == 1
+
+    missing_price: Response = client.post(
+        "/api/prices",
+        headers=headers,
+        json={
+            "product_id": 999999,
+            "retailer_id": retailer_id,
+            "price": "29.99",
+            "currency": "CAD",
+        },
+    )
+    missing_product_prices: Response = client.get("/api/products/999999/prices")
+    assert missing_price.status_code == 404
+    assert missing_price.json()["detail"] == "Product or retailer not found"
+    assert missing_product_prices.status_code == 404
+    assert missing_product_prices.json()["detail"] == "Product not found"
+
+
+def test_product_identifier_routes_cover_create_read_and_conflict(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    session: Session = next(main.app.dependency_overrides[main.get_db]())
+    product = models.Product(name="Identifier API Product", category="Electronics")
+    session.add(product)
+    session.commit()
+    product_id = product.id
+    session.close()
+
+    payload = {"identifier_type": "GTIN", "identifier_value": "4006381333931"}
+    created: Response = client.post(
+        f"/api/products/{product_id}/identifiers", headers=_admin_headers(), json=payload
+    )
+    listed: Response = client.get(f"/api/products/{product_id}/identifiers")
+    duplicate: Response = client.post(
+        f"/api/products/{product_id}/identifiers", headers=_admin_headers(), json=payload
+    )
+    missing: Response = client.get("/api/products/999999/identifiers")
+
+    assert created.status_code == 201
+    assert created.json()["identifier_value"] == "4006381333931"
+    assert listed.status_code == 200
+    assert len(listed.json()) == 1
+    assert duplicate.status_code == 409
+    assert missing.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/admin/amazon/status",
+        "/api/admin/ebay/status",
+    ],
+)
+def test_admin_retailer_status_routes_return_safe_configuration(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch, path: str
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    if path.endswith("amazon/status"):
+        monkeypatch.setattr(
+            main.amazon_api, "configuration_status",
+            lambda: {"configured": False, "marketplace": "www.amazon.ca"},
+        )
+    else:
+        monkeypatch.setattr(
+            main.ebay_api, "configuration_status",
+            lambda: {"configured": False, "marketplace_id": "EBAY_CA"},
+        )
+
+    response: Response = client.get(path, headers=_admin_headers())
+    assert response.status_code == 200
+    assert response.json()["configured"] is False
+    assert "secret" not in response.text.lower()
+
+
+@pytest.mark.parametrize(
+    ("path", "compressed"),
+    [
+        ("/api/admin/imports/rakuten/preview?retailer_id=1&expected_merchant_id=12345", False),
+        ("/api/admin/imports/rakuten?retailer_id=1&expected_merchant_id=12345", False),
+    ],
+)
+def test_rakuten_upload_routes_reject_oversized_streams_before_parsing(
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    compressed: bool,
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    monkeypatch.setattr(main, "MAX_RAKUTEN_FEED_BYTES", 4)
+    body = b"12345"
+    if compressed:
+        import gzip
+
+        body = gzip.compress(body)
+    response: Response = client.post(path, headers=_admin_headers(), content=body)
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Feed exceeds the 25 MB upload limit."
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "body"),
+    [
+        ("preview", b"\\x1f\\x8bnot-gzip"),
+        ("import", b"\\x1f\\x8bnot-gzip"),
+    ],
+)
+def test_rakuten_upload_routes_translate_corrupt_gzip(
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    endpoint: str,
+    body: bytes,
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    response: Response = client.post(
+        f"/api/admin/imports/rakuten/{endpoint}?retailer_id=1&expected_merchant_id=12345",
+        headers=_admin_headers(),
+        content=body,
+    )
+    assert response.status_code == 400
