@@ -4,6 +4,7 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B", "UP", "SIM"]
+extend-immutable-calls = ["fastapi.Depends"]
 
 [tool.pyright]
 include = ["*.py", "tests"]
