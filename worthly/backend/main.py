@@ -627,11 +627,9 @@ async def import_rakuten_feed_endpoint(
     _: bool = Depends(require_admin),
 ):
     """Import a validated Rakuten TXT feed; send raw TXT or gzip bytes as the body."""
-    raw = await request.body()
+    raw = await read_limited_request_body(request, MAX_RAKUTEN_FEED_BYTES)
     if not raw:
         raise HTTPException(status_code=400, detail="Feed file is empty.")
-    if len(raw) > MAX_RAKUTEN_FEED_BYTES:
-        raise HTTPException(status_code=413, detail="Feed exceeds the 25 MB upload limit.")
 
     try:
         payload = (
