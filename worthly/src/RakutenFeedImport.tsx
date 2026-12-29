@@ -61,7 +61,8 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
     getRetailers()
       .then((items) => {
         setRetailers(items)
-        if (items.length === 1) setRetailerId(String(items[0].id))
+        const [onlyRetailer] = items
+        if (items.length === 1 && onlyRetailer) setRetailerId(String(onlyRetailer.id))
       })
       .catch(() => setError('Unable to load retailers.'))
   }, [])
