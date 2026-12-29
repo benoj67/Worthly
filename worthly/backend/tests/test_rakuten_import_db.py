@@ -525,9 +525,7 @@ def test_sku_match_rejects_offer_with_different_external_product_id(
     assert db.query(models.ProductPrice).count() == 0
 
 
-def test_save_identifier_ignores_empty_and_invalid_gtin_values(
-    db: Session, retailer: models.Retailer
-):
+def test_save_identifier_ignores_empty_and_invalid_gtin_values(db: Session):
     from rakuten_import import _save_identifier
 
     product = models.Product(name="Identifier Guard Product", category="Electronics")
@@ -540,9 +538,7 @@ def test_save_identifier_ignores_empty_and_invalid_gtin_values(
     assert db.query(models.ProductIdentifier).count() == 0
 
 
-def test_save_identifier_rejects_gtin_already_owned_by_another_product(
-    db: Session, retailer: models.Retailer
-):
+def test_save_identifier_rejects_gtin_already_owned_by_another_product(db: Session):
     from rakuten_import import _save_identifier
 
     first = models.Product(name="GTIN Owner", category="Electronics")
