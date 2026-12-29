@@ -549,7 +549,10 @@ def test_affiliate_click_endpoint_rejects_unknown_products(
     client: ApiTestClient,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    monkeypatch.setattr(main, "_consume_affiliate_click_quota", lambda _client_key: bool: True)
+    def allow_click(_client_key: str) -> bool:
+        return True
+
+    monkeypatch.setattr(main, "_consume_affiliate_click_quota", allow_click)
 
     response: Response = client.post(
         "/api/affiliate-clicks",
