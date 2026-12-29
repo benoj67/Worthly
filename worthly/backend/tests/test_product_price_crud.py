@@ -208,5 +208,3 @@ def test_database_module_fails_fast_without_database_url(monkeypatch: pytest.Mon
     monkeypatch.setattr(os, "getenv", missing_database_url)
     with pytest.raises(RuntimeError, match="DATABASE_URL is missing"):
         runpy.run_path(str(source_path), run_name="database_without_url")
-
-
