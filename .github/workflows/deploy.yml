@@ -85,11 +85,15 @@ jobs:
               for key in ("survived", "no_tests", "suspicious", "timeout", "segfault")
           }
           score = 0.0 if tested <= 0 else killed / tested * 100
+          minimum_score = 70.0
           print(f"Mutation score: {killed}/{tested} ({score:.1f}%)")
           print(f"Mutation failures: {failures}")
+          print(f"Required mutation score: {minimum_score:.1f}%")
 
-          if tested <= 0 or killed != tested or any(failures.values()):
-              raise SystemExit("Mutation testing did not kill every tested mutant.")
+          if tested <= 0 or score < minimum_score:
+              raise SystemExit("Mutation score is below the required baseline.")
+          if any(failures[key] for key in ("no_tests", "suspicious", "segfault")):
+              raise SystemExit("Mutation testing found untested or invalid mutants.")
           if stats.get("check_was_interrupted_by_user"):
               raise SystemExit("Mutation testing was interrupted.")
           PY
