@@ -73,6 +73,7 @@ jobs:
           mutmut export-cicd-stats
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
 
           stats = json.loads(Path("mutants/mutmut-cicd-stats.json").read_text())
@@ -89,6 +90,23 @@ jobs:
           print(f"Mutation score: {killed}/{tested} ({score:.1f}%)")
           print(f"Mutation failures: {failures}")
           print(f"Required mutation score: {minimum_score:.1f}%")
+
+          summary = [
+              "## Backend mutation testing",
+              "",
+              f"- **Mutation score:** {score:.1f}% ({killed}/{tested})",
+              f"- **Required baseline:** {minimum_score:.1f}%",
+              f"- **Surviving mutants:** {failures['survived']}",
+              f"- **Timed-out mutants:** {failures['timeout']}",
+              f"- **Untested mutants:** {failures['no_tests']}",
+              f"- **Suspicious mutants:** {failures['suspicious']}",
+              f"- **Segfaulting mutants:** {failures['segfault']}",
+              "",
+              "The score is calculated over all non-skipped mutants; timed-out mutants remain in the denominator.",
+              "",
+          ]
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as output:
+              output.write("\\n".join(summary))
 
           if tested <= 0 or score < minimum_score:
               raise SystemExit("Mutation score is below the required baseline.")
