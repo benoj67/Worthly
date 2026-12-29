@@ -259,3 +259,17 @@ def test_public_search_cache_separates_filter_combinations(monkeypatch: pytest.M
     ebay_api.search_public_items("laptop", client_key="cache-filter-test", condition="NEW")
 
     assert calls == [[], ["conditions:{NEW}"]]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///etc/passwd",
+        "http://api.ebay.com/buy/browse/v1/item_summary/search",
+        "https://attacker.example/buy/browse/v1/item_summary/search",
+        "https://api.ebay.com:444/buy/browse/v1/item_summary/search",
+    ],
+)
+def test_request_rejects_non_provider_urls(url: str) -> None:
+    with pytest.raises(ebay_api.EbayApiError):
+        ebay_api._request_json(url, {})
