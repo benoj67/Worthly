@@ -1,16 +1,14 @@
+# pyright: reportPrivateUsage=false
 import os
 import sys
-from typing import Any
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-# These tests intentionally exercise private cache and normalization helpers.
-# Keep that white-box coverage explicit while preserving strict typing elsewhere.
-# pyright: reportPrivateUsage=false
 
 import ebay_api
 
@@ -60,7 +58,7 @@ def test_public_search_limits_requests_per_client(monkeypatch: pytest.MonkeyPatc
 
 
 def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypatch: pytest.MonkeyPatch):
-    calls = []
+    calls: list[Any] = []
 
     def fake_search(
         query: str, limit: int = 20, offset: int = 0, gtin: str | None = None,
@@ -77,9 +75,11 @@ def test_public_search_uses_exact_gtin_lookup_and_normalizes_separators(monkeypa
 
 
 def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypatch: pytest.MonkeyPatch):
-    calls = []
+    calls: list[Any] = []
 
-    def fake_search(query, limit=20, offset=0, sort="bestMatch", filters=None):
+    def fake_search(
+        query: str, limit: int = 20, offset: int = 0, sort: str = "bestMatch", filters: list[str] | None = None
+    ) -> dict[str, Any]:
         calls.append((query, limit, offset, sort))
         return {"items": [], "total": 0}
 
@@ -90,9 +90,12 @@ def test_public_search_keeps_invalid_gtin_like_input_as_keyword_search(monkeypat
 
 
 def test_public_search_supports_pagination_and_caches_each_page(monkeypatch: pytest.MonkeyPatch):
-    calls = []
+    calls: list[Any] = []
 
-    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch", filters=None):
+    def fake_search(
+        query: str, limit: int = 20, offset: int = 0, gtin: str | None = None,
+        sort: str = "bestMatch", filters: list[str] | None = None
+    ) -> dict[str, Any]:
         calls.append((query, limit, offset, gtin, sort))
         return {"items": [{"title": f"Result {offset}"}], "total": 45}
 
@@ -137,9 +140,12 @@ def test_public_search_rejects_invalid_page_boundaries():
 
 
 def test_public_search_keeps_sort_orders_in_separate_cache_entries(monkeypatch: pytest.MonkeyPatch):
-    calls = []
+    calls: list[Any] = []
 
-    def fake_search(query, limit=20, offset=0, gtin=None, sort="bestMatch", filters=None):
+    def fake_search(
+        query: str, limit: int = 20, offset: int = 0, gtin: str | None = None,
+        sort: str = "bestMatch", filters: list[str] | None = None
+    ) -> dict[str, Any]:
         calls.append(sort)
         return {"items": [], "total": 0, "sort": sort}
 
@@ -203,9 +209,11 @@ def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch: p
 
     started = threading.Event()
     release = threading.Event()
-    calls = []
+    calls: list[Any] = []
 
-    def fake_search(query, limit=20, offset=0, sort="bestMatch", filters=None):
+    def fake_search(
+        query: str, limit: int = 20, offset: int = 0, sort: str = "bestMatch", filters: list[str] | None = None
+    ) -> dict[str, Any]:
         calls.append(query)
         started.set()
         assert release.wait(timeout=2)
@@ -232,9 +240,11 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch: pytest.Monke
 
     started = threading.Event()
     release = threading.Event()
-    calls = []
+    calls: list[Any] = []
 
-    def flaky_search(query, limit=20, offset=0, sort="bestMatch", filters=None):
+    def flaky_search(
+        query: str, limit: int = 20, offset: int = 0, sort: str = "bestMatch", filters: list[str] | None = None
+    ) -> dict[str, Any]:
         calls.append(query)
         if len(calls) == 1:
             started.set()
