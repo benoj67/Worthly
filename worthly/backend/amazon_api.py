@@ -112,10 +112,11 @@ def _validate_api_url(url: str) -> None:
 
 def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str) -> dict[str, Any]:
     _validate_api_url(url)
-    request = Request(  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+    request = Request(
         url, data=body, headers=headers, method="POST"
     )
     try:
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             payload = response.read()
         decoded = json.loads(payload.decode("utf-8"))
@@ -305,7 +306,7 @@ def _normalise_item(item: dict[str, Any], partner_tag: str) -> dict[str, Any] | 
         dict[str, Any],
         primary.get("large") or primary.get("medium") or primary.get("small") or {},
     )
-    image_url = image.get("url") if isinstance(image, dict) else None
+    image_url = image.get("url")
     if isinstance(image_url, str):
         try:
             parsed_image_url = urlparse(image_url)
@@ -328,9 +329,9 @@ def _normalise_item(item: dict[str, Any], partner_tag: str) -> dict[str, Any] | 
         (
             entry
             for entry in listings
-            if isinstance(entry, dict) and (entry.get("isBuyBoxWinner") or entry.get("price"))
+            if entry.get("isBuyBoxWinner") or entry.get("price")
         ),
-        {},
+        cast(dict[str, Any], {}),
     )
     price_info = cast(dict[str, Any], listing.get("price") or {})
     money = cast(dict[str, Any], price_info.get("money") or {})
