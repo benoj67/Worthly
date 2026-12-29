@@ -193,8 +193,9 @@ def test_product_deal_score_returns_none_without_price_history(db: Session):
 
 
 def test_database_module_fails_fast_without_database_url(monkeypatch: pytest.MonkeyPatch):
-    import database
     import runpy
+
+    import database
 
     source_path = Path(database.__file__)
     original_getenv = os.getenv
