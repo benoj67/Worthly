@@ -60,8 +60,8 @@ jobs:
       - name: Check formatting across all backend Python files
         run: ruff format --check .
 
-      - name: Type-check API, CRUD, database, models, identifiers, schemas, Rakuten feed/import and retailer clients
-        run: pyright main.py crud.py database.py models.py identifier_utils.py schemas.py rakuten_feed.py rakuten_import.py amazon_api.py ebay_api.py
+      - name: Type-check backend application and tests
+        run: pyright
 
       - name: Run backend tests with coverage
         run: pytest -q --cov --cov-report=term-missing
