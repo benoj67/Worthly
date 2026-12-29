@@ -11,7 +11,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
-from fastapi.testclient import TestClient
+from starlette.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -450,7 +450,7 @@ def test_ebay_listing_links_reject_unsafe_or_untrusted_urls(url: str):
 
 
 def test_ebay_image_url_requires_https_and_rejects_credentials():
-    payload = {
+    payload: dict[str, Any] = {
         "item_id": "v1|12345|0",
         "title": "Example Laptop",
         "price": Decimal("899.99"),
