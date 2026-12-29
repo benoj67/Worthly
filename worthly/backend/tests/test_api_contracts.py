@@ -968,17 +968,19 @@ def test_admin_ebay_import_translates_failures_and_rolls_back(
 ):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
     if failure == "provider":
+
         def fail_gtin(item_id: str):
-            raise ebay_api.EbayApiError(
-                "eBay item details unavailable", 503
-            )
+            raise ebay_api.EbayApiError("eBay item details unavailable", 503)
+
         monkeypatch.setattr(main.ebay_api, "get_item_gtin", fail_gtin)
     else:
         monkeypatch.setattr(main.ebay_api, "get_item_gtin", lambda item_id: None)
+
         def fail_import(db: Session, listing: schemas.EbayListingImport):
             if failure == "conflict":
                 raise ValueError("GTIN conflict")
             raise RuntimeError("internal detail")
+
         monkeypatch.setattr(main.crud, "import_ebay_listing", fail_import)
 
     response: Response = client.post(
