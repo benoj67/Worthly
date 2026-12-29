@@ -110,9 +110,7 @@ def _validate_api_url(url: str) -> None:
         raise AmazonApiError("Amazon API URL is not an approved HTTPS endpoint.")
 
 
-def _request_json(
-    url: str, headers: dict[str, str], body: bytes, *, stage: str
-) -> dict[str, Any]:
+def _request_json(url: str, headers: dict[str, str], body: bytes, *, stage: str) -> dict[str, Any]:
     _validate_api_url(url)
     request = Request(  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         url, data=body, headers=headers, method="POST"
@@ -130,7 +128,9 @@ def _request_json(
         # account eligibility without ever logging or returning request secrets.
         try:
             parsed_error = json.loads(exc.read().decode("utf-8"))
-            error_payload = cast(dict[str, Any], parsed_error) if isinstance(parsed_error, dict) else {}
+            error_payload = (
+                cast(dict[str, Any], parsed_error) if isinstance(parsed_error, dict) else {}
+            )
         except (AttributeError, UnicodeDecodeError, json.JSONDecodeError):
             error_payload = {}
         reason = error_payload.get("reason") if isinstance(error_payload, dict) else None
@@ -291,9 +291,7 @@ def _amazon_product_url(item: dict[str, Any], asin: str, partner_tag: str) -> st
     return f"https://www.amazon.ca/dp/{asin}?{urlencode({'tag': partner_tag, 'linkCode': 'ogi'})}"
 
 
-def _normalise_item(
-    item: dict[str, Any], partner_tag: str
-) -> dict[str, Any] | None:
+def _normalise_item(item: dict[str, Any], partner_tag: str) -> dict[str, Any] | None:
     asin = item.get("asin")
     if not isinstance(asin, str) or len(asin) != 10 or not asin.isalnum():
         return None
