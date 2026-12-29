@@ -52,9 +52,11 @@ def test_rejects_malformed_product_identifiers(identifier_type, identifier_value
 
 
 def test_rejects_unknown_identifier_type():
+    from typing import Any, cast
+
     with pytest.raises(ValidationError):
         ProductIdentifierCreate(
-            identifier_type="SKU",
+            identifier_type=cast(Any, "SKU"),
             identifier_value="ABC-123",
         )
 
@@ -163,7 +165,8 @@ def test_mpn_can_be_reused_by_different_products():
             crud.create_product_identifier(session, product.id, payload) for product in products
         ]
 
-        assert all(identifier is not None for identifier in created)
+        assert created[0] is not None
+        assert created[1] is not None
         assert created[0].product_id != created[1].product_id
         assert session.query(models.ProductIdentifier).count() == 2
     finally:

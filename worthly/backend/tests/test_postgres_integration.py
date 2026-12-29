@@ -242,8 +242,12 @@ def test_concurrent_rakuten_imports_for_same_retailer_are_serialized():
                 results = [future.result(timeout=15) for future in futures]
                 assert were_blocked_by_retailer_lock
 
-            assert sum(result["created_products"] for result in results) == 1
-            assert sum(result["created_offers"] for result in results) == 1
+            created_products = [result["created_products"] for result in results]
+            created_offers = [result["created_offers"] for result in results]
+            assert all(isinstance(count, int) for count in created_products)
+            assert all(isinstance(count, int) for count in created_offers)
+            assert sum(count for count in created_products if isinstance(count, int)) == 1
+            assert sum(count for count in created_offers if isinstance(count, int)) == 1
             with session_factory() as verify:
                 assert verify.query(models.Product).count() == 1
                 assert verify.query(models.RetailerOffer).count() == 1
