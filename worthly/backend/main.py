@@ -6,6 +6,7 @@ import secrets
 import threading
 import time
 from collections import deque
+from collections.abc import Iterator
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -125,7 +126,7 @@ app.add_middleware(
 )
 
 
-def get_db():
+def get_db() -> Iterator[Session]:
     db = SessionLocal()
     try:
         yield db
@@ -134,7 +135,7 @@ def get_db():
 
 
 @app.get("/api/admin/verify")
-def verify_admin(_: bool = Depends(require_admin)):
+def verify_admin(_: bool = Depends(require_admin)) -> dict[str, bool]:
     return {"authorized": True}
 
 
@@ -142,7 +143,7 @@ def verify_admin(_: bool = Depends(require_admin)):
 def read_affiliate_click_summary(
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
-):
+) -> dict[str, Any]:
     """Return aggregate affiliate click metrics for the private admin workspace."""
     return crud.get_affiliate_click_summary(db)
 
@@ -152,7 +153,7 @@ def create_affiliate_click(
     click: schemas.AffiliateClickCreate,
     request: Request,
     db: Session = Depends(get_db),
-):
+) -> dict[str, bool]:
     """Record an outbound retailer click without storing visitor identifiers."""
     client_key = request.client.host if request.client else "unknown"
     if not _consume_affiliate_click_quota(client_key):
@@ -173,7 +174,7 @@ def create_product(
     product: schemas.ProductCreate,
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
-):
+) -> models.Product:
     return crud.create_product(db, product)
 
 
@@ -185,7 +186,7 @@ def read_products(
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
-):
+) -> list[models.Product]:
     return crud.get_products(
         db,
         search,
@@ -215,7 +216,7 @@ def read_catalogue_health(
 
 
 @app.get("/api/categories", response_model=list[str])
-def read_product_categories(db: Session = Depends(get_db)):
+def read_product_categories(db: Session = Depends(get_db)) -> list[str]:
     return crud.get_product_categories(db)
 
 
@@ -223,7 +224,7 @@ def read_product_categories(db: Session = Depends(get_db)):
 def read_product(
     product_id: int,
     db: Session = Depends(get_db),
-):
+) -> models.Product:
     product = crud.get_product(db, product_id)
 
     if product is None:
@@ -239,7 +240,7 @@ def read_product(
 def read_product_identifiers(
     product_id: int,
     db: Session = Depends(get_db),
-):
+) -> list[models.ProductIdentifier]:
     product = crud.get_product(db, product_id)
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")
@@ -257,7 +258,7 @@ def create_product_identifier(
     identifier: schemas.ProductIdentifierCreate,
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
-):
+) -> models.ProductIdentifier:
     if crud.get_product(db, product_id) is None:
         raise HTTPException(status_code=404, detail="Product not found")
 
@@ -305,12 +306,12 @@ def create_retailer(
     retailer: schemas.RetailerCreate,
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
-):
+) -> models.Retailer:
     return crud.create_retailer(db, retailer)
 
 
 @app.get("/api/retailers", response_model=list[schemas.RetailerResponse])
-def read_retailers(db: Session = Depends(get_db)):
+def read_retailers(db: Session = Depends(get_db)) -> list[models.Retailer]:
     return crud.get_retailers(db)
 
 
@@ -322,7 +323,7 @@ def create_price(
     price: schemas.ProductPriceCreate,
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
-):
+) -> models.ProductPrice:
     result = crud.create_product_price(db, price)
 
     if result is None:
@@ -341,7 +342,7 @@ def create_price(
 def read_product_prices(
     product_id: int,
     db: Session = Depends(get_db),
-):
+) -> list[models.ProductPrice]:
     product = crud.get_product(db, product_id)
 
     if not product:
@@ -354,7 +355,9 @@ def read_product_prices(
 
 
 @app.get("/api/products/{product_id}/analytics")
-def get_product_analytics(product_id: int, db: Session = Depends(get_db)):
+def get_product_analytics(
+    product_id: int, db: Session = Depends(get_db)
+) -> dict[str, Any]:
     product = crud.get_product(db, product_id)
 
     if not product:
@@ -370,7 +373,7 @@ def get_product_analytics(product_id: int, db: Session = Depends(get_db)):
 def get_product_deal_score(
     product_id: int,
     db: Session = Depends(get_db),
-):
+) -> dict[str, Any] | None:
     product = crud.get_product(db, product_id)
 
     if not product:
@@ -389,7 +392,7 @@ def get_product_deal_score(
 def compare_prices(
     product_id: int,
     db: Session = Depends(get_db),
-):
+) -> list[dict[str, Any]]:
     product = crud.get_product(db, product_id)
 
     if not product:
@@ -625,7 +628,7 @@ async def import_rakuten_feed_endpoint(
     is_delta: bool = False,
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
-):
+) -> dict[str, Any]:
     """Import a validated Rakuten TXT feed; send raw TXT or gzip bytes as the body."""
     raw = await read_limited_request_body(request, MAX_RAKUTEN_FEED_BYTES)
     if not raw:
