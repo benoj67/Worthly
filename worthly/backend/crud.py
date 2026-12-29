@@ -758,10 +758,7 @@ def create_product_identifier(
 
 def get_catalogue_duplicate_candidates(db: Session, limit: int = 100) -> dict[str, Any]:
     """Find conservative exact-name/brand candidates for manual review only."""
-    products = cast(
-        list[models.Product],
-        db.query(models.Product).order_by(models.Product.id.asc()).all(),
-    )
+    products = db.query(models.Product).order_by(models.Product.id.asc()).all()
     groups: dict[tuple[str, str, str], list[models.Product]] = {}
 
     def key_part(value: str | None) -> str:
