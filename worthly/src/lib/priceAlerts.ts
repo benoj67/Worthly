@@ -24,18 +24,18 @@ export function parsePriceAlerts(value: string | null): PriceAlert[] {
       .filter((item): item is PriceAlert => {
         if (typeof item !== 'object' || item === null) return false
         const candidate = item as Record<string, unknown>
-        const productId = candidate.productId
+        const productId = candidate['productId']
         const hasValidProductId =
           productId === undefined ||
           productId === null ||
           (typeof productId === 'number' && Number.isInteger(productId) && productId > 0)
         return (
           hasValidProductId &&
-          typeof candidate.productName === 'string' &&
-          candidate.productName.trim().length > 0 &&
-          typeof candidate.targetPrice === 'number' &&
-          Number.isFinite(candidate.targetPrice) &&
-          candidate.targetPrice > 0
+          typeof candidate['productName'] === 'string' &&
+          candidate['productName'].trim().length > 0 &&
+          typeof candidate['targetPrice'] === 'number' &&
+          Number.isFinite(candidate['targetPrice']) &&
+          candidate['targetPrice'] > 0
         )
       })
       .map((item) => ({
