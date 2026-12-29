@@ -386,3 +386,17 @@ def test_amazon_item_normalization_accepts_https_image_urls():
     image_url = normalized["image_url"]
     assert image_url is not None
     assert image_url == "https://images.example/image.jpg"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///etc/passwd",
+        "http://creatorsapi.amazon/v1/search",
+        "https://attacker.example/v1/search",
+        "https://api.amazon.com:444/auth/o2/token",
+    ],
+)
+def test_request_rejects_non_provider_urls(url: str) -> None:
+    with pytest.raises(amazon_api.AmazonApiError):
+        amazon_api._request_json(url, {}, b"", stage="search")
