@@ -250,10 +250,11 @@ def _validate_api_url(url: str) -> None:
 
 def _request_json(url: str, headers: dict[str, str], body: bytes | None = None) -> dict[str, Any]:
     _validate_api_url(url)
-    request = Request(  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+    request = Request(
         url, data=body, headers=headers, method="POST" if body is not None else "GET"
     )
     try:
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             payload = response.read()
         decoded = json.loads(payload.decode("utf-8"))
@@ -350,7 +351,7 @@ def _normalise_item(item: dict[str, Any]) -> dict[str, Any]:
         "seller": seller.get("username"),
         "shipping_cost": shipping_cost,
         "buying_options": item.get("buyingOptions") or [],
-        "item_location": (item.get("itemLocation") or {}).get("country"),
+        "item_location": cast(dict[str, Any], item.get("itemLocation") or {}).get("country"),
         "item_creation_date": item.get("itemCreationDate"),
     }
 
@@ -371,7 +372,8 @@ def get_item_gtin(item_id: str) -> str | None:
     )
     gtin = result.get("gtin")
     if isinstance(gtin, list):
-        gtin = next((value for value in gtin if isinstance(value, str)), None)
+        gtin_values = cast(list[object], gtin)
+        gtin = next((value for value in gtin_values if isinstance(value, str)), None)
     return gtin.strip() if isinstance(gtin, str) and gtin.strip() else None
 
 
