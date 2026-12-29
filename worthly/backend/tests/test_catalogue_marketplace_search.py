@@ -196,6 +196,7 @@ def test_catalogue_search_sorts_by_price_and_newest_and_applies_pagination(db: S
     )
     db.commit()
 
+    by_default = crud.search_catalogue_offers(db, "laptop")
     by_price = crud.search_catalogue_offers(db, "laptop", sort_by="price")
     by_newest = crud.search_catalogue_offers(db, "laptop", sort_by="newest")
     second_by_price = crud.search_catalogue_offers(
@@ -206,6 +207,11 @@ def test_catalogue_search_sorts_by_price_and_newest_and_applies_pagination(db: S
         offset=1,
     )
 
+    assert [item["title"] for item in by_default] == [
+        "Alpha Laptop",
+        "Beta Laptop",
+        "Gamma Laptop",
+    ]
     assert [item["title"] for item in by_price] == [
         "Beta Laptop",
         "Gamma Laptop",
@@ -217,3 +223,44 @@ def test_catalogue_search_sorts_by_price_and_newest_and_applies_pagination(db: S
         "Alpha Laptop",
     ]
     assert [item["title"] for item in second_by_price] == ["Gamma Laptop"]
+
+
+
+def test_catalogue_search_keeps_only_latest_legacy_price_per_product_and_retailer(
+    db: Session,
+):
+    now = datetime(2026, 12, 1, tzinfo=UTC)
+    product = models.Product(
+        name="Legacy Laptop",
+        brand="ACME",
+        category="Computers",
+    )
+    retailer = models.Retailer(name="Legacy Retailer")
+    db.add_all([product, retailer])
+    db.flush()
+
+    older = models.ProductPrice(
+        product_id=product.id,
+        retailer_id=retailer.id,
+        price=Decimal("900.00"),
+        currency="CAD",
+        in_stock=True,
+        recorded_at=now - timedelta(days=1),
+    )
+    latest = models.ProductPrice(
+        product_id=product.id,
+        retailer_id=retailer.id,
+        price=Decimal("850.00"),
+        currency="CAD",
+        in_stock=True,
+        recorded_at=now,
+    )
+    db.add_all([older, latest])
+    db.commit()
+
+    results = crud.search_catalogue_offers(db, "legacy")
+
+    assert len(results) == 1
+    assert results[0]["id"] == latest.id
+    assert results[0]["price"] == 850.0
+    assert results[0]["item_url"] is None
