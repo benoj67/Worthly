@@ -130,11 +130,12 @@ def test_invalid_affiliate_campaign_id_is_rejected(monkeypatch: pytest.MonkeyPat
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
     monkeypatch.setenv("EBAY_EPN_CAMPAIGN_ID", "not-a-campaign")
 
-    monkeypatch.setattr(
-        ebay_api,
-        "_request_json",
-        lambda url, headers, body=None: {"access_token": "token", "expires_in": 7200},
-    )
+    def fake_request(
+        url: str, headers: dict[str, str], body: bytes | None = None
+    ) -> dict[str, Any]:
+        return {"access_token": "token", "expires_in": 7200}
+
+    monkeypatch.setattr(ebay_api, "_request_json", fake_request)
     with pytest.raises(ebay_api.EbayApiError):
         ebay_api.search_items("laptop")
 
@@ -163,15 +164,14 @@ def test_get_item_gtin_requests_compact_details(monkeypatch: pytest.MonkeyPatch)
 def test_get_item_gtin_returns_none_when_not_supplied(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("EBAY_CLIENT_ID", "client-id")
     monkeypatch.setenv("EBAY_CLIENT_SECRET", "client-secret")
-    monkeypatch.setattr(
-        ebay_api,
-        "_request_json",
-        lambda url, headers, body=None: (
-            {"access_token": "temporary-token", "expires_in": 7200}
-            if url == ebay_api.EBAY_TOKEN_URL
-            else {}
-        ),
-    )
+    def fake_request(
+        url: str, headers: dict[str, str], body: bytes | None = None
+    ) -> dict[str, Any]:
+        if url == ebay_api.EBAY_TOKEN_URL:
+            return {"access_token": "temporary-token", "expires_in": 7200}
+        return {}
+
+    monkeypatch.setattr(ebay_api, "_request_json", fake_request)
     assert ebay_api.get_item_gtin("v1|12345|0") is None
 
 
