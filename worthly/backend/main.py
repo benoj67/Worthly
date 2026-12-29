@@ -63,7 +63,7 @@ def _consume_affiliate_click_quota(client_key: str, now: float | None = None) ->
                     ),
                 )
                 _affiliate_click_requests.pop(oldest_key, None)
-            requests = deque()
+            requests = deque[float]()
             _affiliate_click_requests[client_key] = requests
 
         while requests and current_time - requests[0] >= AFFILIATE_CLICK_WINDOW_SECONDS:
