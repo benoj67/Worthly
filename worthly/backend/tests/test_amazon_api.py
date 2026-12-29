@@ -1,11 +1,16 @@
 import os
 import sys
+from typing import Any
 from pathlib import Path
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
+
+# These tests intentionally exercise private cache and normalization helpers.
+# Keep that white-box coverage explicit while preserving strict typing elsewhere.
+# pyright: reportPrivateUsage=false
 
 import amazon_api
 
@@ -43,9 +48,11 @@ def test_missing_credentials_fail_closed():
 def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("AMAZON_CREDENTIAL_ID", "client-id")
     monkeypatch.setenv("AMAZON_CREDENTIAL_SECRET", "client-secret")
-    calls = []
+    calls: list[Any] = []
 
-    def fake_request(url, headers, body, **kwargs):
+    def fake_request(
+        url: str, headers: dict[str, str], body: bytes, **kwargs: Any
+    ) -> dict[str, Any]:
         import json
 
         payload = json.loads(body)
@@ -153,11 +160,13 @@ def test_public_search_rate_limits_each_client(monkeypatch: pytest.MonkeyPatch):
         ("catalog", "Amazon OAuth succeeded, but the Creators API denied"),
     ],
 )
-def test_auth_failures_identify_the_rejected_stage(monkeypatch: pytest.MonkeyPatch, stage, expected):
+def test_auth_failures_identify_the_rejected_stage(
+    monkeypatch: pytest.MonkeyPatch, stage: str, expected: str
+):
     from email.message import Message
     from urllib.error import HTTPError
 
-    def reject_request(*args, **kwargs):
+    def reject_request(*args: Any, **kwargs: Any) -> None:
         headers = Message()
         raise HTTPError("https://amazon.example", 403, "Forbidden", headers, None)
 
@@ -200,7 +209,11 @@ def test_auth_failures_identify_the_rejected_stage(monkeypatch: pytest.MonkeyPat
     ],
 )
 def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
-    monkeypatch: pytest.MonkeyPatch, stage, status, payload, expected
+    monkeypatch: pytest.MonkeyPatch,
+    stage: str,
+    status: int,
+    payload: dict[str, Any],
+    expected: str,
 ):
     import json
     from email.message import Message
@@ -251,7 +264,7 @@ def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch: p
     release = threading.Event()
     calls = []
 
-    def fake_search(query, **kwargs):
+    def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
         calls.append(query)
         started.set()
         assert release.wait(timeout=2)
@@ -319,7 +332,7 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch: pytest.Monke
         "http://www.amazon.ca/dp/B012345678?tag=benoj07-20",
     ],
 )
-def test_product_url_rejects_untrusted_or_malformed_amazon_detail_links(detail_url):
+def test_product_url_rejects_untrusted_or_malformed_amazon_detail_links(detail_url: str):
     item = {"asin": "B012345678", "detailPageURL": detail_url}
 
     assert amazon_api._amazon_product_url(item, "B012345678", "benoj07-20") == (
