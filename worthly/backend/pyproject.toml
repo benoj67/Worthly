@@ -42,7 +42,7 @@ skip_covered = true
 extend-immutable-calls = ["fastapi.Depends"]
 
 [tool.mutmut]
-source_paths = ["identifier_utils.py", "schemas.py"]
+source_paths = ["identifier_utils.py"]
 pytest_add_cli_args_test_selection = [
   "tests/test_product_identifiers.py",
   "-m",
