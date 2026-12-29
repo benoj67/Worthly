@@ -629,7 +629,9 @@ def test_search_quota_discards_expired_timestamps_without_global_cleanup(
 
 def test_amazon_api_rejects_malformed_url_port():
     with pytest.raises(amazon_api.AmazonApiError, match="URL is invalid"):
-        amazon_api._request_json("https://api.amazon.com:invalid/auth/o2/token", {}, b"{}", stage="oauth")
+        amazon_api._request_json(
+            "https://api.amazon.com:invalid/auth/o2/token", {}, b"{}", stage="oauth"
+        )
 
 
 def test_oauth_http_401_uses_safe_credential_guidance(monkeypatch: pytest.MonkeyPatch):
@@ -717,9 +719,7 @@ def test_amazon_item_normalization_handles_unparseable_price():
         "asin": "B012345678",
         "itemInfo": {"title": {"displayValue": "Example"}},
         "offersV2": {
-            "listings": [
-                {"price": {"money": {"amount": "not-a-decimal", "currency": "CAD"}}}
-            ]
+            "listings": [{"price": {"money": {"amount": "not-a-decimal", "currency": "CAD"}}}]
         },
     }
     normalized = amazon_api._normalise_item(item, "benoj07-20")
