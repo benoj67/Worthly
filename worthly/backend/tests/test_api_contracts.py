@@ -1039,7 +1039,7 @@ def test_rakuten_preview_accepts_gzip_and_delta_flag(
     source = _coverage_rakuten_feed().decode().replace("|TRL|", "|TRL|")
     fields = source.splitlines()[1].split("|")
     fields.append("U")
-    delta = ("HDR|12345|Example Merchant|2026-12-29\n" + "|".join(fields) + "\nTRL|1\n")
+    delta = "HDR|12345|Example Merchant|2026-12-29\n" + "|".join(fields) + "\nTRL|1\n"
     response: Response = client.post(
         f"/api/admin/imports/rakuten/preview?retailer_id={retailer_id}&expected_merchant_id=12345&is_delta=true",
         headers=_admin_headers(),
