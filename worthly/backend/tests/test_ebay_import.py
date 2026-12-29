@@ -23,7 +23,7 @@ def make_session() -> Session:
 
 
 def listing(**overrides: Any) -> schemas.EbayListingImport:
-    values = {
+    values: dict[str, Any] = {
         "item_id": "v1|12345|0",
         "title": "Example Laptop",
         "price": "899.99",
