@@ -109,6 +109,7 @@ def test_search_uses_cached_token_and_normalizes_amazon_items(monkeypatch):
 def test_search_falls_back_to_tagged_canadian_product_url(monkeypatch):
     item = {"asin": "B012345678", "itemInfo": {"title": {"displayValue": "Example"}}}
     url = amazon_api._normalise_item(item, "benoj07-20")["item_url"]
+    assert url is not None
     assert url == "https://www.amazon.ca/dp/B012345678?tag=benoj07-20&linkCode=ogi"
 
 
@@ -151,10 +152,12 @@ def test_public_search_rate_limits_each_client(monkeypatch):
     ],
 )
 def test_auth_failures_identify_the_rejected_stage(monkeypatch, stage, expected):
+    from email.message import Message
     from urllib.error import HTTPError
 
     def reject_request(*args, **kwargs):
-        raise HTTPError("https://amazon.example", 403, "Forbidden", {}, None)
+        headers = Message()
+        raise HTTPError("https://amazon.example", 403, "Forbidden", headers, None)
 
     monkeypatch.setattr(amazon_api, "urlopen", reject_request)
     with pytest.raises(amazon_api.AmazonApiError) as error:
@@ -198,6 +201,7 @@ def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
     monkeypatch, stage, status, payload, expected
 ):
     import json
+    from email.message import Message
     from io import BytesIO
     from urllib.error import HTTPError
 
@@ -206,7 +210,7 @@ def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
             "https://amazon.example",
             status,
             "Rejected",
-            {},
+            Message(),
             BytesIO(json.dumps(payload).encode("utf-8")),
         )
 
@@ -357,6 +361,6 @@ def test_amazon_item_normalization_accepts_https_image_urls():
         "images": {"primary": {"large": {"url": "https://images.example/image.jpg"}}},
     }
 
-    assert amazon_api._normalise_item(item, "benoj07-20")["image_url"] == (
-        "https://images.example/image.jpg"
-    )
+    image_url = amazon_api._normalise_item(item, "benoj07-20")["image_url"]
+    assert image_url is not None
+    assert image_url == "https://images.example/image.jpg"
