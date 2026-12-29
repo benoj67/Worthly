@@ -13,7 +13,7 @@ from starlette.requests import Request
 
 import models
 from database import Base
-from main import preview_rakuten_feed_endpoint
+from main import import_rakuten_feed_endpoint, preview_rakuten_feed_endpoint
 
 
 @pytest.fixture
@@ -165,5 +165,26 @@ def test_preview_rejects_oversized_stream_before_buffering_entire_upload(db, mon
         call_preview(session, retailer.id, b"12345")
 
     assert error.value.status_code == 413
-    assert error.value.detail == "Feed exceeds the 0 MB upload limit."
+    assert error.value.detail == "Feed exceeds the 25 MB upload limit."
+    assert session.query(models.Product).count() == 0
+
+
+def test_import_rejects_oversized_stream_before_buffering_entire_upload(db, monkeypatch):
+    session, retailer = db
+    monkeypatch.setattr("main.MAX_RAKUTEN_FEED_BYTES", 4)
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(
+            import_rakuten_feed_endpoint(
+                retailer_id=retailer.id,
+                request=make_request(b"12345"),
+                expected_merchant_id="12345",
+                is_delta=False,
+                db=session,
+                _=True,
+            )
+        )
+
+    assert error.value.status_code == 413
+    assert error.value.detail == "Feed exceeds the 25 MB upload limit."
     assert session.query(models.Product).count() == 0
