@@ -270,3 +270,43 @@ def test_deal_score_is_unavailable_without_valid_price_inputs(
     monkeypatch.setattr(crud, "get_product_price_analytics", fake_analytics)
 
     assert crud.get_product_deal_score(db, 42) is None
+
+
+def test_price_analytics_keeps_out_of_stock_history_but_hides_current_price(db: Session):
+    product = models.Product(name="Graphics Card", category="Computers")
+    retailer = models.Retailer(name="Example Store")
+    db.add_all([product, retailer])
+    db.flush()
+
+    now = datetime.now(UTC)
+    add_price(db, product, retailer, "100.00", now - timedelta(days=5), in_stock=True)
+    add_price(db, product, retailer, "80.00", now, in_stock=False)
+    db.commit()
+
+    analytics = crud.get_product_price_analytics(db, product.id)
+
+    assert analytics["price_count"] == 2
+    assert analytics["current_price"] is None
+    assert analytics["average_price"] == Decimal("90.00")
+    assert analytics["lowest_price"] == Decimal("80.00")
+    assert analytics["highest_price"] == Decimal("100.00")
+
+
+def test_price_analytics_returns_empty_cad_metrics_for_usd_only_history(db: Session):
+    product = models.Product(name="Imported Camera", category="Electronics")
+    retailer = models.Retailer(name="US Store")
+    db.add_all([product, retailer])
+    db.flush()
+
+    add_price(db, product, retailer, "499.99", datetime.now(UTC), currency="USD")
+    db.commit()
+
+    analytics = crud.get_product_price_analytics(db, product.id)
+
+    assert analytics == {
+        "price_count": 0,
+        "current_price": None,
+        "average_price": None,
+        "lowest_price": None,
+        "highest_price": None,
+    }
