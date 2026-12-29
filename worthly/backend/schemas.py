@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, UTC
 from decimal import Decimal
 from typing import Literal
 from urllib.parse import urlsplit
@@ -21,7 +21,7 @@ def _validate_web_url(
     try:
         parsed = urlsplit(value)
         hostname = (parsed.hostname or "").lower()
-        parsed.port
+        parsed.port  # noqa: B018
     except ValueError as exc:
         raise ValueError(f"{field_name} must be a valid absolute web URL.") from exc
 

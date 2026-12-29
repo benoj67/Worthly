@@ -1,6 +1,6 @@
 import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from decimal import Decimal
 from pathlib import Path
 
@@ -74,7 +74,7 @@ def test_comparison_returns_latest_price_per_active_offer(db):
     db.add_all([offer_a, offer_b, inactive_offer])
     db.flush()
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     add_price(db, product, retailer, "799.99", now - timedelta(days=2), offer=offer_a)
     add_price(db, product, retailer, "899.99", now, offer=offer_a)
     add_price(db, product, retailer, "849.99", now, offer=offer_b)
@@ -97,7 +97,7 @@ def test_manual_prices_collapse_to_latest_per_retailer(db):
     db.add_all([product, retailer])
     db.flush()
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     add_price(db, product, retailer, "499.99", now - timedelta(days=1))
     add_price(db, product, retailer, "449.99", now)
     db.commit()
@@ -115,7 +115,7 @@ def test_comparison_uses_id_to_break_equal_timestamp_ties(db):
     db.add_all([product, retailer])
     db.flush()
 
-    timestamp = datetime.now(timezone.utc)
+    timestamp = datetime.now(UTC)
     add_price(db, product, retailer, "129.99", timestamp)
     add_price(db, product, retailer, "119.99", timestamp)
     db.commit()
@@ -132,7 +132,7 @@ def test_comparison_groups_currencies_before_comparing_amounts(db):
     usd_store = models.Retailer(name="US Store")
     db.add_all([product, cad_store, usd_store])
     db.flush()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     add_price(db, product, cad_store, "899.99", now, currency="CAD")
     add_price(db, product, usd_store, "599.99", now, currency="USD")
     db.commit()
@@ -148,7 +148,7 @@ def test_price_analytics_uses_only_cad_records(db):
     retailer = models.Retailer(name="Currency Store")
     db.add_all([product, retailer])
     db.flush()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     add_price(db, product, retailer, "800.00", now - timedelta(days=2), currency="CAD")
     add_price(db, product, retailer, "900.00", now, currency="CAD")
     add_price(db, product, retailer, "500.00", now + timedelta(seconds=1), currency="USD")
@@ -187,7 +187,7 @@ def test_comparison_returns_offers_from_multiple_retailers_with_shipping(db):
     db.add_all([offer_a, offer_b])
     db.flush()
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     add_price(db, product, retailer_a, "129.99", now, offer=offer_a)
     add_price(db, product, retailer_b, "139.99", now, offer=offer_b)
     db.commit()

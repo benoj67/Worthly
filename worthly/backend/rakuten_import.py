@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from sqlalchemy.orm import Session
 
@@ -173,7 +173,7 @@ def _upsert_offer(
     offer.shipping_information = None
     offer.availability = item.availability
     offer.is_active = True
-    offer.source_updated_at = datetime.now(timezone.utc)
+    offer.source_updated_at = datetime.now(UTC)
     return offer
 
 
@@ -253,7 +253,7 @@ def import_rakuten_catalog(
             if catalog.is_delta and item.modification == "D":
                 if offer and offer.is_active:
                     offer.is_active = False
-                    offer.source_updated_at = datetime.now(timezone.utc)
+                    offer.source_updated_at = datetime.now(UTC)
                     counts["deactivated_offers"] += 1
                 continue
 

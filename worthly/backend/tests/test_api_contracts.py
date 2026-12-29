@@ -1,6 +1,6 @@
 import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from decimal import Decimal
 from pathlib import Path
 
@@ -270,7 +270,7 @@ def test_price_analytics_do_not_report_latest_out_of_stock_price_as_current(
             currency="CAD",
             product_url="https://canada.example/laptop",
             in_stock=False,
-            recorded_at=datetime.now(timezone.utc) + timedelta(days=1),
+            recorded_at=datetime.now(UTC) + timedelta(days=1),
         )
     )
     session.commit()

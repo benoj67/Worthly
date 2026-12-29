@@ -63,7 +63,7 @@ def _feed_url(value: str, field_name: str, *, max_length: int, https_only: bool 
         parsed = urlsplit(value)
         hostname = parsed.hostname
         # Accessing .port also validates malformed port syntax.
-        parsed.port
+        parsed.port  # noqa: B018
     except ValueError as exc:
         raise ValueError(f"Invalid {field_name} URL in Rakuten feed") from exc
     allowed_schemes = {"https"} if https_only else {"http", "https"}

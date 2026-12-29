@@ -248,7 +248,7 @@ def _amazon_product_url(item: dict, asin: str, partner_tag: str) -> str:
         try:
             parsed = urlparse(supplied)
             host = (parsed.hostname or "").lower()
-            parsed.port
+            parsed.port  # noqa: B018
         except ValueError:
             parsed = None
             host = ""
@@ -282,7 +282,7 @@ def _normalise_item(item: dict, partner_tag: str) -> dict | None:
     if isinstance(image_url, str):
         try:
             parsed_image_url = urlparse(image_url)
-            parsed_image_url.port
+            parsed_image_url.port  # noqa: B018
             valid_image_url = (
                 parsed_image_url.scheme.lower() == "https"
                 and bool(parsed_image_url.hostname)
