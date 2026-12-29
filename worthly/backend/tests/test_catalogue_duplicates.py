@@ -75,7 +75,9 @@ def test_duplicate_candidates_without_model_numbers_require_manual_review(db: Se
     candidate = result["candidate_groups"][0]
     assert candidate["match_type"] == "brand_name"
     assert candidate["confidence"] == "review"
-    assert candidate["reason"] == "Same normalized brand and product name; model numbers are missing."
+    assert (
+        candidate["reason"] == "Same normalized brand and product name; model numbers are missing."
+    )
     assert len(candidate["products"]) == 2
 
 
