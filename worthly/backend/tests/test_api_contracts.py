@@ -1394,3 +1394,90 @@ def test_rakuten_upload_routes_translate_corrupt_gzip(
         content=body,
     )
     assert response.status_code == 400
+
+
+def test_affiliate_click_quota_discards_expired_timestamps_for_active_client(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from collections import deque
+
+    monkeypatch.setattr(
+        main,
+        "_affiliate_click_requests",
+        {"active-client": deque([30.0, 95.0])},
+    )
+    monkeypatch.setattr(main, "_last_affiliate_click_cleanup", 100.0)
+
+    assert main._consume_affiliate_click_quota("active-client", now=100.0) is True
+    assert list(main._affiliate_click_requests["active-client"]) == [95.0, 100.0]
+
+
+def test_cors_parser_rejects_empty_origin_configuration():
+    with pytest.raises(RuntimeError, match="at least one valid origin"):
+        main._parse_cors_origins("")
+
+
+def test_get_db_closes_session_when_generator_finishes(monkeypatch: pytest.MonkeyPatch):
+    from unittest.mock import MagicMock
+
+    fake_session = MagicMock(spec=Session)
+    monkeypatch.setattr(main, "SessionLocal", lambda: fake_session)
+
+    dependency = main.get_db()
+    assert next(dependency) is fake_session
+    with pytest.raises(StopIteration):
+        next(dependency)
+    fake_session.close.assert_called_once()
+
+
+def test_create_identifier_route_returns_not_found_for_missing_product(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    response = client.post(
+        "/api/products/999999/identifiers",
+        headers=_admin_headers(),
+        json={"identifier_type": "GTIN", "identifier_value": "4006381333931"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Product not found"
+
+
+def test_rakuten_import_route_rejects_empty_upload(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    response = client.post(
+        "/api/admin/imports/rakuten?retailer_id=1&expected_merchant_id=12345",
+        headers=_admin_headers(),
+        content=b"",
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Feed file is empty."
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/admin/imports/rakuten/preview?retailer_id=1&expected_merchant_id=12345",
+        "/api/admin/imports/rakuten?retailer_id=1&expected_merchant_id=12345",
+    ],
+)
+def test_rakuten_upload_routes_reject_decompressed_gzip_bombs(
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+):
+    import gzip
+
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    monkeypatch.setattr(main, "MAX_RAKUTEN_FEED_BYTES", 100)
+    compressed = gzip.compress(b"A" * 101)
+    assert len(compressed) < 100
+
+    response = client.post(path, headers=_admin_headers(), content=compressed)
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Decompressed feed exceeds the 25 MB limit"
