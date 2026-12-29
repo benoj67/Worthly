@@ -1,7 +1,7 @@
 import { sanitizeMonitoringBreadcrumb, sanitizeMonitoringEvent } from './lib/monitoringPrivacy'
 
 function getSentryDsn(): string {
-  return import.meta.env.VITE_SENTRY_DSN?.trim() ?? ''
+  return import.meta.env['VITE_SENTRY_DSN']?.trim() ?? ''
 }
 
 /**
