@@ -40,7 +40,6 @@ def add_price(
     in_stock: bool = True,
     currency: str = "CAD",
 ) -> models.ProductPrice:
-):
     value = models.ProductPrice(
         product_id=product.id,
         retailer_id=retailer.id,
