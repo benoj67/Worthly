@@ -997,6 +997,7 @@ def test_admin_ebay_import_translates_failures_and_rolls_back(
 
         monkeypatch.setattr(main.ebay_api, "get_item_gtin", fail_gtin)
     else:
+
         def get_missing_gtin(item_id: str) -> None:
             return None
 
@@ -1166,6 +1167,7 @@ def test_rakuten_import_rejects_merchant_mismatch_without_importing(
     client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
 ):
     monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+
     def unexpected_import(*args: Any, **kwargs: Any) -> None:
         pytest.fail("Importer must not run for a mismatched merchant")
 
