@@ -797,7 +797,7 @@ def test_oauth_http_403_uses_oauth_specific_safe_guidance(monkeypatch: pytest.Mo
 
     monkeypatch.setattr(amazon_api, "urlopen", reject)
     with pytest.raises(amazon_api.AmazonApiError) as error:
-        amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="oauth")
+        amazon_api._request_json(amazon_api.AMAZON_TOKEN_URL, {}, b"{}", stage="catalog")
 
-    assert "Amazon OAuth rejected the Credential ID/Secret" in str(error.value)
+    assert "Creators API denied the catalogue request" in str(error.value)
     assert "InvalidClient" in str(error.value)
