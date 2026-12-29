@@ -168,11 +168,11 @@ def test_auth_failures_identify_the_rejected_stage(
 
     def reject_request(*args: Any, **kwargs: Any) -> None:
         headers = Message()
-        raise HTTPError("https://amazon.example", 403, "Forbidden", headers, None)
+        raise HTTPError("https://api.amazon.com", 403, "Forbidden", headers, None)
 
     monkeypatch.setattr(amazon_api, "urlopen", reject_request)
     with pytest.raises(amazon_api.AmazonApiError) as error:
-        amazon_api._request_json("https://amazon.example", {}, b"{}", stage=stage)
+        amazon_api._request_json("https://api.amazon.com", {}, b"{}", stage=stage)
     assert expected in str(error.value)
     assert error.value.status_code == 503
     assert "secret-value" not in str(error.value)
@@ -222,7 +222,7 @@ def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
 
     def reject_request(*args: Any, **kwargs: Any) -> None:
         raise HTTPError(
-            "https://amazon.example",
+            "https://api.amazon.com",
             status,
             "Rejected",
             Message(),
@@ -231,7 +231,7 @@ def test_amazon_error_codes_are_translated_to_safe_actionable_messages(
 
     monkeypatch.setattr(amazon_api, "urlopen", reject_request)
     with pytest.raises(amazon_api.AmazonApiError) as error:
-        amazon_api._request_json("https://amazon.example", {}, b"{}", stage=stage)
+        amazon_api._request_json("https://api.amazon.com", {}, b"{}", stage=stage)
     assert expected.casefold() in str(error.value).casefold()
     assert error.value.status_code == 503
     assert "client-secret" not in str(error.value)
