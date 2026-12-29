@@ -445,7 +445,9 @@ def test_search_items_omits_affiliate_reference_when_blank(monkeypatch: pytest.M
     monkeypatch.setattr(ebay_api, "get_application_token", lambda: "token")
     captured: dict[str, Any] = {}
 
-    def fake_request(url: str, headers: dict[str, str], body: bytes | None = None):
+    def fake_request(
+        url: str, headers: dict[str, str], body: bytes | None = None
+    ) -> dict[str, Any]:
         captured.update(url=url, headers=headers)
         return {"itemSummaries": []}
 
