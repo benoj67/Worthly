@@ -17,5 +17,6 @@ export async function getPriceHistory(
 ): Promise<PriceHistoryRecord[]> {
   return requestJson<PriceHistoryRecord[]>(`/api/products/${productId}/prices`, {
     fallbackMessage: 'Unable to retrieve price history',
-    ...(signal ? { signal } : {}),  })
+    ...(signal ? { signal } : {}),
+  })
 }
