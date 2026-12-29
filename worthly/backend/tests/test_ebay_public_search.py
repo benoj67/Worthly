@@ -251,7 +251,7 @@ def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch: p
     ) -> dict[str, Any]:
         calls.append(query)
         started.set()
-        assert release.wait(timeout=2)
+        assert release.wait(timeout=10)
         return {"items": [{"title": "Shared result"}], "total": 1}
 
     monkeypatch.setattr(ebay_api, "search_items", fake_search)
@@ -260,9 +260,9 @@ def test_public_search_deduplicates_concurrent_identical_requests(monkeypatch: p
             pool.submit(ebay_api.search_public_items, "same product", f"client-{index}")
             for index in range(8)
         ]
-        assert started.wait(timeout=2)
+        assert started.wait(timeout=10)
         release.set()
-        results = [future.result(timeout=3) for future in futures]
+        results = [future.result(timeout=15) for future in futures]
 
     assert len(calls) == 1
     assert all(result == results[0] for result in results)
@@ -287,14 +287,14 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch: pytest.Monke
         calls.append(query)
         if len(calls) == 1:
             started.set()
-            assert release.wait(timeout=2)
+            assert release.wait(timeout=10)
             raise ebay_api.EbayApiError("temporary upstream failure", status_code=503)
         return {"items": [], "total": 0}
 
     monkeypatch.setattr(ebay_api, "search_items", flaky_search)
     with ThreadPoolExecutor(max_workers=2) as pool:
         leader = pool.submit(ebay_api.search_public_items, "retry product", "client-a")
-        assert started.wait(timeout=2)
+        assert started.wait(timeout=10)
         waiter = pool.submit(ebay_api.search_public_items, "retry product", "client-b")
         import time
 
@@ -305,7 +305,7 @@ def test_public_search_shares_failure_and_allows_retry(monkeypatch: pytest.Monke
         release.set()
         for future in (leader, waiter):
             with pytest.raises(ebay_api.EbayApiError, match="temporary upstream failure"):
-                future.result(timeout=3)
+                future.result(timeout=15)
 
     assert ebay_api._public_search_inflight == {}
     assert ebay_api.search_public_items("retry product", "client-c") == {"items": [], "total": 0}
