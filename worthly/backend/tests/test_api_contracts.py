@@ -13,18 +13,18 @@ while not (backend_root / "amazon_api.py").is_file() and backend_root != backend
     backend_root = backend_root.parent
 sys.path.insert(0, str(backend_root))
 
-import pytest
-from httpx import Response
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
-from starlette.testclient import TestClient
+import pytest  # noqa: E402
+from httpx import Response  # noqa: E402
+from sqlalchemy import create_engine  # noqa: E402
+from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
+from sqlalchemy.pool import StaticPool  # noqa: E402
+from starlette.testclient import TestClient  # noqa: E402
 
-import amazon_api
-import main
-import models
-import schemas
-from database import Base
+import amazon_api  # noqa: E402
+import main  # noqa: E402
+import models  # noqa: E402
+import schemas  # noqa: E402
+from database import Base  # noqa: E402
 
 
 class ApiTestClient(Protocol):
