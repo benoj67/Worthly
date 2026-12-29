@@ -369,3 +369,4 @@ def test_public_search_cleanup_preserves_replaced_inflight_future(
         "filters:None:None:None:None:None:False"
     )
     assert ebay_api._public_search_inflight[cache_key] is replacement
+    ebay_api._public_search_inflight.pop(cache_key, None)
