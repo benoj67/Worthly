@@ -200,7 +200,7 @@ def test_search_uses_gtin_parameter_without_keyword_query(monkeypatch: pytest.Mo
 
 def test_public_search_passes_supported_marketplace_filters(monkeypatch: pytest.MonkeyPatch):
     ebay_api.clear_public_search_cache()
-    captured = []
+    captured: list[tuple[str, dict[str, Any]]] = []
 
     def fake_search(query: str, **kwargs: Any) -> dict[str, Any]:
         captured.append((query, kwargs))
@@ -241,7 +241,7 @@ def test_public_search_passes_supported_marketplace_filters(monkeypatch: pytest.
         {"min_price": "500", "max_price": "100"},
     ],
 )
-def test_public_search_rejects_invalid_marketplace_filters(kwargs: dict[str, str]):
+def test_public_search_rejects_invalid_marketplace_filters(kwargs: dict[str, Any]):
     with pytest.raises(ebay_api.EbayApiError) as error:
         ebay_api.search_public_items("laptop", client_key="invalid-filter-test", **kwargs)
     assert error.value.status_code == 400
