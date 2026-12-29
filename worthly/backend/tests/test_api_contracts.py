@@ -847,3 +847,303 @@ def test_price_intelligence_endpoints_handle_products_without_price_history(
     }
     assert deal_score.status_code == 200
     assert deal_score.json() is None
+
+
+def _coverage_rakuten_feed() -> bytes:
+    fields = [
+        "product-1", "Example Product", "sku-1", "Electronics", "Audio",
+        "https://merchant.example/product", "https://images.example/product.jpg",
+        "https://tracking.example/click", "Short description", "Long description",
+        "", "", "19.99", "24.99", "", "", "Example Brand", "", "audio",
+        "MODEL-1", "Example Manufacturer", "Free shipping", "in-stock",
+        "012345678905", "40", "CAD", "", "<img />",
+    ]
+    fields.extend([""] * 10)
+    return ("HDR|12345|Example Merchant|2026-12-29\n" + "|".join(fields) + "\nTRL|1\n").encode()
+
+
+def _admin_headers() -> dict[str, str]:
+    return {"Authorization": "Bearer coverage-admin-token"}
+
+
+def test_database_health_returns_connected(client: ApiTestClient):
+    response: Response = client.get("/api/db-health")
+    assert response.status_code == 200
+    assert response.json() == {"database": "connected"}
+
+
+def test_database_health_fails_safely_when_connection_raises(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    def fail_connect():
+        raise RuntimeError("private database details")
+
+    monkeypatch.setattr(main.engine, "connect", fail_connect)
+    response: Response = client.get("/api/db-health")
+    assert response.status_code == 503
+    assert response.json() == {"database": "disconnected"}
+    assert "private database details" not in response.text
+
+
+def test_admin_ebay_search_trims_query_and_returns_results(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    captured: dict[str, Any] = {}
+
+    def search(query: str, *, limit: int, offset: int):
+        captured.update(query=query, limit=limit, offset=offset)
+        return {"items": [{"title": "Example"}], "total": 1}
+
+    monkeypatch.setattr(main.ebay_api, "search_items", search)
+    response: Response = client.get(
+        "/api/admin/ebay/search?q=%20%20laptop%20&limit=5&offset=10",
+        headers=_admin_headers(),
+    )
+    assert response.status_code == 200
+    assert response.json()["total"] == 1
+    assert captured == {"query": "laptop", "limit": 5, "offset": 10}
+
+
+def test_admin_ebay_search_translates_provider_error(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+
+    def fail(*args: Any, **kwargs: Any):
+        raise ebay_api.EbayApiError("Provider unavailable", 503)
+
+    monkeypatch.setattr(main.ebay_api, "search_items", fail)
+    response: Response = client.get(
+        "/api/admin/ebay/search?q=laptop", headers=_admin_headers()
+    )
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Provider unavailable"}
+
+
+def test_admin_ebay_import_enriches_gtin_and_returns_import_result(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    captured: dict[str, Any] = {}
+
+    monkeypatch.setattr(main.ebay_api, "get_item_gtin", lambda item_id: "012345678905")
+
+    def import_listing(db: Session, listing: schemas.EbayListingImport):
+        captured["listing"] = listing
+        return {"product_id": 1, "offer_id": 2, "created": True, "price_recorded": True}
+
+    monkeypatch.setattr(main.crud, "import_ebay_listing", import_listing)
+    response: Response = client.post(
+        "/api/admin/ebay/import",
+        headers=_admin_headers(),
+        json={
+            "item_id": "v1|12345|0",
+            "title": "Example Laptop",
+            "price": "899.99",
+            "currency": "CAD",
+            "buying_options": ["FIXED_PRICE"],
+            "item_url": "https://www.ebay.ca/itm/12345",
+        },
+    )
+    assert response.status_code == 200
+    assert response.json()["product_id"] == 1
+    assert captured["listing"].gtin == "012345678905"
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected_status", "expected_detail"),
+    [
+        ("provider", 503, "eBay item details unavailable"),
+        ("conflict", 409, "GTIN conflict"),
+        ("unexpected", 500, "Unable to import this eBay listing."),
+    ],
+)
+def test_admin_ebay_import_translates_failures_and_rolls_back(
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    failure: str,
+    expected_status: int,
+    expected_detail: str,
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    if failure == "provider":
+        def fail_gtin(item_id: str):
+            raise ebay_api.EbayApiError("eBay item details unavailable", 503)
+        monkeypatch.setattr(main.ebay_api, "get_item_gtin", fail_gtin)
+    else:
+        monkeypatch.setattr(main.ebay_api, "get_item_gtin", lambda item_id: None)
+        def fail_import(db: Session, listing: schemas.EbayListingImport):
+            if failure == "conflict":
+                raise ValueError("GTIN conflict")
+            raise RuntimeError("internal detail")
+        monkeypatch.setattr(main.crud, "import_ebay_listing", fail_import)
+
+    response: Response = client.post(
+        "/api/admin/ebay/import",
+        headers=_admin_headers(),
+        json={
+            "item_id": "v1|12345|0",
+            "title": "Example Laptop",
+            "price": "899.99",
+            "currency": "CAD",
+            "buying_options": ["FIXED_PRICE"],
+            "item_url": "https://www.ebay.ca/itm/12345",
+        },
+    )
+    assert response.status_code == expected_status
+    assert response.json() == {"detail": expected_detail}
+    assert "internal detail" not in response.text
+
+
+def test_rakuten_preview_accepts_plain_text_and_does_not_write_database(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    session: Session = next(main.app.dependency_overrides[main.get_db]())
+    retailer = models.Retailer(name="Example Retailer")
+    session.add(retailer)
+    session.commit()
+    retailer_id = retailer.id
+    session.close()
+
+    before = main.crud.get_products
+    response: Response = client.post(
+        f"/api/admin/imports/rakuten/preview?retailer_id={retailer_id}&expected_merchant_id=12345",
+        headers=_admin_headers(),
+        content=_coverage_rakuten_feed(),
+    )
+    assert response.status_code == 200
+    assert response.json()["valid"] is True
+    assert response.json()["record_count"] == 1
+    assert response.json()["records_with_upc"] == 1
+    assert response.json()["database_changed"] is False
+    assert before is main.crud.get_products
+
+
+def test_rakuten_preview_accepts_gzip_and_delta_flag(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    import gzip
+
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    session: Session = next(main.app.dependency_overrides[main.get_db]())
+    retailer = models.Retailer(name="Example Retailer")
+    session.add(retailer)
+    session.commit()
+    retailer_id = retailer.id
+    session.close()
+
+    source = _coverage_rakuten_feed().decode().replace("|TRL|", "|TRL|")
+    fields = source.splitlines()[1].split("|")
+    fields.append("U")
+    delta = ("HDR|12345|Example Merchant|2026-12-29\n" + "|".join(fields) + "\nTRL|1\n")
+    response: Response = client.post(
+        f"/api/admin/imports/rakuten/preview?retailer_id={retailer_id}&expected_merchant_id=12345&is_delta=true",
+        headers=_admin_headers(),
+        content=gzip.compress(delta.encode()),
+    )
+    assert response.status_code == 200
+    assert response.json()["is_delta"] is True
+
+
+@pytest.mark.parametrize(
+    ("body", "expected_detail"),
+    [
+        (b"", "Feed file is empty."),
+        (b"not a feed", "missing its header"),
+        (b"\xff", "UTF-8"),
+    ],
+)
+def test_rakuten_preview_rejects_empty_malformed_and_non_utf8_feeds(
+    client: ApiTestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    body: bytes,
+    expected_detail: str,
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    response: Response = client.post(
+        "/api/admin/imports/rakuten/preview?retailer_id=1&expected_merchant_id=12345",
+        headers=_admin_headers(),
+        content=body,
+    )
+    assert response.status_code == 400
+    assert expected_detail in response.json()["detail"]
+
+
+def test_rakuten_preview_rejects_wrong_merchant_and_missing_retailer(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    mismatch: Response = client.post(
+        "/api/admin/imports/rakuten/preview?retailer_id=1&expected_merchant_id=wrong",
+        headers=_admin_headers(),
+        content=_coverage_rakuten_feed(),
+    )
+    missing: Response = client.post(
+        "/api/admin/imports/rakuten/preview?retailer_id=999&expected_merchant_id=12345",
+        headers=_admin_headers(),
+        content=_coverage_rakuten_feed(),
+    )
+    assert mismatch.status_code == 400
+    assert "does not match" in mismatch.json()["detail"]
+    assert missing.status_code == 400
+    assert "retailer does not exist" in missing.json()["detail"]
+
+
+def test_rakuten_import_calls_importer_for_valid_feed(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    captured: dict[str, Any] = {}
+
+    def import_catalog(db: Session, catalog: Any, retailer_id: int):
+        captured.update(catalog=catalog, retailer_id=retailer_id)
+        return {"created": 1, "updated": 0, "skipped": 0}
+
+    monkeypatch.setattr(main, "import_rakuten_catalog", import_catalog)
+    response: Response = client.post(
+        "/api/admin/imports/rakuten?retailer_id=7&expected_merchant_id=12345",
+        headers=_admin_headers(),
+        content=_coverage_rakuten_feed(),
+    )
+    assert response.status_code == 200
+    assert response.json()["created"] == 1
+    assert captured["retailer_id"] == 7
+    assert captured["catalog"].merchant_id == "12345"
+
+
+def test_rakuten_import_rolls_back_on_importer_failure(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+
+    def fail_import(db: Session, catalog: Any, retailer_id: int):
+        raise RuntimeError("database internals")
+
+    monkeypatch.setattr(main, "import_rakuten_catalog", fail_import)
+    response: Response = client.post(
+        "/api/admin/imports/rakuten?retailer_id=7&expected_merchant_id=12345",
+        headers=_admin_headers(),
+        content=_coverage_rakuten_feed(),
+    )
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Rakuten feed import failed."}
+    assert "database internals" not in response.text
+
+
+def test_rakuten_import_rejects_merchant_mismatch_without_importing(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "coverage-admin-token")
+    monkeypatch.setattr(
+        main, "import_rakuten_catalog",
+        lambda *args: pytest.fail("Importer must not run for a mismatched merchant"),
+    )
+    response: Response = client.post(
+        "/api/admin/imports/rakuten?retailer_id=7&expected_merchant_id=other",
+        headers=_admin_headers(),
+        content=_coverage_rakuten_feed(),
+    )
+    assert response.status_code == 400
+    assert "Advertiser ID mismatch" in response.json()["detail"]
