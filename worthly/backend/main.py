@@ -548,6 +548,19 @@ def search_public_amazon_items(
 MAX_RAKUTEN_FEED_BYTES = 25 * 1024 * 1024
 
 
+async def read_limited_request_body(request: Request, max_bytes: int) -> bytes:
+    """Read an upload incrementally and reject it before buffering beyond its limit."""
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail="Feed exceeds the 25 MB upload limit.",
+            )
+        body.extend(chunk)
+    return bytes(body)
+
+
 @app.post("/api/admin/imports/rakuten/preview")
 async def preview_rakuten_feed_endpoint(
     retailer_id: int,
@@ -558,11 +571,9 @@ async def preview_rakuten_feed_endpoint(
     _: bool = Depends(require_admin),
 ):
     """Validate a feed and summarize it without changing the database."""
-    raw = await request.body()
+    raw = await read_limited_request_body(request, MAX_RAKUTEN_FEED_BYTES)
     if not raw:
         raise HTTPException(status_code=400, detail="Feed file is empty.")
-    if len(raw) > MAX_RAKUTEN_FEED_BYTES:
-        raise HTTPException(status_code=413, detail="Feed exceeds the 25 MB upload limit.")
     try:
         payload = (
             gzip.GzipFile(fileobj=io.BytesIO(raw)).read(MAX_RAKUTEN_FEED_BYTES + 1)
@@ -615,11 +626,9 @@ async def import_rakuten_feed_endpoint(
     _: bool = Depends(require_admin),
 ):
     """Import a validated Rakuten TXT feed; send raw TXT or gzip bytes as the body."""
-    raw = await request.body()
+    raw = await read_limited_request_body(request, MAX_RAKUTEN_FEED_BYTES)
     if not raw:
         raise HTTPException(status_code=400, detail="Feed file is empty.")
-    if len(raw) > MAX_RAKUTEN_FEED_BYTES:
-        raise HTTPException(status_code=413, detail="Feed exceeds the 25 MB upload limit.")
 
     try:
         payload = (
