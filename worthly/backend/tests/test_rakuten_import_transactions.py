@@ -90,7 +90,9 @@ def test_import_creates_product_offer_price_and_valid_identifiers(
     assert price.retail_price == Decimal("999.99")
     assert price.currency == "CAD"
     assert price.offer_id == offer.id
-    assert {(identifier.identifier_type, identifier.normalized_value) for identifier in identifiers} == {
+    assert {
+        (identifier.identifier_type, identifier.normalized_value) for identifier in identifiers
+    } == {
         ("UPC", "012345678905"),
         ("MPN", "MODEL123"),
     }
