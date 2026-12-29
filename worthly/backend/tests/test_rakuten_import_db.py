@@ -478,9 +478,7 @@ def test_import_creates_offer_without_price_when_feed_price_is_missing(
     assert db.query(models.ProductPrice).count() == 0
 
 
-def test_delta_delete_of_already_inactive_offer_is_a_noop(
-    db: Session, retailer: models.Retailer
-):
+def test_delta_delete_of_already_inactive_offer_is_a_noop(db: Session, retailer: models.Retailer):
     import_rakuten_catalog(db, catalog(product_record()), retailer.id)
     offer = db.query(models.RetailerOffer).one()
     offer.is_active = False
