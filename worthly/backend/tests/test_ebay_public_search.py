@@ -13,6 +13,10 @@ import pytest
 import ebay_api
 
 
+def empty_search(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    return {"items": [], "total": 0}
+
+
 @pytest.fixture(autouse=True)
 def reset_public_search_state(monkeypatch: pytest.MonkeyPatch):
     ebay_api.clear_token_cache()
@@ -45,7 +49,7 @@ def test_public_search_limits_requests_per_client(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(
         ebay_api,
         "search_items",
-        lambda query, limit=20, offset=0, sort="bestMatch", filters=None: {"items": [], "total": 0},
+        empty_search,
     )
 
     for index in range(ebay_api._PUBLIC_SEARCH_MAX_REQUESTS):
@@ -187,7 +191,7 @@ def test_public_search_rate_limit_state_is_bounded_and_expires_inactive_clients(
     monkeypatch.setattr(
         ebay_api,
         "search_items",
-        lambda query, limit=20, offset=0, sort="bestMatch", filters=None: {"items": [], "total": 0},
+        empty_search,
     )
     clock = [100.0]
     monkeypatch.setattr(ebay_api.time, "monotonic", lambda: clock[0])
