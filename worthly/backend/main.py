@@ -6,6 +6,7 @@ import secrets
 import threading
 import time
 from collections import deque
+from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -200,7 +201,7 @@ def read_catalogue_duplicate_candidates(
     limit: int = Query(default=100, ge=1, le=500),
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
-):
+) -> dict[str, Any]:
     """Return possible duplicate products for manual admin review."""
     return crud.get_catalogue_duplicate_candidates(db, limit=limit)
 
@@ -209,7 +210,7 @@ def read_catalogue_duplicate_candidates(
 def read_catalogue_health(
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
-):
+) -> dict[str, Any]:
     return crud.get_catalogue_health(db)
 
 
@@ -420,7 +421,7 @@ def compare_prices(
 
 
 @app.get("/api/admin/ebay/status")
-def read_ebay_status(_: bool = Depends(require_admin)):
+def read_ebay_status(_: bool = Depends(require_admin)) -> dict[str, bool | str]:
     """Report eBay integration configuration without exposing credentials."""
     return ebay_api.configuration_status()
 
@@ -431,7 +432,7 @@ def search_ebay_items(
     limit: int = Query(default=20, ge=1, le=50),
     offset: int = Query(default=0, ge=0, le=200),
     _: bool = Depends(require_admin),
-):
+) -> dict[str, Any]:
     """Search live eBay Canada listings for the Worthly admin catalogue workflow."""
     try:
         return ebay_api.search_items(q.strip(), limit=limit, offset=offset)
@@ -444,7 +445,7 @@ def import_ebay_listing(
     listing: schemas.EbayListingImport,
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
-):
+) -> dict[str, Any]:
     """Save a selected eBay listing as a Worthly product, offer, and price observation."""
     try:
         # Fetch the listing's catalog GTIN from eBay's authoritative item details.
@@ -477,7 +478,7 @@ def search_public_ebay_items(
     min_price: str | None = Query(default=None, max_length=12),
     max_price: str | None = Query(default=None, max_length=12),
     free_shipping: bool = False,
-):
+) -> dict[str, Any]:
     """Search eBay Canada for shoppers with bounded, cached upstream usage."""
     client_key = request.client.host if request.client else "unknown"
     try:
@@ -499,7 +500,7 @@ def search_public_ebay_items(
 
 
 @app.get("/api/admin/amazon/status")
-def read_amazon_status(_: bool = Depends(require_admin)):
+def read_amazon_status(_: bool = Depends(require_admin)) -> dict[str, bool | str]:
     """Report Amazon integration configuration without exposing credentials."""
     return amazon_api.configuration_status()
 
@@ -511,7 +512,7 @@ def search_catalogue_marketplace_offers(
     offset: int = Query(default=0, ge=0, le=1000),
     sort: str = Query(default="bestMatch", pattern="^(bestMatch|price|newest)$"),
     db: Session = Depends(get_db),
-):
+) -> dict[str, Any]:
     """Search the latest in-stock offers imported from connected retailer catalogues."""
     items = crud.search_catalogue_offers(
         db,
@@ -530,7 +531,7 @@ def search_public_amazon_items(
     limit: int = Query(default=10, ge=1, le=10),
     offset: int = Query(default=0, ge=0, le=90),
     sort: str = Query(default="bestMatch", pattern="^(bestMatch|price|newest)$"),
-):
+) -> dict[str, Any]:
     """Search Amazon.ca with bounded, cached Creators API requests."""
     client_key = request.client.host if request.client else "unknown"
     try:
@@ -569,7 +570,7 @@ async def preview_rakuten_feed_endpoint(
     is_delta: bool = False,
     db: Session = Depends(get_db),
     _: bool = Depends(require_admin),
-):
+) -> dict[str, Any]:
     """Validate a feed and summarize it without changing the database."""
     raw = await read_limited_request_body(request, MAX_RAKUTEN_FEED_BYTES)
     if not raw:
@@ -588,8 +589,8 @@ async def preview_rakuten_feed_endpoint(
         retailer = db.get(models.Retailer, retailer_id)
         if retailer is None:
             raise ValueError("Selected Worthly retailer does not exist.")
-        availability = {}
-        currencies = {}
+        availability: dict[str, int] = {}
+        currencies: dict[str, int] = {}
         for item in catalog.products:
             key = item.availability or "unspecified"
             availability[key] = availability.get(key, 0) + 1
