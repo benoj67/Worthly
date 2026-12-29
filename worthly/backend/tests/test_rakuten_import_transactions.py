@@ -237,3 +237,76 @@ def test_import_does_not_match_mpn_across_different_brands(
     assert result["created_products"] == 1
     assert db.query(models.Product).count() == 2
     assert db.query(models.RetailerOffer).one().product_id != product.id
+
+
+
+def test_import_does_not_choose_between_ambiguous_same_brand_mpn_matches(
+    import_session: tuple[Session, int],
+) -> None:
+    db, retailer_id = import_session
+    products = [
+        models.Product(name=f"Existing Laptop {index}", brand="Example Brand", category="Computers")
+        for index in (1, 2)
+    ]
+    db.add_all(products)
+    db.flush()
+    db.add_all(
+        [
+            models.ProductIdentifier(
+                product_id=product.id,
+                identifier_type="MPN",
+                identifier_value="MODEL-123",
+                normalized_value="MODEL123",
+                source="existing-catalogue",
+            )
+            for product in products
+        ]
+    )
+    db.commit()
+    item = replace(_product(), upc="")
+
+    result = import_rakuten_catalog(db, _catalog(item), retailer_id)
+
+    assert result["matched_products"] == 0
+    assert result["created_products"] == 1
+    assert db.query(models.Product).count() == 3
+    imported_offer = db.query(models.RetailerOffer).one()
+    assert imported_offer.product_id not in {product.id for product in products}
+
+
+def test_import_rejects_cross_type_gtin_collision_without_attaching_offer(
+    import_session: tuple[Session, int],
+) -> None:
+    db, retailer_id = import_session
+    products = [
+        models.Product(name=f"Existing Product {index}", brand="Example Brand", category="Computers")
+        for index in (1, 2)
+    ]
+    db.add_all(products)
+    db.flush()
+    db.add_all(
+        [
+            models.ProductIdentifier(
+                product_id=products[0].id,
+                identifier_type="UPC",
+                identifier_value="012345678905",
+                normalized_value="012345678905",
+                source="existing-catalogue",
+            ),
+            models.ProductIdentifier(
+                product_id=products[1].id,
+                identifier_type="EAN",
+                identifier_value="012345678905",
+                normalized_value="012345678905",
+                source="existing-catalogue",
+            ),
+        ]
+    )
+    db.commit()
+
+    with pytest.raises(ValueError, match="already assigned to a different catalogue product"):
+        import_rakuten_catalog(db, _catalog(_product()), retailer_id)
+
+    assert db.query(models.Product).count() == 2
+    assert db.query(models.RetailerOffer).count() == 0
+    assert db.query(models.ProductPrice).count() == 0
