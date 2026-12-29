@@ -2,6 +2,7 @@
 
 import os
 import sys
+from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
 
@@ -19,7 +20,7 @@ from rakuten_import import import_rakuten_catalog
 
 
 @pytest.fixture
-def import_session():
+def import_session() -> Iterator[tuple[Session, int]]:
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     with Session(engine) as db:
@@ -63,7 +64,9 @@ def _catalog(item: RakutenProduct, *, is_delta: bool = False) -> ParsedCatalog:
     )
 
 
-def test_import_creates_product_offer_price_and_valid_identifiers(import_session):
+def test_import_creates_product_offer_price_and_valid_identifiers(
+    import_session: tuple[Session, int],
+) -> None:
     db, retailer_id = import_session
 
     result = import_rakuten_catalog(db, _catalog(_product()), retailer_id)
@@ -93,7 +96,9 @@ def test_import_creates_product_offer_price_and_valid_identifiers(import_session
     }
 
 
-def test_reimport_updates_existing_offer_without_duplicate_unchanged_price(import_session):
+def test_reimport_updates_existing_offer_without_duplicate_unchanged_price(
+    import_session: tuple[Session, int],
+) -> None:
     db, retailer_id = import_session
     catalog = _catalog(_product())
 
@@ -111,7 +116,9 @@ def test_reimport_updates_existing_offer_without_duplicate_unchanged_price(impor
     assert db.query(models.ProductPrice).count() == 1
 
 
-def test_delta_deletion_deactivates_offer_without_creating_a_price(import_session):
+def test_delta_deletion_deactivates_offer_without_creating_a_price(
+    import_session: tuple[Session, int],
+) -> None:
     from dataclasses import replace
 
     db, retailer_id = import_session
@@ -135,7 +142,9 @@ def test_delta_deletion_deactivates_offer_without_creating_a_price(import_sessio
     assert db.query(models.ProductPrice).count() == 1
 
 
-def test_import_rejects_missing_retailer_without_writing_data(import_session):
+def test_import_rejects_missing_retailer_without_writing_data(
+    import_session: tuple[Session, int],
+) -> None:
     db, _ = import_session
 
     with pytest.raises(ValueError, match="Retailer does not exist"):
