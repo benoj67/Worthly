@@ -96,6 +96,11 @@ export function marketplaceKnownTotal(
   return Number.isFinite(total) ? total : null
 }
 
+/** Returns whether a shipping amount is present and safe to compare. Zero-cost shipping is known. */
+export function marketplaceHasKnownShipping(shipping: number | null): boolean {
+  return shipping !== null && Number.isFinite(shipping) && shipping >= 0
+}
+
 /** Scores a retailer title against a shopper query for cross-provider best-match sorting. */
 export function marketplaceRelevanceScore(title: string, query: string): number {
   const normalize = (value: string): string =>

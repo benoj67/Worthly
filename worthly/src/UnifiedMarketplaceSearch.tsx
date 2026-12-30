@@ -11,6 +11,7 @@ import {
   formatMarketplaceMoney,
   latestMarketplaceTimestamp,
   marketplaceKnownTotal,
+  marketplaceHasKnownShipping,
   marketplaceRelevanceScore,
   marketplacePriceNeedsRecheck,
   parseMarketplaceAmount,
@@ -111,6 +112,7 @@ export default function UnifiedMarketplaceSearch({
   const [retailer, setRetailer] = useState('all')
   const [condition, setCondition] = useState('all')
   const [currency, setCurrency] = useState('all')
+  const [shippingFilter, setShippingFilter] = useState('all')
   const [minimumPrice, setMinimumPrice] = useState('')
   const [maximumPrice, setMaximumPrice] = useState('')
   const [retryCount, setRetryCount] = useState(0)
@@ -372,6 +374,10 @@ export default function UnifiedMarketplaceSearch({
         (retailer === 'all' || offer.retailer === retailer) &&
         (condition === 'all' || offer.condition?.trim() === condition) &&
         (currency === 'all' || offer.currency === currency) &&
+        (shippingFilter === 'all' ||
+          (shippingFilter === 'known'
+            ? marketplaceHasKnownShipping(offer.shipping)
+            : !marketplaceHasKnownShipping(offer.shipping))) &&
         (minimumPrice.trim() === '' ||
           (offer.price !== null && offer.price >= Number(minimumPrice))) &&
         (maximumPrice.trim() === '' ||
@@ -419,7 +425,7 @@ export default function UnifiedMarketplaceSearch({
         (a, b) => a.retailer.localeCompare(b.retailer) || a.title.localeCompare(b.title),
       )
     return filtered
-  }, [offers, retailer, condition, currency, minimumPrice, maximumPrice, sort, query])
+  }, [offers, retailer, condition, currency, shippingFilter, minimumPrice, maximumPrice, sort, query])
 
   useEffect(() => {
     if (offers.length === 0) return
@@ -476,7 +482,7 @@ export default function UnifiedMarketplaceSearch({
           </div>
         </div>
 
-        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-6">
           <div className="grid gap-1.5">
             <Label
               htmlFor="marketplace-retailer"
@@ -548,6 +554,27 @@ export default function UnifiedMarketplaceSearch({
                     {value}
                   </SelectItem>
                 ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label
+              htmlFor="marketplace-shipping"
+              className="text-muted-foreground text-xs font-medium"
+            >
+              Shipping information
+            </Label>
+            <Select
+              value={shippingFilter}
+              onValueChange={(value: string | null) => setShippingFilter(value || 'all')}
+            >
+              <SelectTrigger id="marketplace-shipping">
+                <SelectValue placeholder="Any shipping status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Any shipping status</SelectItem>
+                <SelectItem value="known">Shipping amount provided</SelectItem>
+                <SelectItem value="unknown">Shipping amount unknown</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -745,6 +772,7 @@ export default function UnifiedMarketplaceSearch({
                 setRetailer('all')
                 setCondition('all')
                 setCurrency('all')
+                setShippingFilter('all')
                 setMinimumPrice('')
                 setMaximumPrice('')
               }}
@@ -768,6 +796,7 @@ export default function UnifiedMarketplaceSearch({
                   setRetailer('all')
                   setCondition('all')
                   setCurrency('all')
+                  setShippingFilter('all')
                   setMinimumPrice('')
                   setMaximumPrice('')
                   setSort('bestMatch')
@@ -776,6 +805,7 @@ export default function UnifiedMarketplaceSearch({
                   retailer === 'all' &&
                   condition === 'all' &&
                   currency === 'all' &&
+                  shippingFilter === 'all' &&
                   minimumPrice === '' &&
                   maximumPrice === '' &&
                   sort === 'bestMatch'
