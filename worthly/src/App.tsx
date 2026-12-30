@@ -878,7 +878,9 @@ function App() {
                 selectedCategory={selectedDatabaseCategory}
                 onCategoryChange={handleCategoryChange}
                 productSort={apiSort}
-                onProductSortChange={(value) => { if (value) void runSearch(activeSearch, selectedDatabaseCategory, value) }}
+                onProductSortChange={(value) => {
+                  void runSearch(activeSearch, selectedDatabaseCategory, value)
+                }}
                 hasMoreProducts={hasMoreProducts}
                 loadingMoreProducts={loadingMoreProducts}
                 onLoadMoreProducts={loadMoreProducts}
