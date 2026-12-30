@@ -4,6 +4,7 @@ import ProductCard from './ProductCard'
 import { Label } from './components/ui/label'
 import { Input } from './components/ui/input'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
 import { apiUrl } from './api/client'
 import { trackAffiliateClick } from './api/products'
 import {
@@ -85,6 +86,15 @@ type UnifiedMarketplaceSearchProps = {
   catalogueProducts: ApiProduct[]
   catalogueLoading: boolean
   catalogueError: string
+  categories: string[]
+  selectedCategory: string
+  onCategoryChange: (value: string) => void
+  productSort: string
+  onProductSortChange: (value: string) => void
+  hasMoreProducts: boolean
+  loadingMoreProducts: boolean
+  onLoadMoreProducts: () => void
+  onRefreshProducts: () => void
   savedProductIds: number[]
   onToggleSaved: (productId: number) => void
   comparingProductIds: number[]
@@ -97,6 +107,15 @@ export default function UnifiedMarketplaceSearch({
   catalogueProducts,
   catalogueLoading,
   catalogueError,
+  categories,
+  selectedCategory,
+  onCategoryChange,
+  productSort,
+  onProductSortChange,
+  hasMoreProducts,
+  loadingMoreProducts,
+  onLoadMoreProducts,
+  onRefreshProducts,
   savedProductIds,
   onToggleSaved,
   comparingProductIds,
@@ -108,7 +127,7 @@ export default function UnifiedMarketplaceSearch({
   const [providerState, setProviderState] = useState<Record<string, ProviderState>>({
     'eBay Canada': 'loading',
     'Amazon.ca': 'loading',
-    'Worthly catalogue': 'loading',
+    'Worthly stored offers': 'loading',
   })
   const [providerErrors, setProviderErrors] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
@@ -134,7 +153,7 @@ export default function UnifiedMarketplaceSearch({
     setProviderState({
       'eBay Canada': 'loading',
       'Amazon.ca': 'loading',
-      'Worthly catalogue': 'loading',
+      'Worthly stored offers': 'loading',
     })
     setLoading(true)
     setSelectedOfferIds([])
@@ -154,7 +173,7 @@ export default function UnifiedMarketplaceSearch({
         setProviderState({
           'eBay Canada': 'loading',
           'Amazon.ca': 'loading',
-          'Worthly catalogue': 'loading',
+          'Worthly stored offers': 'loading',
         })
         setProviderErrors([])
         setLoading(false)
@@ -171,7 +190,7 @@ export default function UnifiedMarketplaceSearch({
       setProviderState({
         'eBay Canada': 'loading',
         'Amazon.ca': 'loading',
-        'Worthly catalogue': 'loading',
+        'Worthly stored offers': 'loading',
       })
 
       const ebayParams = new URLSearchParams({
@@ -213,7 +232,7 @@ export default function UnifiedMarketplaceSearch({
         }).then(async (response) => {
           const data = await response.json().catch(() => null)
           if (!response.ok)
-            throw new Error(data?.detail || 'Worthly retailer catalogue search is unavailable.')
+            throw new Error(data?.detail || 'Worthly stored retailer offers are unavailable.')
           return data
         }),
       ])
@@ -298,14 +317,14 @@ export default function UnifiedMarketplaceSearch({
 
       const catalogue = requests[2]
       if (catalogue.status === 'fulfilled') {
-        nextState['Worthly catalogue'] = 'ready'
+        nextState['Worthly stored offers'] = 'ready'
         for (const [index, item] of (catalogue.value.items || []).entries()) {
           const amount = parseMarketplaceAmount(item.price)
           merged.push({
             id: `catalogue:${item.id || index}`,
             productId: item.product_id,
             retailer: item.retailer || 'Connected retailer',
-            title: item.title || 'Untitled catalogue offer',
+            title: item.title || 'Untitled stored offer',
             price: amount,
             currency: item.currency || 'CAD',
             imageUrl: item.image_url || null,
@@ -313,15 +332,15 @@ export default function UnifiedMarketplaceSearch({
             condition: null,
             seller: null,
             shipping: null,
-            availability: item.availability || 'Availability recorded in Worthly catalogue',
+            availability: item.availability || 'Availability recorded by Worthly',
             placement: 'product_comparison',
-            source: item.source || 'Worthly retailer catalogue',
+            source: item.source || 'Worthly stored retailer data',
             recordedAt: item.recorded_at || null,
             sourceUpdatedAt: item.source_updated_at || null,
           })
         }
       } else {
-        nextState['Worthly catalogue'] = 'error'
+        nextState['Worthly stored offers'] = 'error'
         if (lastSuccessfulSearch.current.query === normalized) {
           merged.push(
             ...lastSuccessfulSearch.current.offers.filter(
@@ -331,7 +350,7 @@ export default function UnifiedMarketplaceSearch({
         }
         if (catalogue.reason?.name !== 'AbortError')
           errors.push(
-            `Worthly catalogue: ${catalogue.reason instanceof Error ? catalogue.reason.message : 'Search unavailable'}`,
+            `Worthly stored offers: ${catalogue.reason instanceof Error ? catalogue.reason.message : 'Search unavailable'}`,
           )
       }
 
@@ -452,17 +471,29 @@ export default function UnifiedMarketplaceSearch({
     return () => window.clearTimeout(resetTimer)
   }, [offers, retailer, condition, currency])
 
-  if (query.trim().length < 2) return null
+  if (
+    query.trim().length < 2 &&
+    catalogueProducts.length === 0 &&
+    !catalogueLoading &&
+    !catalogueError
+  ) {
+    return null
+  }
 
   const readyCount = Object.values(providerState).filter((value) => value === 'ready').length
   const totalProviders = Object.keys(providerState).length
+
+  function refreshMarketplace() {
+    onRefreshProducts()
+    if (query.trim().length >= 2) setRetryCount((count) => count + 1)
+  }
 
   return (
     <section
       id="marketplace-results"
       className="mx-auto max-w-7xl px-5 pt-5 pb-8 lg:px-8"
       aria-live="polite"
-      aria-busy={loading}
+      aria-busy={loading || catalogueLoading}
     >
       <div className="border-border/80 bg-card rounded-2xl border p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -471,28 +502,104 @@ export default function UnifiedMarketplaceSearch({
               Unified search
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight">
-              Search results for “{query.trim()}”
+              {query.trim().length >= 2
+                ? `Search results for “${query.trim()}”`
+                : 'Explore products and offers'}
             </h2>
             <p className="text-muted-foreground mt-2 text-sm">
-              Products and retailer offers from Worthly’s catalogue and connected marketplaces,
-              together in one search.
+              Search once to discover products and compare available retailer listings in one
+              place.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">{catalogueProducts.length + offers.length} results</Badge>
-            <Badge variant="outline">
-              {readyCount}/{totalProviders} sources responding
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary">
+              {catalogueProducts.length} {catalogueProducts.length === 1 ? 'product' : 'products'}
             </Badge>
+            {offers.length > 0 && (
+              <Badge variant="outline">
+                {offers.length} retailer {offers.length === 1 ? 'listing' : 'listings'}
+              </Badge>
+            )}
+            {query.trim().length >= 2 && (
+              <Badge variant="outline">
+                {readyCount}/{totalProviders} sources responding
+              </Badge>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={refreshMarketplace}
+              disabled={catalogueLoading}
+            >
+              <RefreshCw size={14} className={catalogueLoading ? 'animate-spin' : ''} />
+              Refresh
+            </Button>
           </div>
         </div>
 
-        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-6">
+        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-b py-4 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <Label
+              htmlFor="marketplace-category"
+              className="text-muted-foreground text-xs font-medium"
+            >
+              Category
+            </Label>
+            <Select
+              value={selectedCategory}
+              onValueChange={(value: string | null) => onCategoryChange(value || 'All')}
+            >
+              <SelectTrigger id="marketplace-category">
+                <SelectValue placeholder="All categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">All categories</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {category}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label
+              htmlFor="marketplace-product-sort"
+              className="text-muted-foreground text-xs font-medium"
+            >
+              Sort products
+            </Label>
+            <Select
+              value={productSort}
+              onValueChange={(value: string | null) => {
+                if (value) onProductSortChange(value)
+              }}
+            >
+              <SelectTrigger id="marketplace-product-sort">
+                <SelectValue placeholder="Alphabetical (A–Z)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name">Alphabetical (A–Z)</SelectItem>
+                <SelectItem value="category">Category</SelectItem>
+                <SelectItem value="newest">Newest first</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <div
+          className={
+            query.trim().length >= 2
+              ? 'border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-7'
+              : 'hidden'
+          }
+        >
           <div className="grid gap-1.5">
             <Label
               htmlFor="marketplace-retailer"
               className="text-muted-foreground text-xs font-medium"
             >
-              Retailer offers
+              Retailer listings
             </Label>
             <Select
               value={retailer}
@@ -583,7 +690,10 @@ export default function UnifiedMarketplaceSearch({
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="marketplace-min-price" className="text-muted-foreground text-xs font-medium">
+            <Label
+              htmlFor="marketplace-min-price"
+              className="text-muted-foreground text-xs font-medium"
+            >
               Minimum price
             </Label>
             <Input
@@ -600,7 +710,10 @@ export default function UnifiedMarketplaceSearch({
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="marketplace-max-price" className="text-muted-foreground text-xs font-medium">
+            <Label
+              htmlFor="marketplace-max-price"
+              className="text-muted-foreground text-xs font-medium"
+            >
               Maximum price
             </Label>
             <Input
@@ -617,7 +730,10 @@ export default function UnifiedMarketplaceSearch({
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="marketplace-sort" className="text-muted-foreground text-xs font-medium">
+            <Label
+              htmlFor="marketplace-sort"
+              className="text-muted-foreground text-xs font-medium"
+            >
               Sort retailer offers
             </Label>
             <Select
@@ -638,11 +754,17 @@ export default function UnifiedMarketplaceSearch({
             </Select>
           </div>
         </div>
-        <p className="text-muted-foreground mt-2 text-xs">
+        <p
+          className={
+            query.trim().length >= 2
+              ? 'text-muted-foreground mt-2 text-xs'
+              : 'hidden'
+          }
+        >
           Price limits use each listing’s displayed currency. Select a currency to compare offers
           on the same basis.
         </p>
-        {invalidPriceRange && (
+        {query.trim().length >= 2 && invalidPriceRange && (
           <p className="mt-2 text-sm text-destructive" role="alert">
             Minimum price must be less than or equal to maximum price.
           </p>
@@ -650,31 +772,39 @@ export default function UnifiedMarketplaceSearch({
 
         {catalogueError && (
           <p role="status" className="text-muted-foreground mt-4 text-sm">
-            Worthly catalogue products could not be loaded: {catalogueError}
+            Worthly products could not be loaded: {catalogueError}
           </p>
         )}
 
-        {catalogueLoading && catalogueProducts.length === 0 && (
-          <p role="status" className="text-muted-foreground mt-4 text-sm">
-            Searching Worthly’s product catalogue…
+        {!catalogueLoading && catalogueProducts.length === 0 && query.trim().length >= 2 && (
+          <p className="text-muted-foreground mt-4 rounded-xl border border-dashed p-5 text-sm">
+            No matching Worthly products were found. Available retailer listings are shown below.
           </p>
         )}
 
-        {catalogueProducts.length > 0 && (
+        {(catalogueProducts.length > 0 || catalogueLoading) && (
           <section aria-labelledby="worthly-product-results" className="mt-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 id="worthly-product-results" className="text-base font-semibold">
-                  Worthly products
+                <h3
+                  id="worthly-product-results"
+                  className="text-base font-semibold"
+                >
+                  Products
                 </h3>
                 <p className="text-muted-foreground mt-1 text-xs">
-                  Products in Worthly’s catalogue, with product details and price intelligence.
+                  Product details and retailer listings, brought together in one marketplace.
                 </p>
               </div>
               <Badge variant="outline">
                 {catalogueProducts.length} {catalogueProducts.length === 1 ? 'product' : 'products'}
               </Badge>
             </div>
+            {catalogueLoading && catalogueProducts.length === 0 && (
+              <p role="status" className="text-muted-foreground py-4 text-sm">
+                Loading products…
+              </p>
+            )}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {catalogueProducts.map((product) => (
                 <ProductCard
@@ -688,21 +818,36 @@ export default function UnifiedMarketplaceSearch({
                 />
               ))}
             </div>
+            {hasMoreProducts && (
+              <div className="mt-6 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onLoadMoreProducts}
+                  disabled={loadingMoreProducts || catalogueLoading}
+                >
+                  {loadingMoreProducts ? 'Loading more…' : 'Load more products'}
+                </Button>
+              </div>
+            )}
           </section>
         )}
 
         <div className={catalogueProducts.length > 0 ? 'mt-7 border-t pt-5' : 'mt-5'}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-semibold">Retailer offers</h3>
+              <h3 className="text-base font-semibold">Retailer listings</h3>
               <p className="text-muted-foreground mt-1 text-xs">
-                Live listings and the latest stored retailer prices.
+                Live marketplace results and the latest available recorded prices.
               </p>
             </div>
-            <Badge variant="outline">{offers.length} offers</Badge>
+            <Badge variant="outline">{offers.length} listings</Badge>
           </div>
         </div>
 
+        {query.trim().length < 2 && (
+          <p className="text-muted-foreground mt-4 text-sm">Enter a product name above to check live retailer listings alongside these products.</p>
+        )}
         {loading && offers.length === 0 && (
           <div
             className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"

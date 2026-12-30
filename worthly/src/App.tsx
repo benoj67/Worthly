@@ -1,4 +1,3 @@
-import { Label } from './components/ui/label'
 import { useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -7,13 +6,6 @@ import { toggleComparedProduct } from './lib/productComparison'
 import { Button } from './components/ui/button'
 import { Badge } from './components/ui/badge'
 import { Input } from './components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './components/ui/select'
 import type { ApiProduct } from './api/products'
 import { apiUrl } from './api/client'
 import { productQueries, productQueryKeys } from './api/queries'
@@ -27,8 +19,6 @@ import {
   Package,
   Search,
   ShieldCheck,
-  SlidersHorizontal,
-  RefreshCw,
   Sun,
   TrendingDown,
   X,
@@ -242,7 +232,7 @@ function App() {
           setAvailableCategories(categories)
           if (initialSearch) {
             setSearchMessage(
-              `Searching connected marketplaces and Worthly’s catalogue for "${initialSearch}"`,
+              `Searching connected retailers and Worthly products for "${initialSearch}"`,
             )
           }
         }
@@ -480,7 +470,7 @@ function App() {
         window.history.replaceState({}, '', url)
         setSearchMessage(
           normalizedQuery
-            ? `Searching connected marketplaces and Worthly’s catalogue for "${normalizedQuery}"`
+            ? `Searching connected retailers and Worthly products for "${normalizedQuery}"`
             : 'Showing all products.',
         )
       } catch (error) {
@@ -492,13 +482,6 @@ function App() {
       }
     },
     [apiSort, selectedDatabaseCategory, queryClient],
-  )
-
-  const handleSortChange = useCallback(
-    (value: string | null) => {
-      if (value !== null) void runSearch(activeSearch, selectedDatabaseCategory, value)
-    },
-    [activeSearch, selectedDatabaseCategory, runSearch],
   )
 
   const handleCategoryChange = useCallback(
@@ -546,12 +529,9 @@ function App() {
     }
   }
 
-  const sortedApiProducts = apiProducts
-  const databaseCategories = ['All', ...availableCategories]
-
   const navigation = [
     { label: 'Explore', href: '#explore' },
-    { label: 'Products', href: '#products' },
+    { label: 'Marketplace', href: '#products' },
     ...(recentlyViewedProducts.length > 0 ? [{ label: 'Recently viewed', href: '#recently-viewed' }] : []),
     { label: 'Compare', href: '#compare' },
     { label: 'Watchlist', href: '#watchlist' },
@@ -852,12 +832,12 @@ function App() {
                         <Search size={30} />
                       </div>
                       <p className="mt-4 text-lg font-semibold">
-                        {apiError ? 'Catalogue preview unavailable' : 'Find your next great deal'}
+                        {apiError ? 'Product search unavailable' : 'Find your next great deal'}
                       </p>
                       <p className="text-muted-foreground mt-2 max-w-xs text-sm">
                         {apiError
-                          ? 'The catalogue could not be reached right now. You can still search connected retailers above.'
-                          : 'Search live offers across connected Canadian retailers and Worthly’s growing catalogue.'}
+                          ? 'Worthly products could not be reached right now. You can still search connected retailers above.'
+                          : 'Search live offers across connected Canadian retailers and Worthly’s growing product index.'}
                       </p>
                     </div>
                   </div>
@@ -894,6 +874,17 @@ function App() {
                 catalogueProducts={apiProducts}
                 catalogueLoading={apiLoading}
                 catalogueError={apiError}
+                categories={availableCategories}
+                selectedCategory={selectedDatabaseCategory}
+                onCategoryChange={handleCategoryChange}
+                productSort={apiSort}
+                onProductSortChange={(value) => {
+                  void runSearch(activeSearch, selectedDatabaseCategory, value)
+                }}
+                hasMoreProducts={hasMoreProducts}
+                loadingMoreProducts={loadingMoreProducts}
+                onLoadMoreProducts={loadMoreProducts}
+                onRefreshProducts={refreshProducts}
                 savedProductIds={watchlist}
                 onToggleSaved={toggleWatchlist}
                 comparingProductIds={comparedProducts.map((product) => product.id)}
@@ -909,10 +900,10 @@ function App() {
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-sm font-semibold tracking-tight">Explore categories</h2>
               <a
-                href="#catalogue-browser"
+                href="#products"
                 className="text-primary text-xs font-semibold hover:underline"
               >
-                Browse catalogue <ArrowRight size={13} className="inline" />
+                Browse marketplace <ArrowRight size={13} className="inline" />
               </a>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
@@ -926,7 +917,7 @@ function App() {
                     setSearch('')
                     void runSearch('', category)
                     document
-                      .getElementById('catalogue-browser')
+                      .getElementById('products')
                       ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                   }}
                   className={`group focus-visible:outline-ring flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border px-3 py-4 text-center transition hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 ${selectedDatabaseCategory === category ? 'border-primary bg-primary/[0.08] shadow-sm' : 'border-border/80 bg-background hover:border-primary/40 hover:bg-primary/[0.04]'}`}
@@ -944,7 +935,7 @@ function App() {
               ))}
               {availableCategories.length === 0 && (
                 <p className="border-border bg-background text-muted-foreground col-span-full rounded-xl border border-dashed p-5 text-sm">
-                  Categories will appear here as products are added to Worthly’s catalogue.
+                  Categories will appear here as Worthly adds more products.
                 </p>
               )}
             </div>
@@ -981,226 +972,6 @@ function App() {
           </section>
         )}
 
-        {activeSearch.trim().length < 2 && (
-          <section
-            id="catalogue-browser"
-            aria-busy={apiLoading}
-            className="mx-auto max-w-7xl scroll-mt-24 px-5 py-12 lg:px-8"
-          >
-            <div className="mb-6">
-              <p className="text-primary mb-2 text-xs font-semibold tracking-[0.16em] uppercase">
-                Worthly catalogue
-              </p>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-2xl font-bold tracking-tight">Explore the catalogue</h2>
-                  <p className="text-muted-foreground mt-1 text-sm">
-                    Find a product, narrow the results, then open it to compare recorded retailer
-                    offers.
-                  </p>
-                </div>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={refreshProducts}
-                  disabled={apiLoading}
-                  className="h-9 rounded-xl"
-                >
-                  <RefreshCw size={14} className={apiLoading ? 'animate-spin' : ''} />
-                  {apiLoading ? 'Refreshing' : 'Refresh'}
-                </Button>
-              </div>
-            </div>
-
-            <p className="text-muted-foreground mt-2 text-sm">
-              Compare products from Worthly's growing retailer catalogue.
-            </p>
-
-            {apiLoading && apiProducts.length === 0 && (
-              <div role="status" className="mb-5" aria-label="Loading catalogue products">
-                <p className="text-muted-foreground mb-3 text-sm">Updating catalogue…</p>
-                <div
-                  className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                  aria-hidden="true"
-                >
-                  {Array.from({ length: 4 }, (_, index) => (
-                    <div
-                      key={index}
-                      className="border-border/80 bg-card overflow-hidden rounded-2xl border"
-                    >
-                      <div className="bg-muted/60 h-44 animate-pulse" />
-                      <div className="space-y-3 p-4">
-                        <div className="bg-muted h-4 w-4/5 animate-pulse rounded" />
-                        <div className="bg-muted h-3 w-2/5 animate-pulse rounded" />
-                        <div className="bg-muted h-9 w-28 animate-pulse rounded-lg" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {apiError && (
-              <p
-                role="alert"
-                className="border-destructive/30 bg-destructive/5 text-destructive mb-5 rounded-xl border p-4 text-sm"
-              >
-                {apiError}
-              </p>
-            )}
-
-            {!apiLoading && !apiError && sortedApiProducts.length === 0 && (
-              <p className="rounded-xl border border-(--border) p-6 text-sm text-(--muted)">
-                No Worthly catalogue matches yet. Live offers from connected retailers appear above.
-              </p>
-            )}
-
-            <div className="border-border/80 bg-card mb-6 rounded-2xl border p-4 shadow-sm sm:p-5">
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <SlidersHorizontal size={17} className="text-primary" />
-                    <h3 className="text-sm font-semibold tracking-tight">Refine catalogue</h3>
-                  </div>
-                  <p className="text-muted-foreground mt-1.5 text-sm">
-                    Showing {sortedApiProducts.length}{' '}
-                    {sortedApiProducts.length === 1 ? 'product' : 'products'}
-                    {hasMoreProducts ? ' · More results available' : ' · End of results'}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:items-end">
-                  <div className="grid min-w-0 gap-1.5">
-                    <Label
-                      htmlFor="catalogue-category"
-                      className="text-muted-foreground text-xs font-medium"
-                    >
-                      Category
-                    </Label>
-                    <Select value={selectedDatabaseCategory} onValueChange={handleCategoryChange}>
-                      <SelectTrigger
-                        id="catalogue-category"
-                        aria-label="Filter products by category"
-                        className="bg-background h-10 w-full min-w-0 rounded-xl sm:min-w-[190px] lg:w-[210px]"
-                      >
-                        <SelectValue placeholder="All categories" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {databaseCategories.map((category) => (
-                          <SelectItem key={category} value={category}>
-                            {category === 'All' ? 'All categories' : category}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="grid min-w-0 gap-1.5">
-                    <Label
-                      htmlFor="catalogue-sort"
-                      className="text-muted-foreground text-xs font-medium"
-                    >
-                      Sort by
-                    </Label>
-                    <Select value={apiSort} onValueChange={handleSortChange}>
-                      <SelectTrigger
-                        id="catalogue-sort"
-                        aria-label="Sort catalogue products"
-                        className="bg-background h-10 w-full min-w-0 rounded-xl sm:min-w-[170px] lg:w-[190px]"
-                      >
-                        <SelectValue placeholder="Sort products" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="name">Alphabetical (A–Z)</SelectItem>
-                        <SelectItem value="category">Category</SelectItem>
-                        <SelectItem value="newest">Newest first</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </div>
-
-              {(activeSearch || selectedDatabaseCategory !== 'All') && (
-                <div className="border-border/70 mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
-                  <span className="text-muted-foreground mr-1 text-xs font-medium">
-                    Active filters
-                  </span>
-                  {activeSearch && (
-                    <Badge variant="secondary" className="max-w-full rounded-full px-3 py-1">
-                      <span className="truncate">Search: {activeSearch}</span>
-                    </Badge>
-                  )}
-                  {selectedDatabaseCategory !== 'All' && (
-                    <Badge variant="secondary" className="rounded-full px-3 py-1">
-                      Category: {selectedDatabaseCategory}
-                    </Badge>
-                  )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="ml-auto h-8 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-                    onClick={() => {
-                      setSearch('')
-                      void runSearch('', 'All', apiSort)
-                    }}
-                  >
-                    Clear filters
-                    <X size={14} />
-                  </Button>
-                </div>
-              )}
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {sortedApiProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  saved={watchlist.includes(product.id)}
-                  onToggleSaved={() => toggleWatchlist(product.id)}
-
-                  comparing={comparedProducts.some((item) => item.id === product.id)}
-
-                  onToggleCompare={() => toggleCompare(product)}
-                  onView={() => openProduct(product)}
-                />
-              ))}
-              {loadingMoreProducts &&
-                Array.from({ length: 4 }, (_, index) => (
-                  <div
-                    key={`loading-more-${index}`}
-                    aria-hidden="true"
-                    className="border-border/80 bg-card overflow-hidden rounded-2xl border"
-                  >
-                    <div className="bg-muted/60 h-44 animate-pulse" />
-                    <div className="space-y-3 p-4">
-                      <div className="bg-muted h-4 w-4/5 animate-pulse rounded" />
-                      <div className="bg-muted h-3 w-2/5 animate-pulse rounded" />
-                      <div className="bg-muted h-9 w-28 animate-pulse rounded-lg" />
-                    </div>
-                  </div>
-                ))}
-            </div>
-
-            {hasMoreProducts && (
-              <div className="mt-8 flex justify-center">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void loadMoreProducts()}
-                  disabled={loadingMoreProducts || apiLoading}
-                  className="min-w-44 rounded-xl"
-                >
-                  {loadingMoreProducts ? 'Loading more…' : 'Load more products'}
-                </Button>
-              </div>
-            )}
-          </section>
-        )}
-
         <section
           id="compare"
           className="border-border bg-muted/40 scroll-mt-24 border-y px-5 py-12"
@@ -1210,8 +981,8 @@ function App() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Side-by-side research</p>
-                  <h2 className="mt-1 text-xl font-semibold tracking-tight">Compare catalogue products</h2>
-                  <p className="text-muted-foreground mt-1 text-sm">Select up to four products to compare their catalogue details.</p>
+                  <h2 className="mt-1 text-xl font-semibold tracking-tight">Compare products</h2>
+                  <p className="text-muted-foreground mt-1 text-sm">Select up to four products to compare their details side by side.</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary">{comparedProducts.length}/4 selected</Badge>
@@ -1220,7 +991,7 @@ function App() {
               </div>
               {compareMessage && <p className="text-destructive mt-3 text-sm" role="status">{compareMessage}</p>}
               {comparedProducts.length === 0 ? (
-                <p className="text-muted-foreground mt-4 rounded-xl border border-dashed p-5 text-sm">Choose “Compare” on catalogue cards to build a side-by-side product comparison.</p>
+                <p className="text-muted-foreground mt-4 rounded-xl border border-dashed p-5 text-sm">Choose “Compare” on product cards to build a side-by-side comparison.</p>
               ) : (
                 <div className="mt-5 overflow-x-auto">
                   <table className="w-full min-w-[640px] border-collapse text-left text-sm">
@@ -1246,8 +1017,20 @@ function App() {
                         ['Description', comparedProducts.map((product) => product.description || 'Not listed')],
                       ] as const).map(([label, values]) => (
                         <tr key={label} className="border-border border-b last:border-0">
-                          <th scope="row" className="text-muted-foreground px-3 py-3 text-xs font-semibold">{label}</th>
-                          {values.map((value, index) => <td key={comparedProducts[index].id} className="px-3 py-3 align-top text-sm">{value}</td>)}
+                          <th
+                            scope="row"
+                            className="text-muted-foreground px-3 py-3 text-xs font-semibold"
+                          >
+                            {label}
+                          </th>
+                          {values.map((value, index) => (
+                            <td
+                              key={comparedProducts[index]?.id ?? index}
+                              className="px-3 py-3 align-top text-sm"
+                            >
+                              {value}
+                            </td>
+                          ))}
                         </tr>
                       ))}
                     </tbody>
@@ -1344,7 +1127,7 @@ function App() {
                             'Compare by currency',
                             'Shown when provided; otherwise unknown',
                             'In-stock status',
-                            'Matched catalogue product',
+                            'Matched Worthly product',
                           ][index]
                         }
                       </span>
@@ -1427,7 +1210,7 @@ function App() {
               </div>
               <h3 className="mt-4 text-base font-semibold">Your watchlist is ready when you are</h3>
               <p className="text-muted-foreground mx-auto mt-2 max-w-md text-sm leading-6">
-                Save products from the catalogue using the bookmark icon. They’ll be collected here
+                Save products from the marketplace using the bookmark icon. They’ll be collected here
                 for quick access.
               </p>
               <Button
@@ -1457,7 +1240,7 @@ function App() {
             </div>
           ) : (
             <div className="border-border bg-card text-muted-foreground rounded-2xl border p-6 text-sm">
-              Your saved products are being refreshed from the catalogue. If a product is no longer
+              Your saved products are being refreshed. If a product is no longer
               available, it may not appear here.
             </div>
           )}

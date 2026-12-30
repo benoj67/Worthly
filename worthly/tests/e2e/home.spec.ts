@@ -29,6 +29,42 @@ test.describe('Worthly storefront', () => {
     expect(pageErrors).toEqual([])
   })
 
+  test('shows product discovery in one marketplace before a search', async ({ page }) => {
+    await page.route('**/api/products?**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          {
+            id: 42,
+            name: 'Example wireless headphones',
+            brand: 'Example Audio',
+            category: 'Electronics',
+            description: 'Over-ear wireless headphones.',
+            model_number: 'EA-42',
+            image_url: null,
+          },
+        ]),
+      }),
+    )
+    await page.route('**/api/categories', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(['Electronics']),
+      }),
+    )
+
+    await page.goto('/')
+
+    await expect(page.getByRole('heading', { name: 'Explore products and offers' })).toBeVisible()
+    await expect(page.getByText('Example wireless headphones')).toBeVisible()
+    await expect(page.getByLabel('Category')).toBeVisible()
+    await expect(page.getByLabel('Sort products')).toBeVisible()
+    await expect(page.locator('#catalogue-browser')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Marketplace' })).toBeVisible()
+  })
+
   test('persists the selected theme after a desktop reload', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/')
