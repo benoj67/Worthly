@@ -483,6 +483,11 @@ export default function UnifiedMarketplaceSearch({
   const readyCount = Object.values(providerState).filter((value) => value === 'ready').length
   const totalProviders = Object.keys(providerState).length
 
+  function refreshMarketplace() {
+    onRefreshProducts()
+    if (query.trim().length >= 2) setRetryCount((count) => count + 1)
+  }
+
   return (
     <section
       id="marketplace-results"
@@ -517,7 +522,7 @@ export default function UnifiedMarketplaceSearch({
               type="button"
               size="sm"
               variant="outline"
-              onClick={onRefreshProducts}
+              onClick={refreshMarketplace}
               disabled={catalogueLoading}
             >
               <RefreshCw size={14} className={catalogueLoading ? 'animate-spin' : ''} />
@@ -587,7 +592,7 @@ export default function UnifiedMarketplaceSearch({
               htmlFor="marketplace-retailer"
               className="text-muted-foreground text-xs font-medium"
             >
-              Retailer offers
+              Retailer listings
             </Label>
             <Select
               value={retailer}
