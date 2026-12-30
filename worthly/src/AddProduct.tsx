@@ -62,7 +62,7 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl border border-border/80 bg-card p-5 shadow-sm"
+      className="border-border/80 bg-card rounded-xl border p-5 shadow-sm"
     >
       <h3 className="text-base font-semibold tracking-tight">Add a product</h3>
 
@@ -76,11 +76,7 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
           placeholder="Product name"
         />
 
-        <Input
-          value={brand}
-          onChange={(e) => setBrand(e.target.value)}
-          placeholder="Brand"
-        />
+        <Input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Brand" />
 
         <Select
           value={category}
