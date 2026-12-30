@@ -95,3 +95,28 @@ export function marketplaceKnownTotal(
   const total = price + shipping
   return Number.isFinite(total) ? total : null
 }
+
+/** Scores a retailer title against a shopper query for cross-provider best-match sorting. */
+export function marketplaceRelevanceScore(title: string, query: string): number {
+  const normalize = (value: string): string =>
+    value
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLocaleLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+
+  const normalizedTitle = normalize(title)
+  const normalizedQuery = normalize(query)
+  if (!normalizedTitle || !normalizedQuery) return 0
+  if (normalizedTitle === normalizedQuery) return 1_000
+  if (normalizedTitle.startsWith(normalizedQuery)) return 800
+  if (normalizedTitle.includes(normalizedQuery)) return 600
+
+  const titleTokens = new Set(normalizedTitle.split(/\s+/))
+  const queryTokens = Array.from(new Set(normalizedQuery.split(/\s+/)))
+  const matchedTokens = queryTokens.filter((token) => titleTokens.has(token)).length
+  if (matchedTokens === 0) return 0
+
+  return Math.round((matchedTokens / queryTokens.length) * 100) + matchedTokens * 10
+}

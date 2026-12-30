@@ -11,6 +11,7 @@ import {
   formatMarketplaceMoney,
   latestMarketplaceTimestamp,
   marketplaceKnownTotal,
+  marketplaceRelevanceScore,
   marketplacePriceNeedsRecheck,
   parseMarketplaceAmount,
   safeRetailerUrl,
@@ -376,6 +377,11 @@ export default function UnifiedMarketplaceSearch({
         (maximumPrice.trim() === '' ||
           (offer.price !== null && offer.price <= Number(maximumPrice))),
     )
+    if (sort === 'bestMatch') {
+      return [...filtered].sort(
+        (a, b) => marketplaceRelevanceScore(b.title, query) - marketplaceRelevanceScore(a.title, query),
+      )
+    }
     if (sort === 'price-asc' || sort === 'price-desc')
       return [...filtered].sort((a, b) => {
         if (a.currency !== b.currency) {
@@ -413,7 +419,7 @@ export default function UnifiedMarketplaceSearch({
         (a, b) => a.retailer.localeCompare(b.retailer) || a.title.localeCompare(b.title),
       )
     return filtered
-  }, [offers, retailer, condition, currency, minimumPrice, maximumPrice, sort])
+  }, [offers, retailer, condition, currency, minimumPrice, maximumPrice, sort, query])
 
   useEffect(() => {
     if (offers.length === 0) return
