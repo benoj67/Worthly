@@ -11,6 +11,7 @@ import {
   formatMarketplaceMoney,
   latestMarketplaceTimestamp,
   marketplaceKnownTotal,
+  marketplaceHasKnownShipping,
   marketplaceRelevanceScore,
   marketplacePriceNeedsRecheck,
   parseMarketplaceAmount,
@@ -375,8 +376,8 @@ export default function UnifiedMarketplaceSearch({
         (currency === 'all' || offer.currency === currency) &&
         (shippingFilter === 'all' ||
           (shippingFilter === 'known'
-            ? offer.shipping !== null && Number.isFinite(offer.shipping)
-            : offer.shipping === null || !Number.isFinite(offer.shipping))) &&
+            ? marketplaceHasKnownShipping(offer.shipping)
+            : !marketplaceHasKnownShipping(offer.shipping))) &&
         (minimumPrice.trim() === '' ||
           (offer.price !== null && offer.price >= Number(minimumPrice))) &&
         (maximumPrice.trim() === '' ||
