@@ -87,10 +87,7 @@ export default function RetailerManager({ adminToken }: Props) {
           placeholder="Website (optional, e.g. https://example.ca)"
         />
 
-        <Button
-          type="submit"
-          disabled={saving}
-        >
+        <Button type="submit" disabled={saving}>
           {saving ? 'Saving...' : 'Add retailer'}
         </Button>
       </form>
