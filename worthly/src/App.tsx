@@ -16,7 +16,7 @@ import {
 import type { ApiProduct } from './api/products'
 import { apiUrl } from './api/client'
 import { productQueries, productQueryKeys } from './api/queries'
-import { persistWatchlist } from './lib/storage'
+import { addRecentlyViewedProduct, persistRecentlyViewed, persistWatchlist, readRecentlyViewed } from './lib/storage'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -79,6 +79,14 @@ function App() {
   const [hasMoreProducts, setHasMoreProducts] = useState(false)
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
   const [watchlistProducts, setWatchlistProducts] = useState<ApiProduct[]>([])
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<number[]>(() => {
+    try {
+      return readRecentlyViewed(window.localStorage)
+    } catch {
+      return []
+    }
+  })
+  const [recentlyViewedProducts, setRecentlyViewedProducts] = useState<ApiProduct[]>([])
   const [apiError, setApiError] = useState('')
   const [adminTokenInput, setAdminTokenInput] = useState('')
   const [adminToken, setAdminToken] = useState('')
@@ -317,6 +325,20 @@ function App() {
   }, [legacyMigrationAttempted, legacyWatchlist, queryClient])
 
   useEffect(() => {
+    try {
+      persistRecentlyViewed(window.localStorage, recentlyViewedIds)
+    } catch {
+      // Recently viewed history remains available in memory for this session.
+    }
+  }, [recentlyViewedIds])
+
+  useEffect(() => {
+    if (selectedProduct) {
+      setRecentlyViewedIds((current) => addRecentlyViewedProduct(current, selectedProduct.id))
+    }
+  }, [selectedProduct])
+
+  useEffect(() => {
     if (!watchlistReady) return
     try {
       persistWatchlist(window.localStorage, watchlist, legacyWatchlist)
@@ -324,6 +346,28 @@ function App() {
       // Access to localStorage itself can be blocked by browser privacy settings.
     }
   }, [watchlist, legacyWatchlist, watchlistReady])
+
+  useEffect(() => {
+    let cancelled = false
+    async function loadRecentProducts() {
+      if (recentlyViewedIds.length === 0) {
+        setRecentlyViewedProducts([])
+        return
+      }
+      const results = await Promise.all(recentlyViewedIds.map(async (id) => {
+        try {
+          return await queryClient.fetchQuery(productQueries.byId(id))
+        } catch {
+          return null
+        }
+      }))
+      if (!cancelled) {
+        setRecentlyViewedProducts(results.filter((product): product is ApiProduct => product !== null))
+      }
+    }
+    void loadRecentProducts()
+    return () => { cancelled = true }
+  }, [recentlyViewedIds, queryClient])
 
   useEffect(() => {
     let cancelled = false
@@ -477,6 +521,7 @@ function App() {
   const navigation = [
     { label: 'Explore', href: '#explore' },
     { label: 'Products', href: '#products' },
+    ...(recentlyViewedProducts.length > 0 ? [{ label: 'Recently viewed', href: '#recently-viewed' }] : []),
     { label: 'Compare', href: '#compare' },
     { label: 'Watchlist', href: '#watchlist' },
     { label: 'Price Alerts', href: '#price-alerts' },
@@ -496,7 +541,12 @@ function App() {
             </div>
           }
         >
-          <ProductDetails product={selectedProduct} onBack={closeProduct} />
+          <ProductDetails
+            product={selectedProduct}
+            onBack={closeProduct}
+            saved={watchlist.includes(selectedProduct.id)}
+            onToggleSaved={() => toggleWatchlist(selectedProduct.id)}
+          />
         </Suspense>
       </div>
     )
@@ -837,6 +887,32 @@ function App() {
             </div>
           </div>
         </section>
+
+        {recentlyViewedProducts.length > 0 && (
+          <section id="recently-viewed" className="border-border bg-muted/20 scroll-mt-24 border-b">
+            <div className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Pick up where you left off</p>
+                  <h2 className="mt-1 text-xl font-semibold tracking-tight">Recently viewed</h2>
+                  <p className="text-muted-foreground mt-1 text-sm">Your latest product visits, saved on this device.</p>
+                </div>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setRecentlyViewedIds([])}>Clear history</Button>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {recentlyViewedProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    saved={watchlist.includes(product.id)}
+                    onToggleSaved={() => toggleWatchlist(product.id)}
+                    onView={() => openProduct(product)}
+                  />
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         {activeSearch.trim().length < 2 && (
           <section

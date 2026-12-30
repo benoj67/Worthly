@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { persistWatchlist } from '../../src/lib/storage'
+import { addRecentlyViewedProduct, parseRecentlyViewed, persistRecentlyViewed, persistWatchlist, readRecentlyViewed } from '../../src/lib/storage'
 import { parsePriceAlerts, persistPriceAlerts, readPriceAlerts } from '../../src/lib/priceAlerts'
 
 describe('watchlist storage', () => {
@@ -95,5 +95,33 @@ describe('price alert storage', () => {
         targets,
       ),
     ).toBe(false)
+  })
+})
+
+
+describe('recently viewed product storage', () => {
+  it('parses valid positive product IDs and removes duplicates', () => {
+    expect(parseRecentlyViewed('[3,2,3,0,-1,"4",5]')).toEqual([3, 2, 5])
+    expect(parseRecentlyViewed('{bad json')).toEqual([])
+    expect(parseRecentlyViewed('null')).toEqual([])
+  })
+
+  it('moves a viewed product to the front without duplicates', () => {
+    expect(addRecentlyViewedProduct([2, 3, 4], 3)).toEqual([3, 2, 4])
+    expect(addRecentlyViewedProduct([2, 3], 5)).toEqual([5, 2, 3])
+    expect(addRecentlyViewedProduct([2, 3], -1)).toEqual([2, 3])
+  })
+
+  it('persists and safely reads recent product IDs', () => {
+    const values = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    }
+    const ids = addRecentlyViewedProduct([2], 7)
+    expect(persistRecentlyViewed(storage, ids)).toBe(true)
+    expect(readRecentlyViewed(storage)).toEqual([7, 2])
+    expect(readRecentlyViewed({ getItem: () => { throw new Error('Storage blocked') } })).toEqual([])
+    expect(persistRecentlyViewed({ setItem: () => { throw new Error('Storage blocked') } }, ids)).toBe(false)
   })
 })

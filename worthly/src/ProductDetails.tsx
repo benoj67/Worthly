@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ApiProduct } from './api/products'
-import { ArrowLeft, Barcode, Package, Share2, Tag } from 'lucide-react'
+import { ArrowLeft, Barcode, Bookmark, Package, Share2, Tag } from 'lucide-react'
 import ProductPriceComparison from './ProductPriceComparison'
 import ProductAnalytics from './ProductAnalytics'
 import DealScore from './DealScore'
@@ -12,9 +12,11 @@ import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card'
 type ProductDetailsProps = {
   product: ApiProduct
   onBack: () => void
+  saved: boolean
+  onToggleSaved: () => void
 }
 
-function ProductDetails({ product, onBack }: ProductDetailsProps) {
+function ProductDetails({ product, onBack, saved, onToggleSaved }: ProductDetailsProps) {
   const [shareFeedback, setShareFeedback] = useState('')
 
   useEffect(() => {
@@ -132,6 +134,9 @@ function ProductDetails({ product, onBack }: ProductDetailsProps) {
             <span aria-live="polite" className="text-muted-foreground text-xs">
               {shareFeedback}
             </span>
+            <Button type="button" variant="outline" onClick={onToggleSaved} aria-pressed={saved} className="gap-2">
+              <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} /> {saved ? 'Saved to watchlist' : 'Save to watchlist'}
+            </Button>
             <Button type="button" variant="outline" onClick={handleShare} className="gap-2">
               <Share2 size={16} /> Share product
             </Button>
