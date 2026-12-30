@@ -115,6 +115,10 @@ export default function UnifiedMarketplaceSearch({
   const [retryCount, setRetryCount] = useState(0)
   const [selectedOfferIds, setSelectedOfferIds] = useState<string[]>([])
   const [previousQuery, setPreviousQuery] = useState(query)
+  const invalidPriceRange =
+    minimumPrice.trim() !== '' &&
+    maximumPrice.trim() !== '' &&
+    Number(minimumPrice) > Number(maximumPrice)
 
   if (previousQuery !== query) {
     setPreviousQuery(query)
@@ -555,6 +559,7 @@ export default function UnifiedMarketplaceSearch({
               value={minimumPrice}
               onChange={(event) => setMinimumPrice(event.target.value)}
               aria-label="Minimum offer price"
+              aria-invalid={invalidPriceRange}
             />
           </div>
           <div className="grid gap-1.5">
@@ -571,6 +576,7 @@ export default function UnifiedMarketplaceSearch({
               value={maximumPrice}
               onChange={(event) => setMaximumPrice(event.target.value)}
               aria-label="Maximum offer price"
+              aria-invalid={invalidPriceRange}
             />
           </div>
           <div className="grid gap-1.5">
@@ -595,6 +601,15 @@ export default function UnifiedMarketplaceSearch({
             </Select>
           </div>
         </div>
+        <p className="text-muted-foreground mt-2 text-xs">
+          Price limits use each listing’s displayed currency. Select a currency to compare offers
+          on the same basis.
+        </p>
+        {invalidPriceRange && (
+          <p className="mt-2 text-sm text-destructive" role="alert">
+            Minimum price must be less than or equal to maximum price.
+          </p>
+        )}
 
         {catalogueError && (
           <p role="status" className="text-muted-foreground mt-4 text-sm">
