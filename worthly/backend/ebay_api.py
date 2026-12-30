@@ -343,10 +343,12 @@ def _normalise_item(item: dict[str, Any]) -> dict[str, Any]:
     seller = _mapping(item.get("seller"))
     raw_shipping_options = item.get("shippingOptions")
     shipping_options = raw_shipping_options if isinstance(raw_shipping_options, list) else []
-    shipping_cost = None
-    if shipping_options:
-        shipping_details = _mapping(_mapping(shipping_options[0]).get("shippingCost"))
-        shipping_cost = shipping_details.get("value")
+    first_shipping_option = next(
+        (option for option in shipping_options if isinstance(option, dict)),
+        {},
+    )
+    shipping_details = _mapping(_mapping(first_shipping_option).get("shippingCost"))
+    shipping_cost = shipping_details.get("value")
 
     raw_buying_options = item.get("buyingOptions")
     buying_options = (
