@@ -642,3 +642,34 @@ def test_item_normalization_filters_malformed_shipping_and_buying_options():
     assert normalized["shipping_cost"] is None
     assert normalized["buying_options"] == ["FIXED_PRICE"]
     assert normalized["item_location"] == "CA"
+
+
+
+@pytest.mark.parametrize(
+    "item_summaries",
+    [
+        None,
+        {"itemId": "not-a-list"},
+        ["not-an-object", None, {"itemId": "valid-shape", "title": "Valid item"}],
+    ],
+)
+def test_search_items_handles_malformed_item_collections(
+    monkeypatch: pytest.MonkeyPatch,
+    item_summaries: object,
+):
+    monkeypatch.setattr(ebay_api, "get_application_token", lambda: "temporary-token")
+    monkeypatch.setattr(
+        ebay_api,
+        "_request_json",
+        lambda *args, **kwargs: {"total": "invalid", "itemSummaries": item_summaries},
+    )
+
+    result = ebay_api.search_items("laptop")
+
+    expected_items = (
+        [{"item_id": "valid-shape", "title": "Valid item"}]
+        if isinstance(item_summaries, list)
+        else []
+    )
+    assert len(result["items"]) == len(expected_items)
+    assert result["total"] == 0
