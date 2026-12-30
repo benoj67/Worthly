@@ -4,6 +4,7 @@ import {
   formatMarketplaceMoney,
   latestMarketplaceTimestamp,
   marketplaceKnownTotal,
+  marketplaceRelevanceScore,
   parseMarketplaceAmount,
   safeRetailerUrl,
   marketplacePriceNeedsRecheck,
