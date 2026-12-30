@@ -1238,14 +1238,14 @@ function App() {
                     </thead>
                     <tbody>
                       {([
-                        ['Brand', (product: ApiProduct) => product.brand || 'Not listed'],
-                        ['Category', (product: ApiProduct) => product.category || 'Not listed'],
-                        ['Model number', (product: ApiProduct) => product.model_number || 'Not listed'],
-                        ['Description', (product: ApiProduct) => product.description || 'Not listed'],
-                      ] as const).map(([label, getValue]) => (
+                        ['Brand', comparedProducts.map((product) => product.brand || 'Not listed')],
+                        ['Category', comparedProducts.map((product) => product.category || 'Not listed')],
+                        ['Model number', comparedProducts.map((product) => product.model_number || 'Not listed')],
+                        ['Description', comparedProducts.map((product) => product.description || 'Not listed')],
+                      ] as const).map(([label, values]) => (
                         <tr key={label} className="border-border border-b last:border-0">
                           <th scope="row" className="text-muted-foreground px-3 py-3 text-xs font-semibold">{label}</th>
-                          {comparedProducts.map((product) => <td key={product.id} className="px-3 py-3 align-top text-sm">{getValue(product)}</td>)}
+                          {values.map((value, index) => <td key={comparedProducts[index].id} className="px-3 py-3 align-top text-sm">{value}</td>)}
                         </tr>
                       ))}
                     </tbody>
