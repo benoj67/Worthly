@@ -424,7 +424,7 @@ def test_item_normalization_handles_missing_optional_fields():
     normalized = ebay_api._normalise_item({})
     assert normalized["item_id"] is None
     assert normalized["price"] is None
-    assert normalized["shipping_cost"] == "4.99"
+    assert normalized["shipping_cost"] is None
     assert normalized["buying_options"] == []
     assert normalized["item_url"] is None
 
@@ -594,7 +594,6 @@ def test_application_token_rechecks_cache_after_acquiring_lock(
     assert ebay_api.get_application_token() == "token-refreshed-by-another-thread"
 
 
-
 def test_item_normalization_handles_malformed_provider_shapes():
     normalized = ebay_api._normalise_item(
         {
@@ -639,10 +638,9 @@ def test_item_normalization_filters_malformed_shipping_and_buying_options():
 
     assert normalized["price"] == "12.50"
     assert normalized["currency"] == "CAD"
-    assert normalized["shipping_cost"] is None
+    assert normalized["shipping_cost"] == "4.99"
     assert normalized["buying_options"] == ["FIXED_PRICE"]
     assert normalized["item_location"] == "CA"
-
 
 
 @pytest.mark.parametrize(
@@ -658,6 +656,7 @@ def test_search_items_handles_malformed_item_collections(
     item_summaries: object,
 ):
     monkeypatch.setattr(ebay_api, "get_application_token", lambda: "temporary-token")
+
     def fake_request(*args: Any, **kwargs: Any) -> dict[str, Any]:
         return {"total": "invalid", "itemSummaries": item_summaries}
 
