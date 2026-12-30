@@ -521,7 +521,7 @@ function App() {
   const navigation = [
     { label: 'Explore', href: '#explore' },
     { label: 'Products', href: '#products' },
-    { label: 'Recently viewed', href: '#recently-viewed' },
+    ...(recentlyViewedProducts.length > 0 ? [{ label: 'Recently viewed', href: '#recently-viewed' }] : []),
     { label: 'Compare', href: '#compare' },
     { label: 'Watchlist', href: '#watchlist' },
     { label: 'Price Alerts', href: '#price-alerts' },
