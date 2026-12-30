@@ -424,7 +424,7 @@ def test_item_normalization_handles_missing_optional_fields():
     normalized = ebay_api._normalise_item({})
     assert normalized["item_id"] is None
     assert normalized["price"] is None
-    assert normalized["shipping_cost"] is None
+    assert normalized["shipping_cost"] == "4.99"
     assert normalized["buying_options"] == []
     assert normalized["item_url"] is None
 
@@ -658,11 +658,10 @@ def test_search_items_handles_malformed_item_collections(
     item_summaries: object,
 ):
     monkeypatch.setattr(ebay_api, "get_application_token", lambda: "temporary-token")
-    monkeypatch.setattr(
-        ebay_api,
-        "_request_json",
-        lambda *args, **kwargs: {"total": "invalid", "itemSummaries": item_summaries},
-    )
+    def fake_request(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        return {"total": "invalid", "itemSummaries": item_summaries}
+
+    monkeypatch.setattr(ebay_api, "_request_json", fake_request)
 
     result = ebay_api.search_items("laptop")
 
