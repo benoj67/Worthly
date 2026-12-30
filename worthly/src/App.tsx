@@ -333,6 +333,14 @@ function App() {
 
   useEffect(() => {
     try {
+      persistRecentSearches(window.localStorage, recentSearches)
+    } catch {
+      // Recent searches remain available in memory for this session.
+    }
+  }, [recentSearches])
+
+  useEffect(() => {
+    try {
       persistRecentlyViewed(window.localStorage, recentlyViewedIds)
     } catch {
       // Recently viewed history remains available in memory for this session.
@@ -487,6 +495,7 @@ function App() {
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setRecentSearches((current) => addRecentSearch(current, search))
     void runSearch(search)
   }
 
@@ -723,6 +732,7 @@ function App() {
                     key={term}
                     onClick={() => {
                       setSearch(term)
+                      setRecentSearches((current) => addRecentSearch(current, term))
                       void runSearch(term)
                     }}
                     className="rounded-full border border-emerald-800/15 bg-white/80 px-3 py-1.5 font-medium text-slate-700 shadow-sm transition hover:border-emerald-500/50 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 dark:border-emerald-200/20 dark:bg-[#0b1c2e]/65 dark:text-slate-200 dark:hover:border-emerald-300/70 dark:hover:bg-emerald-400/15 dark:hover:text-emerald-100"
