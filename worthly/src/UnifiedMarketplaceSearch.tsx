@@ -471,7 +471,14 @@ export default function UnifiedMarketplaceSearch({
     return () => window.clearTimeout(resetTimer)
   }, [offers, retailer, condition, currency])
 
-  if (query.trim().length < 2 && catalogueProducts.length === 0 && !catalogueLoading && !catalogueError) return null
+  if (
+    query.trim().length < 2 &&
+    catalogueProducts.length === 0 &&
+    !catalogueLoading &&
+    !catalogueError
+  ) {
+    return null
+  }
 
   const readyCount = Object.values(providerState).filter((value) => value === 'ready').length
   const totalProviders = Object.keys(providerState).length
@@ -490,18 +497,29 @@ export default function UnifiedMarketplaceSearch({
               Unified search
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight">
-              {query.trim().length >= 2 ? `Search results for “${query.trim()}”` : 'Explore products and offers'}
+              {query.trim().length >= 2
+                ? `Search results for “${query.trim()}”`
+                : 'Explore products and offers'}
             </h2>
             <p className="text-muted-foreground mt-2 text-sm">
-              Search once to discover products and compare available retailer listings in one place.
+              Search once to discover products and compare available retailer listings in one
+              place.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{catalogueProducts.length + offers.length} results</Badge>
             {query.trim().length >= 2 && (
-              <Badge variant="outline">{readyCount}/{totalProviders} sources responding</Badge>
+              <Badge variant="outline">
+                {readyCount}/{totalProviders} sources responding
+              </Badge>
             )}
-            <Button type="button" size="sm" variant="outline" onClick={onRefreshProducts} disabled={catalogueLoading}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onRefreshProducts}
+              disabled={catalogueLoading}
+            >
               <RefreshCw size={14} className={catalogueLoading ? 'animate-spin' : ''} />
               Refresh
             </Button>
@@ -510,26 +528,42 @@ export default function UnifiedMarketplaceSearch({
 
         <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-b py-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
-            <Label htmlFor="marketplace-category" className="text-muted-foreground text-xs font-medium">
+            <Label
+              htmlFor="marketplace-category"
+              className="text-muted-foreground text-xs font-medium"
+            >
               Category
             </Label>
-            <Select value={selectedCategory} onValueChange={(value: string | null) => onCategoryChange(value || 'All')}>
+            <Select
+              value={selectedCategory}
+              onValueChange={(value: string | null) => onCategoryChange(value || 'All')}
+            >
               <SelectTrigger id="marketplace-category">
                 <SelectValue placeholder="All categories" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="All">All categories</SelectItem>
                 {categories.map((category) => (
-                  <SelectItem key={category} value={category}>{category}</SelectItem>
+                  <SelectItem key={category} value={category}>
+                    {category}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="marketplace-product-sort" className="text-muted-foreground text-xs font-medium">
+            <Label
+              htmlFor="marketplace-product-sort"
+              className="text-muted-foreground text-xs font-medium"
+            >
               Sort products
             </Label>
-            <Select value={productSort} onValueChange={(value: string | null) => { if (value) onProductSortChange(value) }}>
+            <Select
+              value={productSort}
+              onValueChange={(value: string | null) => {
+                if (value) onProductSortChange(value)
+              }}
+            >
               <SelectTrigger id="marketplace-product-sort">
                 <SelectValue placeholder="Alphabetical (A–Z)" />
               </SelectTrigger>
@@ -541,8 +575,13 @@ export default function UnifiedMarketplaceSearch({
             </Select>
           </div>
         </div>
-        {query.trim().length >= 2 && (
-        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-7">
+        <div
+          className={
+            query.trim().length >= 2
+              ? 'border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-7'
+              : 'hidden'
+          }
+        >
           <div className="grid gap-1.5">
             <Label
               htmlFor="marketplace-retailer"
@@ -694,16 +733,20 @@ export default function UnifiedMarketplaceSearch({
             </Select>
           </div>
         </div>
-        <p className="text-muted-foreground mt-2 text-xs">
+        <p
+          className={
+            query.trim().length >= 2 ? 'text-muted-foreground mt-2 text-xs' : 'hidden'
+          }
+        >
           Price limits use each listing’s displayed currency. Select a currency to compare offers
           on the same basis.
         </p>
-        {invalidPriceRange && (
+        {query.trim().length >= 2 && invalidPriceRange && (
           <p className="mt-2 text-sm text-destructive" role="alert">
             Minimum price must be less than or equal to maximum price.
           </p>
         )}
-        )}
+
 
         {catalogueError && (
           <p role="status" className="text-muted-foreground mt-4 text-sm">
@@ -721,7 +764,12 @@ export default function UnifiedMarketplaceSearch({
           <section aria-labelledby="worthly-product-results" className="mt-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 id="worthly-product-results" className="text-base font-semibold">Products</h3>
+                <h3
+                  id="worthly-product-results"
+                  className="text-base font-semibold"
+                >
+                  Products
+                </h3>
                 <p className="text-muted-foreground mt-1 text-xs">
                   Product details and retailer listings, brought together in one marketplace.
                 </p>
@@ -731,7 +779,9 @@ export default function UnifiedMarketplaceSearch({
               </Badge>
             </div>
             {catalogueLoading && catalogueProducts.length === 0 && (
-              <p role="status" className="text-muted-foreground py-4 text-sm">Loading products…</p>
+              <p role="status" className="text-muted-foreground py-4 text-sm">
+                Loading products…
+              </p>
             )}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {catalogueProducts.map((product) => (
@@ -748,7 +798,12 @@ export default function UnifiedMarketplaceSearch({
             </div>
             {hasMoreProducts && (
               <div className="mt-6 flex justify-center">
-                <Button type="button" variant="outline" onClick={onLoadMoreProducts} disabled={loadingMoreProducts || catalogueLoading}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onLoadMoreProducts}
+                  disabled={loadingMoreProducts || catalogueLoading}
+                >
                   {loadingMoreProducts ? 'Loading more…' : 'Load more products'}
                 </Button>
               </div>
