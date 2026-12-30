@@ -232,7 +232,7 @@ function App() {
           setAvailableCategories(categories)
           if (initialSearch) {
             setSearchMessage(
-              `Searching connected marketplaces and Worthly’s catalogue for "${initialSearch}"`,
+              `Searching connected retailers and Worthly products for "${initialSearch}"`,
             )
           }
         }
@@ -470,7 +470,7 @@ function App() {
         window.history.replaceState({}, '', url)
         setSearchMessage(
           normalizedQuery
-            ? `Searching connected marketplaces and Worthly’s catalogue for "${normalizedQuery}"`
+            ? `Searching connected retailers and Worthly products for "${normalizedQuery}"`
             : 'Showing all products.',
         )
       } catch (error) {
@@ -832,12 +832,12 @@ function App() {
                         <Search size={30} />
                       </div>
                       <p className="mt-4 text-lg font-semibold">
-                        {apiError ? 'Catalogue preview unavailable' : 'Find your next great deal'}
+                        {apiError ? 'Product search unavailable' : 'Find your next great deal'}
                       </p>
                       <p className="text-muted-foreground mt-2 max-w-xs text-sm">
                         {apiError
-                          ? 'The catalogue could not be reached right now. You can still search connected retailers above.'
-                          : 'Search live offers across connected Canadian retailers and Worthly’s growing catalogue.'}
+                          ? 'Worthly products could not be reached right now. You can still search connected retailers above.'
+                          : 'Search live offers across connected Canadian retailers and Worthly’s growing product index.'}
                       </p>
                     </div>
                   </div>
@@ -933,7 +933,7 @@ function App() {
               ))}
               {availableCategories.length === 0 && (
                 <p className="border-border bg-background text-muted-foreground col-span-full rounded-xl border border-dashed p-5 text-sm">
-                  Categories will appear here as products are added to Worthly’s catalogue.
+                  Categories will appear here as Worthly adds more products.
                 </p>
               )}
             </div>
@@ -979,8 +979,8 @@ function App() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Side-by-side research</p>
-                  <h2 className="mt-1 text-xl font-semibold tracking-tight">Compare catalogue products</h2>
-                  <p className="text-muted-foreground mt-1 text-sm">Select up to four products to compare their catalogue details.</p>
+                  <h2 className="mt-1 text-xl font-semibold tracking-tight">Compare products</h2>
+                  <p className="text-muted-foreground mt-1 text-sm">Select up to four products to compare their details side by side.</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary">{comparedProducts.length}/4 selected</Badge>
@@ -989,7 +989,7 @@ function App() {
               </div>
               {compareMessage && <p className="text-destructive mt-3 text-sm" role="status">{compareMessage}</p>}
               {comparedProducts.length === 0 ? (
-                <p className="text-muted-foreground mt-4 rounded-xl border border-dashed p-5 text-sm">Choose “Compare” on catalogue cards to build a side-by-side product comparison.</p>
+                <p className="text-muted-foreground mt-4 rounded-xl border border-dashed p-5 text-sm">Choose “Compare” on product cards to build a side-by-side comparison.</p>
               ) : (
                 <div className="mt-5 overflow-x-auto">
                   <table className="w-full min-w-[640px] border-collapse text-left text-sm">
@@ -1113,7 +1113,7 @@ function App() {
                             'Compare by currency',
                             'Shown when provided; otherwise unknown',
                             'In-stock status',
-                            'Matched catalogue product',
+                            'Matched Worthly product',
                           ][index]
                         }
                       </span>
@@ -1196,7 +1196,7 @@ function App() {
               </div>
               <h3 className="mt-4 text-base font-semibold">Your watchlist is ready when you are</h3>
               <p className="text-muted-foreground mx-auto mt-2 max-w-md text-sm leading-6">
-                Save products from the catalogue using the bookmark icon. They’ll be collected here
+                Save products from the marketplace using the bookmark icon. They’ll be collected here
                 for quick access.
               </p>
               <Button
@@ -1226,7 +1226,7 @@ function App() {
             </div>
           ) : (
             <div className="border-border bg-card text-muted-foreground rounded-2xl border p-6 text-sm">
-              Your saved products are being refreshed from the catalogue. If a product is no longer
+              Your saved products are being refreshed. If a product is no longer
               available, it may not appear here.
             </div>
           )}
