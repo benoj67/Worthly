@@ -4,6 +4,7 @@ import ProductCard from './ProductCard'
 import { Label } from './components/ui/label'
 import { Input } from './components/ui/input'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
 import { apiUrl } from './api/client'
 import { trackAffiliateClick } from './api/products'
 import {
@@ -85,6 +86,15 @@ type UnifiedMarketplaceSearchProps = {
   catalogueProducts: ApiProduct[]
   catalogueLoading: boolean
   catalogueError: string
+  categories: string[]
+  selectedCategory: string
+  onCategoryChange: (value: string) => void
+  productSort: string
+  onProductSortChange: (value: string) => void
+  hasMoreProducts: boolean
+  loadingMoreProducts: boolean
+  onLoadMoreProducts: () => void
+  onRefreshProducts: () => void
   savedProductIds: number[]
   onToggleSaved: (productId: number) => void
   comparingProductIds: number[]
@@ -97,6 +107,15 @@ export default function UnifiedMarketplaceSearch({
   catalogueProducts,
   catalogueLoading,
   catalogueError,
+  categories,
+  selectedCategory,
+  onCategoryChange,
+  productSort,
+  onProductSortChange,
+  hasMoreProducts,
+  loadingMoreProducts,
+  onLoadMoreProducts,
+  onRefreshProducts,
   savedProductIds,
   onToggleSaved,
   comparingProductIds,
@@ -452,7 +471,7 @@ export default function UnifiedMarketplaceSearch({
     return () => window.clearTimeout(resetTimer)
   }, [offers, retailer, condition, currency])
 
-  if (query.trim().length < 2) return null
+  if (query.trim().length < 2 && catalogueProducts.length === 0 && !catalogueLoading) return null
 
   const readyCount = Object.values(providerState).filter((value) => value === 'ready').length
   const totalProviders = Object.keys(providerState).length
@@ -471,22 +490,57 @@ export default function UnifiedMarketplaceSearch({
               Unified search
             </p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight">
-              Search results for “{query.trim()}”
+              {query.trim().length >= 2 ? `Search results for “${query.trim()}”` : 'Explore products and offers'}
             </h2>
             <p className="text-muted-foreground mt-2 text-sm">
-              Products and retailer offers from Worthly’s catalogue and connected marketplaces,
-              together in one search.
+              Search once to discover products and compare available retailer listings in one place.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{catalogueProducts.length + offers.length} results</Badge>
-            <Badge variant="outline">
-              {readyCount}/{totalProviders} sources responding
-            </Badge>
+            {query.trim().length >= 2 && (
+              <Badge variant="outline">{readyCount}/{totalProviders} sources responding</Badge>
+            )}
+            <Button type="button" size="sm" variant="outline" onClick={onRefreshProducts} disabled={catalogueLoading}>
+              <RefreshCw size={14} className={catalogueLoading ? 'animate-spin' : ''} />
+              Refresh
+            </Button>
           </div>
         </div>
 
-        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-6">
+        {query.trim().length >= 2 && (
+        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-9">
+          <div className="grid gap-1.5">
+            <Label htmlFor="marketplace-category" className="text-muted-foreground text-xs font-medium">
+              Category
+            </Label>
+            <Select value={selectedCategory} onValueChange={(value: string | null) => onCategoryChange(value || 'All')}>
+              <SelectTrigger id="marketplace-category">
+                <SelectValue placeholder="All categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">All categories</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category} value={category}>{category}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="marketplace-product-sort" className="text-muted-foreground text-xs font-medium">
+              Sort products
+            </Label>
+            <Select value={productSort} onValueChange={(value: string | null) => { if (value) onProductSortChange(value) }}>
+              <SelectTrigger id="marketplace-product-sort">
+                <SelectValue placeholder="Alphabetical (A–Z)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name">Alphabetical (A–Z)</SelectItem>
+                <SelectItem value="category">Category</SelectItem>
+                <SelectItem value="newest">Newest first</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <div className="grid gap-1.5">
             <Label
               htmlFor="marketplace-retailer"
@@ -647,6 +701,7 @@ export default function UnifiedMarketplaceSearch({
             Minimum price must be less than or equal to maximum price.
           </p>
         )}
+        )}
 
         {catalogueError && (
           <p role="status" className="text-muted-foreground mt-4 text-sm">
@@ -664,17 +719,18 @@ export default function UnifiedMarketplaceSearch({
           <section aria-labelledby="worthly-product-results" className="mt-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 id="worthly-product-results" className="text-base font-semibold">
-                  Worthly products
-                </h3>
+                <h3 id="worthly-product-results" className="text-base font-semibold">Products</h3>
                 <p className="text-muted-foreground mt-1 text-xs">
-                  Products in Worthly’s catalogue, with product details and price intelligence.
+                  Product details and retailer listings, brought together in one marketplace.
                 </p>
               </div>
               <Badge variant="outline">
                 {catalogueProducts.length} {catalogueProducts.length === 1 ? 'product' : 'products'}
               </Badge>
             </div>
+            {catalogueLoading && catalogueProducts.length === 0 && (
+              <p role="status" className="text-muted-foreground py-4 text-sm">Loading products…</p>
+            )}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {catalogueProducts.map((product) => (
                 <ProductCard
@@ -688,21 +744,31 @@ export default function UnifiedMarketplaceSearch({
                 />
               ))}
             </div>
+            {hasMoreProducts && (
+              <div className="mt-6 flex justify-center">
+                <Button type="button" variant="outline" onClick={onLoadMoreProducts} disabled={loadingMoreProducts || catalogueLoading}>
+                  {loadingMoreProducts ? 'Loading more…' : 'Load more products'}
+                </Button>
+              </div>
+            )}
           </section>
         )}
 
         <div className={catalogueProducts.length > 0 ? 'mt-7 border-t pt-5' : 'mt-5'}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-semibold">Retailer offers</h3>
+              <h3 className="text-base font-semibold">Retailer listings</h3>
               <p className="text-muted-foreground mt-1 text-xs">
-                Live listings and the latest stored retailer prices.
+                Live marketplace results and the latest available recorded prices.
               </p>
             </div>
-            <Badge variant="outline">{offers.length} offers</Badge>
+            <Badge variant="outline">{offers.length} listings</Badge>
           </div>
         </div>
 
+        {query.trim().length < 2 && (
+          <p className="text-muted-foreground mt-4 text-sm">Enter a product name above to check live retailer listings alongside these products.</p>
+        )}
         {loading && offers.length === 0 && (
           <div
             className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
