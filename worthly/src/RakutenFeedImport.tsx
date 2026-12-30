@@ -160,7 +160,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
           >
             <SelectTrigger
               aria-label="Worthly retailer"
-              className="border-input bg-background mt-2 w-full rounded-lg border px-3 py-2.5"
+              className="mt-2 w-full"
             >
               <SelectValue placeholder="Select the retailer represented by this feed" />
             </SelectTrigger>
@@ -184,7 +184,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
               setPreview(null)
             }}
             placeholder="Enter the advertiser MID shown in the feed"
-            className="border-input bg-background mt-2 w-full rounded-lg border px-3 py-2.5"
+            className="mt-2 w-full"
           />
           <span className="mt-1 block text-xs text-(--muted)">
             The backend checks this against the advertiser ID inside the uploaded feed before
@@ -203,7 +203,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
               setFile(event.target.files?.[0] ?? null)
               setPreview(null)
             }}
-            className="border-input bg-background mt-2 block w-full rounded-lg border px-3 py-2.5 text-sm"
+            className="mt-2 block w-full"
           />
         </Label>
 
@@ -248,7 +248,6 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
               !expectedMerchantId.trim() ||
               (file?.size ?? 0) > MAX_FILE_BYTES
             }
-            className="rounded-xl border border-(--border) px-5 py-3 font-semibold disabled:opacity-50"
           >
             Preview without importing
           </Button>
@@ -262,7 +261,6 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
               retailers.length === 0 ||
               (file?.size ?? 0) > MAX_FILE_BYTES
             }
-            className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
           >
             {loading ? 'Working...' : 'Import into Worthly'}
           </Button>

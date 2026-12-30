@@ -176,7 +176,6 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
           type="button"
           onClick={() => void loadStatus()}
           disabled={statusLoading}
-          className="rounded-xl border border-(--border) px-4 py-2 text-sm font-semibold disabled:opacity-50"
         >
           {statusLoading ? 'Checking…' : 'Refresh status'}
         </Button>
@@ -209,12 +208,11 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
           minLength={2}
           maxLength={100}
           placeholder="Search eBay Canada, e.g. RTX 4070 Super"
-          className="border-input bg-background min-w-0 flex-1 rounded-lg border px-3 py-2.5"
+          className="min-w-0 flex-1"
         />
         <Button
           type="submit"
           disabled={loading || query.trim().length < 2 || !status?.configured}
-          className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
         >
           {loading ? 'Searching eBay…' : 'Search eBay'}
         </Button>
@@ -293,7 +291,7 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
                         type="button"
                         onClick={() => void saveListing(item)}
                         disabled={importingId !== null || savedIds.includes(item.item_id!)}
-                        className="mt-2 block rounded-lg border border-[#16a36a]/40 px-3 py-1.5 text-xs font-semibold text-[#16a36a] disabled:opacity-50"
+                        className="mt-2"
                       >
                         {savedIds.includes(item.item_id)
                           ? 'Added to catalogue'
