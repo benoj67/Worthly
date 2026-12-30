@@ -76,3 +76,13 @@ export function persistPriceAlerts(
     return false
   }
 }
+
+
+export function lowestInStockCadPrice(
+  prices: readonly { price: number; currency: string; in_stock: boolean }[],
+): number | null {
+  const eligible = prices
+    .filter((price) => price.currency === 'CAD' && price.in_stock && Number.isFinite(price.price) && price.price >= 0)
+    .map((price) => price.price)
+  return eligible.length > 0 ? Math.min(...eligible) : null
+}
