@@ -438,14 +438,20 @@ def search_items(
         headers["X-EBAY-C-ENDUSERCTX"] = affiliate_context
 
     payload = _request_json(f"{EBAY_BROWSE_URL}?{params}", headers)
-    raw_items = cast(list[dict[str, Any]], payload.get("itemSummaries") or [])
+    raw_items = payload.get("itemSummaries")
+    items = (
+        [_normalise_item(cast(dict[str, Any], item)) for item in raw_items if isinstance(item, dict)]
+        if isinstance(raw_items, list)
+        else []
+    )
+    total = payload.get("total")
     return {
         "marketplace_id": marketplace,
-        "total": payload.get("total", 0),
+        "total": total if isinstance(total, int) and not isinstance(total, bool) else 0,
         "limit": limit,
         "offset": offset,
         "affiliate_tracking_enabled": bool(campaign_id),
-        "items": [_normalise_item(item) for item in raw_items],
+        "items": items,
     }
 
 
