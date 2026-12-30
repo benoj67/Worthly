@@ -2,6 +2,7 @@ import { Skeleton } from './components/ui/skeleton'
 import type { ApiProduct } from './api/products'
 import ProductCard from './ProductCard'
 import { Label } from './components/ui/label'
+import { Input } from './components/ui/input'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiUrl } from './api/client'
 import { trackAffiliateClick } from './api/products'
@@ -109,6 +110,8 @@ export default function UnifiedMarketplaceSearch({
   const [retailer, setRetailer] = useState('all')
   const [condition, setCondition] = useState('all')
   const [currency, setCurrency] = useState('all')
+  const [minimumPrice, setMinimumPrice] = useState('')
+  const [maximumPrice, setMaximumPrice] = useState('')
   const [retryCount, setRetryCount] = useState(0)
   const [selectedOfferIds, setSelectedOfferIds] = useState<string[]>([])
   const [previousQuery, setPreviousQuery] = useState(query)
@@ -127,6 +130,8 @@ export default function UnifiedMarketplaceSearch({
     setRetailer('all')
     setCondition('all')
     setCurrency('all')
+    setMinimumPrice('')
+    setMaximumPrice('')
   }
 
   useEffect(() => {
@@ -361,7 +366,11 @@ export default function UnifiedMarketplaceSearch({
       (offer) =>
         (retailer === 'all' || offer.retailer === retailer) &&
         (condition === 'all' || offer.condition?.trim() === condition) &&
-        (currency === 'all' || offer.currency === currency),
+        (currency === 'all' || offer.currency === currency) &&
+        (minimumPrice.trim() === '' ||
+          (offer.price !== null && offer.price >= Number(minimumPrice))) &&
+        (maximumPrice.trim() === '' ||
+          (offer.price !== null && offer.price <= Number(maximumPrice))),
     )
     if (sort === 'price-asc' || sort === 'price-desc')
       return [...filtered].sort((a, b) => {
@@ -400,7 +409,7 @@ export default function UnifiedMarketplaceSearch({
         (a, b) => a.retailer.localeCompare(b.retailer) || a.title.localeCompare(b.title),
       )
     return filtered
-  }, [offers, retailer, condition, currency, sort])
+  }, [offers, retailer, condition, currency, minimumPrice, maximumPrice, sort])
 
   useEffect(() => {
     if (offers.length === 0) return
@@ -457,7 +466,7 @@ export default function UnifiedMarketplaceSearch({
           </div>
         </div>
 
-        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-5">
           <div className="grid gap-1.5">
             <Label
               htmlFor="marketplace-retailer"
@@ -531,6 +540,38 @@ export default function UnifiedMarketplaceSearch({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="marketplace-min-price" className="text-muted-foreground text-xs font-medium">
+              Minimum price
+            </Label>
+            <Input
+              id="marketplace-min-price"
+              type="number"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              placeholder="No minimum"
+              value={minimumPrice}
+              onChange={(event) => setMinimumPrice(event.target.value)}
+              aria-label="Minimum offer price"
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="marketplace-max-price" className="text-muted-foreground text-xs font-medium">
+              Maximum price
+            </Label>
+            <Input
+              id="marketplace-max-price"
+              type="number"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              placeholder="No maximum"
+              value={maximumPrice}
+              onChange={(event) => setMaximumPrice(event.target.value)}
+              aria-label="Maximum offer price"
+            />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="marketplace-sort" className="text-muted-foreground text-xs font-medium">
@@ -683,6 +724,8 @@ export default function UnifiedMarketplaceSearch({
                 setRetailer('all')
                 setCondition('all')
                 setCurrency('all')
+                setMinimumPrice('')
+                setMaximumPrice('')
               }}
             >
               Clear filters
@@ -704,12 +747,16 @@ export default function UnifiedMarketplaceSearch({
                   setRetailer('all')
                   setCondition('all')
                   setCurrency('all')
+                  setMinimumPrice('')
+                  setMaximumPrice('')
                   setSort('bestMatch')
                 }}
                 disabled={
                   retailer === 'all' &&
                   condition === 'all' &&
                   currency === 'all' &&
+                  minimumPrice === '' &&
+                  maximumPrice === '' &&
                   sort === 'bestMatch'
                 }
               >
