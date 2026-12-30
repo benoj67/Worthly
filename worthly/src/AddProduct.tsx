@@ -62,7 +62,7 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="border-border/80 bg-card rounded-xl border p-5 shadow-sm"
+      className="rounded-xl border border-border/80 bg-card p-5 shadow-sm"
     >
       <h3 className="text-base font-semibold tracking-tight">Add a product</h3>
 
