@@ -79,7 +79,13 @@ function App() {
   const [hasMoreProducts, setHasMoreProducts] = useState(false)
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
   const [watchlistProducts, setWatchlistProducts] = useState<ApiProduct[]>([])
-  const [recentlyViewedIds, setRecentlyViewedIds] = useState<number[]>(() => readRecentlyViewed(window.localStorage))
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<number[]>(() => {
+    try {
+      return readRecentlyViewed(window.localStorage)
+    } catch {
+      return []
+    }
+  })
   const [recentlyViewedProducts, setRecentlyViewedProducts] = useState<ApiProduct[]>([])
   const [apiError, setApiError] = useState('')
   const [adminTokenInput, setAdminTokenInput] = useState('')
@@ -249,7 +255,6 @@ function App() {
   }, [initialSearch, initialCategory, initialSort, queryClient])
 
   function openProduct(product: ApiProduct) {
-    setRecentlyViewedIds((current) => addRecentlyViewedProduct(current, product.id))
     const url = new URL(window.location.href)
     url.searchParams.set('product', String(product.id))
     window.history.pushState({}, '', url)
@@ -320,8 +325,18 @@ function App() {
   }, [legacyMigrationAttempted, legacyWatchlist, queryClient])
 
   useEffect(() => {
-    persistRecentlyViewed(window.localStorage, recentlyViewedIds)
+    try {
+      persistRecentlyViewed(window.localStorage, recentlyViewedIds)
+    } catch {
+      // Recently viewed history remains available in memory for this session.
+    }
   }, [recentlyViewedIds])
+
+  useEffect(() => {
+    if (selectedProduct) {
+      setRecentlyViewedIds((current) => addRecentlyViewedProduct(current, selectedProduct.id))
+    }
+  }, [selectedProduct])
 
   useEffect(() => {
     if (!watchlistReady) return
