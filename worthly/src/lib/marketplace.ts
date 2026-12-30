@@ -101,9 +101,9 @@ export function marketplaceRelevanceScore(title: string, query: string): number 
   const normalize = (value: string): string =>
     value
       .normalize('NFKD')
-      .replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .toLocaleLowerCase()
-      .replace(/[^\\p{L}\\p{N}]+/gu, ' ')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
       .trim()
 
   const normalizedTitle = normalize(title)
@@ -113,8 +113,8 @@ export function marketplaceRelevanceScore(title: string, query: string): number 
   if (normalizedTitle.startsWith(normalizedQuery)) return 800
   if (normalizedTitle.includes(normalizedQuery)) return 600
 
-  const titleTokens = new Set(normalizedTitle.split(/\\s+/))
-  const queryTokens = Array.from(new Set(normalizedQuery.split(/\\s+/)))
+  const titleTokens = new Set(normalizedTitle.split(/\s+/))
+  const queryTokens = Array.from(new Set(normalizedQuery.split(/\s+/)))
   const matchedTokens = queryTokens.filter((token) => titleTokens.has(token)).length
   if (matchedTokens === 0) return 0
 
