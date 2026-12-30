@@ -127,7 +127,7 @@ export default function UnifiedMarketplaceSearch({
   const [providerState, setProviderState] = useState<Record<string, ProviderState>>({
     'eBay Canada': 'loading',
     'Amazon.ca': 'loading',
-    'Worthly catalogue': 'loading',
+    'Worthly stored offers': 'loading',
   })
   const [providerErrors, setProviderErrors] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
@@ -153,7 +153,7 @@ export default function UnifiedMarketplaceSearch({
     setProviderState({
       'eBay Canada': 'loading',
       'Amazon.ca': 'loading',
-      'Worthly catalogue': 'loading',
+      'Worthly stored offers': 'loading',
     })
     setLoading(true)
     setSelectedOfferIds([])
@@ -173,7 +173,7 @@ export default function UnifiedMarketplaceSearch({
         setProviderState({
           'eBay Canada': 'loading',
           'Amazon.ca': 'loading',
-          'Worthly catalogue': 'loading',
+          'Worthly stored offers': 'loading',
         })
         setProviderErrors([])
         setLoading(false)
@@ -190,7 +190,7 @@ export default function UnifiedMarketplaceSearch({
       setProviderState({
         'eBay Canada': 'loading',
         'Amazon.ca': 'loading',
-        'Worthly catalogue': 'loading',
+        'Worthly stored offers': 'loading',
       })
 
       const ebayParams = new URLSearchParams({
@@ -232,7 +232,7 @@ export default function UnifiedMarketplaceSearch({
         }).then(async (response) => {
           const data = await response.json().catch(() => null)
           if (!response.ok)
-            throw new Error(data?.detail || 'Worthly retailer catalogue search is unavailable.')
+            throw new Error(data?.detail || 'Worthly stored retailer offers are unavailable.')
           return data
         }),
       ])
@@ -317,14 +317,14 @@ export default function UnifiedMarketplaceSearch({
 
       const catalogue = requests[2]
       if (catalogue.status === 'fulfilled') {
-        nextState['Worthly catalogue'] = 'ready'
+        nextState['Worthly stored offers'] = 'ready'
         for (const [index, item] of (catalogue.value.items || []).entries()) {
           const amount = parseMarketplaceAmount(item.price)
           merged.push({
             id: `catalogue:${item.id || index}`,
             productId: item.product_id,
             retailer: item.retailer || 'Connected retailer',
-            title: item.title || 'Untitled catalogue offer',
+            title: item.title || 'Untitled stored offer',
             price: amount,
             currency: item.currency || 'CAD',
             imageUrl: item.image_url || null,
@@ -332,15 +332,15 @@ export default function UnifiedMarketplaceSearch({
             condition: null,
             seller: null,
             shipping: null,
-            availability: item.availability || 'Availability recorded in Worthly catalogue',
+            availability: item.availability || 'Availability recorded by Worthly',
             placement: 'product_comparison',
-            source: item.source || 'Worthly retailer catalogue',
+            source: item.source || 'Worthly stored retailer data',
             recordedAt: item.recorded_at || null,
             sourceUpdatedAt: item.source_updated_at || null,
           })
         }
       } else {
-        nextState['Worthly catalogue'] = 'error'
+        nextState['Worthly stored offers'] = 'error'
         if (lastSuccessfulSearch.current.query === normalized) {
           merged.push(
             ...lastSuccessfulSearch.current.offers.filter(
@@ -350,7 +350,7 @@ export default function UnifiedMarketplaceSearch({
         }
         if (catalogue.reason?.name !== 'AbortError')
           errors.push(
-            `Worthly catalogue: ${catalogue.reason instanceof Error ? catalogue.reason.message : 'Search unavailable'}`,
+            `Worthly stored offers: ${catalogue.reason instanceof Error ? catalogue.reason.message : 'Search unavailable'}`,
           )
       }
 
@@ -481,7 +481,7 @@ export default function UnifiedMarketplaceSearch({
       id="marketplace-results"
       className="mx-auto max-w-7xl px-5 pt-5 pb-8 lg:px-8"
       aria-live="polite"
-      aria-busy={loading}
+      aria-busy={loading || catalogueLoading}
     >
       <div className="border-border/80 bg-card rounded-2xl border p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -707,13 +707,18 @@ export default function UnifiedMarketplaceSearch({
 
         {catalogueError && (
           <p role="status" className="text-muted-foreground mt-4 text-sm">
-            Worthly catalogue products could not be loaded: {catalogueError}
+            Worthly products could not be loaded: {catalogueError}
           </p>
         )}
 
         {catalogueLoading && catalogueProducts.length === 0 && (
           <p role="status" className="text-muted-foreground mt-4 text-sm">
-            Searching Worthly’s product catalogue…
+            Loading Worthly products…
+          </p>
+        )}
+        {!catalogueLoading && catalogueProducts.length === 0 && query.trim().length >= 2 && (
+          <p className="text-muted-foreground mt-4 rounded-xl border border-dashed p-5 text-sm">
+            No matching Worthly products were found. Available retailer listings are shown below.
           </p>
         )}
 
