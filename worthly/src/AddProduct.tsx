@@ -74,14 +74,12 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Product name"
-          className="border-input bg-background rounded-lg border px-3 py-2.5"
         />
 
         <Input
           value={brand}
           onChange={(e) => setBrand(e.target.value)}
           placeholder="Brand"
-          className="border-input bg-background rounded-lg border px-3 py-2.5"
         />
 
         <Select
@@ -90,7 +88,7 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
         >
           <SelectTrigger
             aria-label="Product category"
-            className="border-input bg-background w-full rounded-lg border px-3 py-2.5"
+            className="w-full"
           >
             <SelectValue placeholder="Select a category" />
           </SelectTrigger>
@@ -108,7 +106,6 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
           value={modelNumber}
           onChange={(e) => setModelNumber(e.target.value)}
           placeholder="Model number (optional)"
-          className="border-input bg-background rounded-lg border px-3 py-2.5"
         />
 
         <Textarea
@@ -123,7 +120,7 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
       <Button
         type="submit"
         disabled={loading}
-        className="mt-5 rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
+        className="mt-5"
       >
         {loading ? 'Adding product...' : 'Add product'}
       </Button>

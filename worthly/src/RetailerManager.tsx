@@ -78,7 +78,6 @@ export default function RetailerManager({ adminToken }: Props) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Retailer name"
-          className="border-input bg-background w-full rounded-lg border px-3 py-2.5"
         />
 
         <Input
@@ -86,13 +85,11 @@ export default function RetailerManager({ adminToken }: Props) {
           value={website}
           onChange={(e) => setWebsite(e.target.value)}
           placeholder="Website (optional, e.g. https://example.ca)"
-          className="border-input bg-background w-full rounded-lg border px-3 py-2.5"
         />
 
         <Button
           type="submit"
           disabled={saving}
-          className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
         >
           {saving ? 'Saving...' : 'Add retailer'}
         </Button>
