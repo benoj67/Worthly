@@ -100,10 +100,7 @@ export default function AddProductPrice({ adminToken }: Props) {
             onValueChange={(value: string | null) => setProductId(value ?? '')}
             required
           >
-            <SelectTrigger
-              aria-label="Product"
-              className="w-full"
-            >
+            <SelectTrigger aria-label="Product" className="w-full">
               <SelectValue placeholder="Select a product" />
             </SelectTrigger>
             <SelectContent>
@@ -124,10 +121,7 @@ export default function AddProductPrice({ adminToken }: Props) {
             onValueChange={(value: string | null) => setRetailerId(value ?? '')}
             required
           >
-            <SelectTrigger
-              aria-label="Retailer"
-              className="w-full"
-            >
+            <SelectTrigger aria-label="Retailer" className="w-full">
               <SelectValue placeholder="Select a retailer" />
             </SelectTrigger>
             <SelectContent>
@@ -173,10 +167,7 @@ export default function AddProductPrice({ adminToken }: Props) {
           Currently in stock
         </Label>
 
-        <Button
-          type="submit"
-          disabled={saving || !products.length || !retailers.length}
-        >
+        <Button type="submit" disabled={saving || !products.length || !retailers.length}>
           {saving ? 'Saving price...' : 'Save product price'}
         </Button>
       </form>
