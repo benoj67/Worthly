@@ -1017,8 +1017,20 @@ function App() {
                         ['Description', comparedProducts.map((product) => product.description || 'Not listed')],
                       ] as const).map(([label, values]) => (
                         <tr key={label} className="border-border border-b last:border-0">
-                          <th scope="row" className="text-muted-foreground px-3 py-3 text-xs font-semibold">{label}</th>
-                          {values.map((value, index) => <td key={comparedProducts[index].id} className="px-3 py-3 align-top text-sm">{value}</td>)}
+                          <th
+                            scope="row"
+                            className="text-muted-foreground px-3 py-3 text-xs font-semibold"
+                          >
+                            {label}
+                          </th>
+                          {values.map((value, index) => (
+                            <td
+                              key={comparedProducts[index]?.id ?? index}
+                              className="px-3 py-3 align-top text-sm"
+                            >
+                              {value}
+                            </td>
+                          ))}
                         </tr>
                       ))}
                     </tbody>
