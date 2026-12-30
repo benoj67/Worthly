@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import ProductCard from './ProductCard'
+import { toggleComparedProduct } from './lib/productComparison'
 import { Button } from './components/ui/button'
 import { Badge } from './components/ui/badge'
 import { Input } from './components/ui/input'
@@ -101,6 +102,8 @@ function App() {
   const [adminChecking, setAdminChecking] = useState(false)
   const [healthRefreshKey, setHealthRefreshKey] = useState(0)
   const [selectedProduct, setSelectedProduct] = useState<ApiProduct | null>(null)
+  const [comparedProducts, setComparedProducts] = useState<ApiProduct[]>([])
+  const [compareMessage, setCompareMessage] = useState('')
 
   useEffect(() => {
     let active = true
@@ -281,6 +284,18 @@ function App() {
         ? current.filter((id) => id !== productId)
         : [...current, productId],
     )
+  }
+
+  function toggleCompare(product: ApiProduct) {
+    setComparedProducts((current) => {
+      const next = toggleComparedProduct(current, product)
+      if (next.length === current.length && !current.some((item) => item.id === product.id)) {
+        setCompareMessage('Compare up to four products at a time.')
+        return current
+      }
+      setCompareMessage('')
+      return next
+    })
   }
 
   useEffect(() => {
@@ -881,6 +896,8 @@ function App() {
                 catalogueError={apiError}
                 savedProductIds={watchlist}
                 onToggleSaved={toggleWatchlist}
+                comparingProductIds={comparedProducts.map((product) => product.id)}
+                onToggleCompare={toggleCompare}
                 onOpenProduct={openProduct}
               />
             </Suspense>
@@ -952,6 +969,10 @@ function App() {
                     product={product}
                     saved={watchlist.includes(product.id)}
                     onToggleSaved={() => toggleWatchlist(product.id)}
+
+                    comparing={comparedProducts.some((item) => item.id === product.id)}
+
+                    onToggleCompare={() => toggleCompare(product)}
                     onView={() => openProduct(product)}
                   />
                 ))}
@@ -1140,6 +1161,10 @@ function App() {
                   product={product}
                   saved={watchlist.includes(product.id)}
                   onToggleSaved={() => toggleWatchlist(product.id)}
+
+                  comparing={comparedProducts.some((item) => item.id === product.id)}
+
+                  onToggleCompare={() => toggleCompare(product)}
                   onView={() => openProduct(product)}
                 />
               ))}
@@ -1180,6 +1205,57 @@ function App() {
           id="compare"
           className="border-border bg-muted/40 scroll-mt-24 border-y px-5 py-12"
         >
+          <div className="mx-auto max-w-7xl lg:px-8">
+            <div className="border-border bg-card mb-6 rounded-2xl border p-5 shadow-sm sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Side-by-side research</p>
+                  <h2 className="mt-1 text-xl font-semibold tracking-tight">Compare catalogue products</h2>
+                  <p className="text-muted-foreground mt-1 text-sm">Select up to four products to compare their catalogue details.</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary">{comparedProducts.length}/4 selected</Badge>
+                  {comparedProducts.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => { setComparedProducts([]); setCompareMessage('') }}>Clear</Button>}
+                </div>
+              </div>
+              {compareMessage && <p className="text-destructive mt-3 text-sm" role="status">{compareMessage}</p>}
+              {comparedProducts.length === 0 ? (
+                <p className="text-muted-foreground mt-4 rounded-xl border border-dashed p-5 text-sm">Choose “Compare” on catalogue cards to build a side-by-side product comparison.</p>
+              ) : (
+                <div className="mt-5 overflow-x-auto">
+                  <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-border border-b">
+                        <th scope="col" className="text-muted-foreground w-36 px-3 py-3 text-xs font-semibold">Product detail</th>
+                        {comparedProducts.map((product) => (
+                          <th scope="col" key={product.id} className="min-w-40 px-3 py-3 align-top">
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="line-clamp-3 font-semibold">{product.name}</span>
+                              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${product.name} from comparison`} onClick={() => toggleCompare(product)}><X size={14} /></Button>
+                            </div>
+                            <Button type="button" variant="link" size="sm" className="mt-1 h-auto px-0" onClick={() => openProduct(product)}>View offers</Button>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {([
+                        ['Brand', comparedProducts.map((product) => product.brand || 'Not listed')],
+                        ['Category', comparedProducts.map((product) => product.category || 'Not listed')],
+                        ['Model number', comparedProducts.map((product) => product.model_number || 'Not listed')],
+                        ['Description', comparedProducts.map((product) => product.description || 'Not listed')],
+                      ] as const).map(([label, values]) => (
+                        <tr key={label} className="border-border border-b last:border-0">
+                          <th scope="row" className="text-muted-foreground px-3 py-3 text-xs font-semibold">{label}</th>
+                          {values.map((value, index) => <td key={comparedProducts[index].id} className="px-3 py-3 align-top text-sm">{value}</td>)}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
           <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2 lg:px-8">
             <div
               data-testid="price-intelligence-card"
@@ -1371,6 +1447,10 @@ function App() {
                   product={product}
                   saved={watchlist.includes(product.id)}
                   onToggleSaved={() => toggleWatchlist(product.id)}
+
+                  comparing={comparedProducts.some((item) => item.id === product.id)}
+
+                  onToggleCompare={() => toggleCompare(product)}
                   onView={() => openProduct(product)}
                 />
               ))}

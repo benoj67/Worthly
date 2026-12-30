@@ -38,10 +38,12 @@ type ProductCardProps = {
   product: ApiProduct
   saved: boolean
   onToggleSaved: () => void
+  comparing: boolean
+  onToggleCompare: () => void
   onView: () => void
 }
 
-function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps) {
+function ProductCard({ product, saved, onToggleSaved, comparing, onToggleCompare, onView }: ProductCardProps) {
   return (
     <Card className="group border-border/80 bg-card hover:border-primary/35 flex h-full flex-col overflow-hidden rounded-2xl shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-950/[0.06]">
       <Button
@@ -86,6 +88,9 @@ function ProductCard({ product, saved, onToggleSaved, onView }: ProductCardProps
             className="text-muted-foreground hover:text-primary h-9 w-9 shrink-0"
           >
             <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
+          </Button>
+          <Button type="button" variant={comparing ? 'secondary' : 'outline'} size="sm" onClick={onToggleCompare} aria-pressed={comparing} aria-label={comparing ? `Remove ${product.name} from comparison` : `Compare ${product.name}`} className="h-9 shrink-0 px-2 text-xs">
+            {comparing ? 'Comparing' : 'Compare'}
           </Button>
         </div>
 

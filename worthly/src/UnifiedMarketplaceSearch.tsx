@@ -87,6 +87,8 @@ type UnifiedMarketplaceSearchProps = {
   catalogueError: string
   savedProductIds: number[]
   onToggleSaved: (productId: number) => void
+  comparingProductIds: number[]
+  onToggleCompare: (product: ApiProduct) => void
   onOpenProduct: (product: ApiProduct) => void
 }
 
@@ -97,6 +99,8 @@ export default function UnifiedMarketplaceSearch({
   catalogueError,
   savedProductIds,
   onToggleSaved,
+  comparingProductIds,
+  onToggleCompare,
   onOpenProduct,
 }: UnifiedMarketplaceSearchProps) {
   const [offers, setOffers] = useState<MarketplaceOffer[]>([])
@@ -678,6 +682,8 @@ export default function UnifiedMarketplaceSearch({
                   product={product}
                   saved={savedProductIds.includes(product.id)}
                   onToggleSaved={() => onToggleSaved(product.id)}
+                  comparing={comparingProductIds.includes(product.id)}
+                  onToggleCompare={() => onToggleCompare(product)}
                   onView={() => onOpenProduct(product)}
                 />
               ))}
