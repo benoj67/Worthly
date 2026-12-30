@@ -678,7 +678,10 @@ export default function UnifiedMarketplaceSearch({
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="marketplace-min-price" className="text-muted-foreground text-xs font-medium">
+            <Label
+              htmlFor="marketplace-min-price"
+              className="text-muted-foreground text-xs font-medium"
+            >
               Minimum price
             </Label>
             <Input
@@ -695,7 +698,10 @@ export default function UnifiedMarketplaceSearch({
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="marketplace-max-price" className="text-muted-foreground text-xs font-medium">
+            <Label
+              htmlFor="marketplace-max-price"
+              className="text-muted-foreground text-xs font-medium"
+            >
               Maximum price
             </Label>
             <Input
@@ -712,7 +718,10 @@ export default function UnifiedMarketplaceSearch({
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="marketplace-sort" className="text-muted-foreground text-xs font-medium">
+            <Label
+              htmlFor="marketplace-sort"
+              className="text-muted-foreground text-xs font-medium"
+            >
               Sort retailer offers
             </Label>
             <Select
@@ -735,7 +744,9 @@ export default function UnifiedMarketplaceSearch({
         </div>
         <p
           className={
-            query.trim().length >= 2 ? 'text-muted-foreground mt-2 text-xs' : 'hidden'
+            query.trim().length >= 2
+              ? 'text-muted-foreground mt-2 text-xs'
+              : 'hidden'
           }
         >
           Price limits use each listing’s displayed currency. Select a currency to compare offers
@@ -746,7 +757,6 @@ export default function UnifiedMarketplaceSearch({
             Minimum price must be less than or equal to maximum price.
           </p>
         )}
-
 
         {catalogueError && (
           <p role="status" className="text-muted-foreground mt-4 text-sm">
