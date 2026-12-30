@@ -16,7 +16,7 @@ import {
 import type { ApiProduct } from './api/products'
 import { apiUrl } from './api/client'
 import { productQueries, productQueryKeys } from './api/queries'
-import { addRecentlyViewedProduct, persistRecentlyViewed, persistWatchlist, readRecentlyViewed } from './lib/storage'
+import { addRecentSearch, addRecentlyViewedProduct, persistRecentSearches, persistRecentlyViewed, persistWatchlist, readRecentSearches, readRecentlyViewed } from './lib/storage'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -87,6 +87,13 @@ function App() {
     }
   })
   const [recentlyViewedProducts, setRecentlyViewedProducts] = useState<ApiProduct[]>([])
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => {
+    try {
+      return readRecentSearches(window.localStorage)
+    } catch {
+      return []
+    }
+  })
   const [apiError, setApiError] = useState('')
   const [adminTokenInput, setAdminTokenInput] = useState('')
   const [adminToken, setAdminToken] = useState('')
@@ -326,6 +333,14 @@ function App() {
 
   useEffect(() => {
     try {
+      persistRecentSearches(window.localStorage, recentSearches)
+    } catch {
+      // Recent searches remain available in memory for this session.
+    }
+  }, [recentSearches])
+
+  useEffect(() => {
+    try {
       persistRecentlyViewed(window.localStorage, recentlyViewedIds)
     } catch {
       // Recently viewed history remains available in memory for this session.
@@ -480,6 +495,7 @@ function App() {
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setRecentSearches((current) => addRecentSearch(current, search))
     void runSearch(search)
   }
 
@@ -716,6 +732,7 @@ function App() {
                     key={term}
                     onClick={() => {
                       setSearch(term)
+                      setRecentSearches((current) => addRecentSearch(current, term))
                       void runSearch(term)
                     }}
                     className="rounded-full border border-emerald-800/15 bg-white/80 px-3 py-1.5 font-medium text-slate-700 shadow-sm transition hover:border-emerald-500/50 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 dark:border-emerald-200/20 dark:bg-[#0b1c2e]/65 dark:text-slate-200 dark:hover:border-emerald-300/70 dark:hover:bg-emerald-400/15 dark:hover:text-emerald-100"
@@ -724,6 +741,35 @@ function App() {
                   </Button>
                 ))}
               </div>
+              {recentSearches.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                  <span className="mr-1 font-semibold text-slate-800 dark:text-slate-200">Recent:</span>
+                  {recentSearches.map((term) => (
+                    <Button
+                      key={term}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSearch(term)
+                        void runSearch(term)
+                      }}
+                      className="h-8 rounded-full border-emerald-800/15 bg-white/70 px-3 text-slate-700 hover:border-emerald-500/50 hover:bg-emerald-50 dark:border-emerald-200/20 dark:bg-[#0b1c2e]/65 dark:text-slate-200 dark:hover:bg-emerald-400/15"
+                    >
+                      {term}
+                    </Button>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRecentSearches([])}
+                    className="h-8 px-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  >
+                    Clear
+                  </Button>
+                </div>
+              )}
             </div>
             <div className="relative mx-auto w-full max-w-xl">
               <div className="absolute inset-4 rounded-[3rem] bg-emerald-300/30 blur-3xl" />

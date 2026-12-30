@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { addRecentlyViewedProduct, parseRecentlyViewed, persistRecentlyViewed, persistWatchlist, readRecentlyViewed } from '../../src/lib/storage'
+import { addRecentSearch, addRecentlyViewedProduct, parseRecentSearches, parseRecentlyViewed, persistRecentSearches, persistRecentlyViewed, persistWatchlist, readRecentSearches, readRecentlyViewed } from '../../src/lib/storage'
 import { parsePriceAlerts, persistPriceAlerts, readPriceAlerts } from '../../src/lib/priceAlerts'
 
 describe('watchlist storage', () => {
@@ -123,5 +123,33 @@ describe('recently viewed product storage', () => {
     expect(readRecentlyViewed(storage)).toEqual([7, 2])
     expect(readRecentlyViewed({ getItem: () => { throw new Error('Storage blocked') } })).toEqual([])
     expect(persistRecentlyViewed({ setItem: () => { throw new Error('Storage blocked') } }, ids)).toBe(false)
+  })
+})
+
+
+describe('recent search storage', () => {
+  it('normalizes, deduplicates, and limits stored searches', () => {
+    expect(parseRecentSearches(JSON.stringify([' RTX 5070 ', 'iPhone 16', 'RTX 5070', '', 4])))
+      .toEqual(['RTX 5070', 'iPhone 16'])
+    expect(parseRecentSearches('{invalid json')).toEqual([])
+  })
+
+  it('moves a repeated query to the front without case-sensitive duplicates', () => {
+    expect(addRecentSearch(['iPhone 16', 'RTX 5070'], ' iphone 16 '))
+      .toEqual(['iphone 16', 'RTX 5070'])
+    expect(addRecentSearch(['one', 'two'], 'three')).toEqual(['three', 'one', 'two'])
+    expect(addRecentSearch(['one'], '   ')).toEqual(['one'])
+  })
+
+  it('persists and safely reads recent searches', () => {
+    const values = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    }
+    expect(persistRecentSearches(storage, ['RTX 5070'])).toBe(true)
+    expect(readRecentSearches(storage)).toEqual(['RTX 5070'])
+    expect(readRecentSearches({ getItem: () => { throw new Error('Storage blocked') } })).toEqual([])
+    expect(persistRecentSearches({ setItem: () => { throw new Error('Storage blocked') } }, ['x'])).toBe(false)
   })
 })

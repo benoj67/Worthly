@@ -53,3 +53,45 @@ export function persistRecentlyViewed(storage: KeyValueStorage, ids: readonly nu
     return false
   }
 }
+
+
+const RECENT_SEARCHES_KEY = 'worthly-recent-searches'
+const MAX_RECENT_SEARCHES = 6
+
+export function parseRecentSearches(value: string | null): string[] {
+  if (!value) return []
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (!Array.isArray(parsed)) return []
+    const searches = parsed.filter(
+      (query): query is string => typeof query === 'string' && query.trim().length > 0,
+    )
+    return Array.from(new Set(searches.map((query) => query.trim()))).slice(0, MAX_RECENT_SEARCHES)
+  } catch {
+    return []
+  }
+}
+
+export function addRecentSearch(searches: readonly string[], query: string): string[] {
+  const normalized = query.trim()
+  if (!normalized) return [...searches].slice(0, MAX_RECENT_SEARCHES)
+  return [normalized, ...searches.filter((item) => item.toLocaleLowerCase() !== normalized.toLocaleLowerCase())]
+    .slice(0, MAX_RECENT_SEARCHES)
+}
+
+export function readRecentSearches(storage: Pick<Storage, 'getItem'>): string[] {
+  try {
+    return parseRecentSearches(storage.getItem(RECENT_SEARCHES_KEY))
+  } catch {
+    return []
+  }
+}
+
+export function persistRecentSearches(storage: KeyValueStorage, searches: readonly string[]): boolean {
+  try {
+    storage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(searches.slice(0, MAX_RECENT_SEARCHES)))
+    return true
+  } catch {
+    return false
+  }
+}
