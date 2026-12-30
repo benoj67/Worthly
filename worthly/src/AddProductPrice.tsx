@@ -102,7 +102,7 @@ export default function AddProductPrice({ adminToken }: Props) {
           >
             <SelectTrigger
               aria-label="Product"
-              className="border-input bg-background w-full rounded-lg border px-3 py-2.5"
+              className="w-full"
             >
               <SelectValue placeholder="Select a product" />
             </SelectTrigger>
@@ -126,7 +126,7 @@ export default function AddProductPrice({ adminToken }: Props) {
           >
             <SelectTrigger
               aria-label="Retailer"
-              className="border-input bg-background w-full rounded-lg border px-3 py-2.5"
+              className="w-full"
             >
               <SelectValue placeholder="Select a retailer" />
             </SelectTrigger>
@@ -151,7 +151,6 @@ export default function AddProductPrice({ adminToken }: Props) {
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder="999.99"
-            className="border-input bg-background w-full rounded-lg border px-3 py-2.5"
           />
         </div>
 
@@ -163,7 +162,6 @@ export default function AddProductPrice({ adminToken }: Props) {
             value={productUrl}
             onChange={(e) => setProductUrl(e.target.value)}
             placeholder="https://example.ca/product"
-            className="border-input bg-background w-full rounded-lg border px-3 py-2.5"
           />
         </div>
 
@@ -178,7 +176,6 @@ export default function AddProductPrice({ adminToken }: Props) {
         <Button
           type="submit"
           disabled={saving || !products.length || !retailers.length}
-          className="rounded-xl bg-[#16a36a] px-5 py-3 font-semibold text-white disabled:opacity-50"
         >
           {saving ? 'Saving price...' : 'Save product price'}
         </Button>
