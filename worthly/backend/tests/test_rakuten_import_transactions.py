@@ -239,7 +239,6 @@ def test_import_does_not_match_mpn_across_different_brands(
     assert db.query(models.RetailerOffer).one().product_id != product.id
 
 
-
 def test_import_does_not_choose_between_ambiguous_same_brand_mpn_matches(
     import_session: tuple[Session, int],
 ) -> None:
