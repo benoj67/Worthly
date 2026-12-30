@@ -11,6 +11,21 @@ import {
 } from '../../src/lib/marketplace'
 
 describe('marketplace display helpers', () => {
+  it('ranks exact, prefix, phrase, and token matches consistently', () => {
+    expect(marketplaceRelevanceScore('iPhone 16 Pro', 'iPhone 16 Pro')).toBe(1_000)
+    expect(marketplaceRelevanceScore('iPhone 16 Pro case', 'iPhone 16')).toBe(800)
+    expect(marketplaceRelevanceScore('Protective case for iPhone 16', 'iPhone 16')).toBe(600)
+    expect(marketplaceRelevanceScore('Case for iPhone 16', 'iPhone 16 Pro')).toBe(87)
+    expect(marketplaceRelevanceScore('Wireless charging pad', 'iPhone 16')).toBe(0)
+  })
+
+  it('normalizes punctuation, casing, and diacritics for relevance matching', () => {
+    expect(marketplaceRelevanceScore('Café-style coffee maker', 'café style')).toBe(600)
+    expect(marketplaceRelevanceScore('IPHONE—16', 'iphone 16')).toBe(1_000)
+    expect(marketplaceRelevanceScore('   ', 'phone')).toBe(0)
+    expect(marketplaceRelevanceScore('phone case', '   ')).toBe(0)
+  })
+
   it('labels verification freshness using a supplied clock', () => {
     const now = Date.parse('2026-12-26T12:00:00.000Z')
 
