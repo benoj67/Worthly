@@ -592,3 +592,53 @@ def test_application_token_rechecks_cache_after_acquiring_lock(
 
     monkeypatch.setattr(ebay_api, "_request_json", unexpected_request)
     assert ebay_api.get_application_token() == "token-refreshed-by-another-thread"
+
+
+
+def test_item_normalization_handles_malformed_provider_shapes():
+    normalized = ebay_api._normalise_item(
+        {
+            "itemId": 123,
+            "title": {"unexpected": "object"},
+            "price": "not-an-object",
+            "image": ["not", "an", "object"],
+            "seller": None,
+            "shippingOptions": [None, "invalid"],
+            "buyingOptions": "FIXED_PRICE",
+            "itemLocation": "Canada",
+            "itemWebUrl": "https://www.ebay.ca/itm/123",
+        }
+    )
+
+    assert normalized == {
+        "item_id": None,
+        "title": None,
+        "price": None,
+        "currency": None,
+        "image_url": None,
+        "item_url": "https://www.ebay.ca/itm/123",
+        "affiliate_url": None,
+        "condition": None,
+        "seller": None,
+        "shipping_cost": None,
+        "buying_options": [],
+        "item_location": None,
+        "item_creation_date": None,
+    }
+
+
+def test_item_normalization_filters_malformed_shipping_and_buying_options():
+    normalized = ebay_api._normalise_item(
+        {
+            "price": {"value": "12.50", "currency": "CAD"},
+            "shippingOptions": ["invalid", {"shippingCost": {"value": "4.99"}}],
+            "buyingOptions": ["FIXED_PRICE", None, 123],
+            "itemLocation": {"country": "CA"},
+        }
+    )
+
+    assert normalized["price"] == "12.50"
+    assert normalized["currency"] == "CAD"
+    assert normalized["shipping_cost"] is None
+    assert normalized["buying_options"] == ["FIXED_PRICE"]
+    assert normalized["item_location"] == "CA"
