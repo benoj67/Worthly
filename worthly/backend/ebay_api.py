@@ -442,7 +442,11 @@ def search_items(
     payload = _request_json(f"{EBAY_BROWSE_URL}?{params}", headers)
     raw_items = payload.get("itemSummaries")
     items = (
-        [_normalise_item(cast(dict[str, Any], item)) for item in raw_items if isinstance(item, dict)]
+        [
+            _normalise_item(cast(dict[str, Any], item))
+            for item in raw_items
+            if isinstance(item, dict)
+        ]
         if isinstance(raw_items, list)
         else []
     )
