@@ -512,7 +512,14 @@ export default function UnifiedMarketplaceSearch({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">{catalogueProducts.length + offers.length} results</Badge>
+            <Badge variant="secondary">
+              {catalogueProducts.length} {catalogueProducts.length === 1 ? 'product' : 'products'}
+            </Badge>
+            {offers.length > 0 && (
+              <Badge variant="outline">
+                {offers.length} retailer {offers.length === 1 ? 'listing' : 'listings'}
+              </Badge>
+            )}
             {query.trim().length >= 2 && (
               <Badge variant="outline">
                 {readyCount}/{totalProviders} sources responding
