@@ -4,6 +4,7 @@ import {
   formatMarketplaceMoney,
   latestMarketplaceTimestamp,
   marketplaceKnownTotal,
+  marketplaceHasKnownShipping,
   marketplaceRelevanceScore,
   parseMarketplaceAmount,
   safeRetailerUrl,
@@ -74,6 +75,15 @@ describe('marketplace display helpers', () => {
     expect(marketplaceKnownTotal(-1, 5)).toBeNull()
     expect(marketplaceKnownTotal(100, Number.POSITIVE_INFINITY)).toBeNull()
     expect(marketplaceKnownTotal(Number.MAX_VALUE, Number.MAX_VALUE)).toBeNull()
+  })
+
+  it('distinguishes known shipping amounts from unknown or invalid amounts', () => {
+    expect(marketplaceHasKnownShipping(0)).toBe(true)
+    expect(marketplaceHasKnownShipping(8.99)).toBe(true)
+    expect(marketplaceHasKnownShipping(null)).toBe(false)
+    expect(marketplaceHasKnownShipping(-1)).toBe(false)
+    expect(marketplaceHasKnownShipping(Number.NaN)).toBe(false)
+    expect(marketplaceHasKnownShipping(Number.POSITIVE_INFINITY)).toBe(false)
   })
 
   it('normalizes non-negative marketplace prices and rejects invalid amounts', () => {
