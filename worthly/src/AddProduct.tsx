@@ -86,10 +86,7 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
           value={category}
           onValueChange={(value: string | null) => setCategory(value ?? 'Computers')}
         >
-          <SelectTrigger
-            aria-label="Product category"
-            className="w-full"
-          >
+          <SelectTrigger aria-label="Product category" className="w-full">
             <SelectValue placeholder="Select a category" />
           </SelectTrigger>
           <SelectContent>
@@ -117,11 +114,7 @@ export default function AddProduct({ onProductAdded, adminToken }: Props) {
         />
       </div>
 
-      <Button
-        type="submit"
-        disabled={loading}
-        className="mt-5"
-      >
+      <Button type="submit" disabled={loading} className="mt-5">
         {loading ? 'Adding product...' : 'Add product'}
       </Button>
 
