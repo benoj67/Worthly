@@ -471,7 +471,7 @@ export default function UnifiedMarketplaceSearch({
     return () => window.clearTimeout(resetTimer)
   }, [offers, retailer, condition, currency])
 
-  if (query.trim().length < 2 && catalogueProducts.length === 0 && !catalogueLoading) return null
+  if (query.trim().length < 2 && catalogueProducts.length === 0 && !catalogueLoading && !catalogueError) return null
 
   const readyCount = Object.values(providerState).filter((value) => value === 'ready').length
   const totalProviders = Object.keys(providerState).length
@@ -508,8 +508,7 @@ export default function UnifiedMarketplaceSearch({
           </div>
         </div>
 
-        {query.trim().length >= 2 && (
-        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-9">
+        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-b py-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <Label htmlFor="marketplace-category" className="text-muted-foreground text-xs font-medium">
               Category
@@ -541,6 +540,9 @@ export default function UnifiedMarketplaceSearch({
               </SelectContent>
             </Select>
           </div>
+        </div>
+        {query.trim().length >= 2 && (
+        <div className="border-border/70 mt-5 grid grid-cols-1 gap-3 border-y py-4 sm:grid-cols-2 xl:grid-cols-7">
           <div className="grid gap-1.5">
             <Label
               htmlFor="marketplace-retailer"
@@ -715,7 +717,7 @@ export default function UnifiedMarketplaceSearch({
           </p>
         )}
 
-        {catalogueProducts.length > 0 && (
+        {(catalogueProducts.length > 0 || catalogueLoading) && (
           <section aria-labelledby="worthly-product-results" className="mt-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
