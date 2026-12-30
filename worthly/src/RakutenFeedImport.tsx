@@ -140,7 +140,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
   }
 
   return (
-    <div className="border-border/80 bg-card rounded-xl border p-5 shadow-sm">
+    <div className="rounded-xl border border-border/80 bg-card p-5 shadow-sm">
       <h3 className="text-base font-semibold tracking-tight">Rakuten product feed import</h3>
       <p className="mt-1 text-sm text-(--muted)">
         Upload an approved advertiser's TXT or gzip feed. Imports are validated and saved as one
@@ -158,10 +158,7 @@ export default function RakutenFeedImport({ adminToken, onImported }: Props) {
             }}
             required
           >
-            <SelectTrigger
-              aria-label="Worthly retailer"
-              className="mt-2 w-full"
-            >
+            <SelectTrigger aria-label="Worthly retailer" className="mt-2 w-full">
               <SelectValue placeholder="Select the retailer represented by this feed" />
             </SelectTrigger>
             <SelectContent>

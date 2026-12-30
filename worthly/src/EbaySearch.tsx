@@ -162,7 +162,7 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
   }
 
   return (
-    <section className="border-border/80 bg-card mb-8 rounded-xl border p-5 shadow-sm">
+    <section className="mb-8 rounded-xl border border-border/80 bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold tracking-tight">eBay Canada live search</h3>
@@ -244,7 +244,7 @@ export default function EbaySearch({ adminToken, onImported }: Props) {
               {results.items.map((item, index) => (
                 <article
                   key={item.item_id || `${item.title}-${index}`}
-                  className="border-border flex gap-3 rounded-lg border p-3"
+                  className="flex gap-3 rounded-lg border border-border p-3"
                 >
                   {item.image_url ? (
                     <img
