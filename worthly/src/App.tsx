@@ -896,6 +896,8 @@ function App() {
                 catalogueError={apiError}
                 savedProductIds={watchlist}
                 onToggleSaved={toggleWatchlist}
+                comparingProductIds={comparedProducts.map((product) => product.id)}
+                onToggleCompare={toggleCompare}
                 onOpenProduct={openProduct}
               />
             </Suspense>
