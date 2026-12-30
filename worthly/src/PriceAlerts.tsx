@@ -2,10 +2,13 @@ import { Label } from './components/ui/label'
 import { useEffect, useMemo, useState } from 'react'
 import { Bell, Trash2, Info } from 'lucide-react'
 import type { ApiProduct } from './api/products'
+import { getProductPrices } from './api/prices'
+import type { ProductPrice } from './api/prices'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { Badge } from './components/ui/badge'
 import {
+  lowestInStockCadPrice,
   parsePriceAlertTarget,
   parsePriceAlerts,
   persistPriceAlerts,
@@ -36,6 +39,8 @@ function PriceAlerts({ products }: PriceAlertsProps) {
     }
   })
   const [storageWarning, setStorageWarning] = useState('')
+  const [priceSnapshots, setPriceSnapshots] = useState<Record<number, ProductPrice[]>>({})
+  const [priceLookupErrors, setPriceLookupErrors] = useState<number[]>([])
   const duplicateProductIds = useMemo(() => {
     const nameCounts = new Map<string, number>()
     for (const product of products) {
@@ -58,6 +63,33 @@ function PriceAlerts({ products }: PriceAlertsProps) {
     window.addEventListener('storage', syncAlerts)
     return () => window.removeEventListener('storage', syncAlerts)
   }, [])
+  useEffect(() => {
+    const controller = new AbortController()
+    const productIds = Array.from(new Set(
+      alerts.map((alert) => alert.productId).filter((id): id is number => id !== null),
+    ))
+    setPriceSnapshots({})
+    setPriceLookupErrors([])
+    if (productIds.length === 0) return () => controller.abort()
+
+    async function loadPriceSnapshots() {
+      const results = await Promise.all(productIds.map(async (productId) => {
+        try {
+          const prices = await getProductPrices(productId, controller.signal)
+          return { productId, prices, failed: false }
+        } catch {
+          return { productId, prices: [], failed: !controller.signal.aborted }
+        }
+      }))
+      if (controller.signal.aborted) return
+      setPriceSnapshots(Object.fromEntries(results.map(({ productId, prices }) => [productId, prices])))
+      setPriceLookupErrors(results.filter((result) => result.failed).map((result) => result.productId))
+    }
+
+    void loadPriceSnapshots()
+    return () => controller.abort()
+  }, [alerts])
+
   const [selectedProduct, setSelectedProduct] = useState('')
   const [targetPrice, setTargetPrice] = useState('')
   const [editingProductId, setEditingProductId] = useState<number | null>(null)
@@ -198,7 +230,7 @@ function PriceAlerts({ products }: PriceAlertsProps) {
             )}
             <div className="bg-muted/60 text-muted-foreground flex items-start gap-2 rounded-xl p-3 text-xs leading-5">
               <Info size={15} className="mt-0.5 shrink-0" /> Alerts are stored locally in this
-              browser. Automatic price monitoring and push notifications are not active yet.
+              browser. Worthly checks the latest recorded in-stock CAD offers when you open this page. Background monitoring and push notifications are not active yet.
             </div>
           </CardContent>
         </Card>
@@ -281,6 +313,29 @@ function PriceAlerts({ products }: PriceAlertsProps) {
                           </span>
                         </p>
                       )}
+                      {alert.productId !== null && (() => {
+                        const productPrices = priceSnapshots[alert.productId] ?? []
+                        const lowestPrice = lowestInStockCadPrice(productPrices)
+                        const lookupFailed = priceLookupErrors.includes(alert.productId)
+                        return (
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            {lowestPrice === null ? (
+                              <Badge variant="outline">
+                                {lookupFailed ? 'Price lookup unavailable' : 'No in-stock CAD offer'}
+                              </Badge>
+                            ) : lowestPrice <= alert.targetPrice ? (
+                              <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">Target reached</Badge>
+                            ) : (
+                              <Badge variant="secondary">Above target</Badge>
+                            )}
+                            <span className="text-muted-foreground text-xs">
+                              {lowestPrice === null
+                                ? 'No comparable in-stock CAD price is available.'
+                                : `Lowest recorded in-stock CAD offer: ${formatProductPrice(lowestPrice, 'CAD')}`}
+                            </span>
+                          </div>
+                        )
+                      })()}
                       {editingProductId === alert.productId && editError && (
                         <p role="alert" className="text-destructive mt-1 text-xs">
                           {editError}
