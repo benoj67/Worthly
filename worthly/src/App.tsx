@@ -484,6 +484,13 @@ function App() {
     [apiSort, selectedDatabaseCategory, queryClient],
   )
 
+  const handleCategoryChange = useCallback(
+    (value: string | null) => {
+      if (value !== null) void runSearch(activeSearch, value, apiSort)
+    },
+    [activeSearch, apiSort, runSearch],
+  )
+
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setRecentSearches((current) => addRecentSearch(current, search))
