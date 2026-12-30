@@ -711,11 +711,6 @@ export default function UnifiedMarketplaceSearch({
           </p>
         )}
 
-        {catalogueLoading && catalogueProducts.length === 0 && (
-          <p role="status" className="text-muted-foreground mt-4 text-sm">
-            Loading Worthly products…
-          </p>
-        )}
         {!catalogueLoading && catalogueProducts.length === 0 && query.trim().length >= 2 && (
           <p className="text-muted-foreground mt-4 rounded-xl border border-dashed p-5 text-sm">
             No matching Worthly products were found. Available retailer listings are shown below.
