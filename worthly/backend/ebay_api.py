@@ -327,30 +327,52 @@ def get_application_token() -> str:
         return token
 
 
+def _mapping(value: object) -> dict[str, Any]:
+    """Return an upstream JSON object only when the value has the expected shape."""
+    return cast(dict[str, Any], value) if isinstance(value, dict) else {}
+
+
+def _text_value(value: object) -> str | None:
+    """Keep malformed provider values out of the public response contract."""
+    return value if isinstance(value, str) else None
+
+
 def _normalise_item(item: dict[str, Any]) -> dict[str, Any]:
-    price = cast(dict[str, Any], item.get("price") or {})
-    image = cast(dict[str, Any], item.get("image") or {})
-    seller = cast(dict[str, Any], item.get("seller") or {})
-    shipping_options = cast(list[dict[str, Any]], item.get("shippingOptions") or [])
-    shipping_cost = None
-    if shipping_options:
-        shipping_details = cast(dict[str, Any], shipping_options[0].get("shippingCost") or {})
-        shipping_cost = shipping_details.get("value")
+    price = _mapping(item.get("price"))
+    image = _mapping(item.get("image"))
+    seller = _mapping(item.get("seller"))
+    raw_shipping_options = item.get("shippingOptions")
+    shipping_options = raw_shipping_options if isinstance(raw_shipping_options, list) else []
+    first_shipping_option = next(
+        (option for option in shipping_options if isinstance(option, dict)),
+        {},
+    )
+    shipping_details = _mapping(_mapping(first_shipping_option).get("shippingCost"))
+    shipping_cost = shipping_details.get("value")
+
+    raw_buying_options = item.get("buyingOptions")
+    buying_options = (
+        [option for option in raw_buying_options if isinstance(option, str)]
+        if isinstance(raw_buying_options, list)
+        else []
+    )
+    item_location = _mapping(item.get("itemLocation"))
 
     return {
-        "item_id": item.get("itemId"),
-        "title": item.get("title"),
+        "item_id": _text_value(item.get("itemId")),
+        "title": _text_value(item.get("title")),
         "price": price.get("value"),
-        "currency": price.get("currency"),
-        "image_url": image.get("imageUrl"),
-        "item_url": item.get("itemAffiliateWebUrl") or item.get("itemWebUrl"),
-        "affiliate_url": item.get("itemAffiliateWebUrl"),
-        "condition": item.get("condition"),
-        "seller": seller.get("username"),
+        "currency": _text_value(price.get("currency")),
+        "image_url": _text_value(image.get("imageUrl")),
+        "item_url": _text_value(item.get("itemAffiliateWebUrl"))
+        or _text_value(item.get("itemWebUrl")),
+        "affiliate_url": _text_value(item.get("itemAffiliateWebUrl")),
+        "condition": _text_value(item.get("condition")),
+        "seller": _text_value(seller.get("username")),
         "shipping_cost": shipping_cost,
-        "buying_options": item.get("buyingOptions") or [],
-        "item_location": cast(dict[str, Any], item.get("itemLocation") or {}).get("country"),
-        "item_creation_date": item.get("itemCreationDate"),
+        "buying_options": buying_options,
+        "item_location": _text_value(item_location.get("country")),
+        "item_creation_date": _text_value(item.get("itemCreationDate")),
     }
 
 
@@ -418,14 +440,24 @@ def search_items(
         headers["X-EBAY-C-ENDUSERCTX"] = affiliate_context
 
     payload = _request_json(f"{EBAY_BROWSE_URL}?{params}", headers)
-    raw_items = cast(list[dict[str, Any]], payload.get("itemSummaries") or [])
+    raw_items = payload.get("itemSummaries")
+    items = (
+        [
+            _normalise_item(cast(dict[str, Any], item))
+            for item in raw_items
+            if isinstance(item, dict)
+        ]
+        if isinstance(raw_items, list)
+        else []
+    )
+    total = payload.get("total")
     return {
         "marketplace_id": marketplace,
-        "total": payload.get("total", 0),
+        "total": total if isinstance(total, int) and not isinstance(total, bool) else 0,
         "limit": limit,
         "offset": offset,
         "affiliate_tracking_enabled": bool(campaign_id),
-        "items": [_normalise_item(item) for item in raw_items],
+        "items": items,
     }
 
 
