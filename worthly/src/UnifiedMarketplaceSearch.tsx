@@ -11,6 +11,7 @@ import {
   formatMarketplaceMoney,
   latestMarketplaceTimestamp,
   marketplaceKnownTotal,
+  marketplaceRelevanceScore,
   marketplacePriceNeedsRecheck,
   parseMarketplaceAmount,
   safeRetailerUrl,
