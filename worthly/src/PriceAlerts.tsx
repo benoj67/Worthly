@@ -165,7 +165,7 @@ function PriceAlerts({ products }: PriceAlertsProps) {
         </p>
         <h2 className="mt-2 text-3xl font-semibold tracking-tight">Price alerts</h2>
         <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-6">
-          Set a target price for products in Worthly's catalogue. Your alert preferences are saved
+          Set a target price for products you find on Worthly. Your alert preferences are saved
           in this browser.
         </p>
       </div>
