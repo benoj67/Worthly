@@ -134,8 +134,15 @@ function ProductDetails({ product, onBack, saved, onToggleSaved }: ProductDetail
             <span aria-live="polite" className="text-muted-foreground text-xs">
               {shareFeedback}
             </span>
-            <Button type="button" variant="outline" onClick={onToggleSaved} aria-pressed={saved} className="gap-2">
-              <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} /> {saved ? 'Saved to watchlist' : 'Save to watchlist'}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onToggleSaved}
+              aria-pressed={saved}
+              className="gap-2"
+            >
+              <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />{' '}
+              {saved ? 'Saved to watchlist' : 'Save to watchlist'}
             </Button>
             <Button type="button" variant="outline" onClick={handleShare} className="gap-2">
               <Share2 size={16} /> Share product

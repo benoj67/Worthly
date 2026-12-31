@@ -342,17 +342,20 @@ def _normalise_item(item: dict[str, Any]) -> dict[str, Any]:
     image = _mapping(item.get("image"))
     seller = _mapping(item.get("seller"))
     raw_shipping_options = item.get("shippingOptions")
-    shipping_options = raw_shipping_options if isinstance(raw_shipping_options, list) else []
-    first_shipping_option = next(
-        (option for option in shipping_options if isinstance(option, dict)),
-        {},
+    shipping_options: list[object] = (
+        cast(list[object], raw_shipping_options) if isinstance(raw_shipping_options, list) else []
     )
-    shipping_details = _mapping(_mapping(first_shipping_option).get("shippingCost"))
+    first_shipping_option: dict[str, Any] = {}
+    for option in shipping_options:
+        if isinstance(option, dict):
+            first_shipping_option = _mapping(cast(object, option))
+            break
+    shipping_details = _mapping(first_shipping_option.get("shippingCost"))
     shipping_cost = shipping_details.get("value")
 
     raw_buying_options = item.get("buyingOptions")
-    buying_options = (
-        [option for option in raw_buying_options if isinstance(option, str)]
+    buying_options: list[str] = (
+        [option for option in cast(list[object], raw_buying_options) if isinstance(option, str)]
         if isinstance(raw_buying_options, list)
         else []
     )
@@ -441,15 +444,11 @@ def search_items(
 
     payload = _request_json(f"{EBAY_BROWSE_URL}?{params}", headers)
     raw_items = payload.get("itemSummaries")
-    items = (
-        [
-            _normalise_item(cast(dict[str, Any], item))
-            for item in raw_items
-            if isinstance(item, dict)
-        ]
-        if isinstance(raw_items, list)
-        else []
-    )
+    items: list[dict[str, Any]] = []
+    if isinstance(raw_items, list):
+        for item in cast(list[object], raw_items):
+            if isinstance(item, dict):
+                items.append(_normalise_item(_mapping(cast(object, item))))
     total = payload.get("total")
     return {
         "marketplace_id": marketplace,

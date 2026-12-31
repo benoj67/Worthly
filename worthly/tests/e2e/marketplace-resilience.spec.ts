@@ -245,7 +245,9 @@ test('keeps previously available retailer offers when retrying sources that stil
   await page.getByRole('button', { name: 'Retry unavailable sources' }).click()
 
   await expect(page.getByText(/eBay Canada: eBay is still unavailable\./)).toBeVisible()
-  await expect(page.getByText(/Worthly catalogue: Catalogue is still unavailable\./)).toBeVisible()
+  await expect(
+    page.getByText(/Worthly stored offers: Catalogue is still unavailable\./),
+  ).toBeVisible()
   await expect(page.getByText('Previously available eBay headphones')).toBeVisible()
   await expect(page.getByText('Previously available catalogue headphones')).toBeVisible()
   expect(ebayAttempts).toBe(2)
@@ -710,8 +712,10 @@ test('shows catalogue products and live retailer listings in one unified search 
   await expect(
     page.getByRole('heading', { name: 'Search results for “wireless mouse”' }),
   ).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Worthly products' })).toBeVisible()
+  await expect(
+    page.locator('section[aria-labelledby="worthly-product-results"] h3').first(),
+  ).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Wireless Mouse Pro' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Retailer offers' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Retailer listings' })).toBeVisible()
   await expect(page.getByText('Wireless Mouse Pro listing')).toBeVisible()
 })

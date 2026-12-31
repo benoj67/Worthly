@@ -58,11 +58,11 @@ test.describe('Worthly storefront', () => {
     await page.goto('/')
 
     await expect(page.getByRole('heading', { name: 'Explore products and offers' })).toBeVisible()
-    await expect(page.getByText('Example wireless headphones')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Example wireless headphones' })).toBeVisible()
     await expect(page.getByLabel('Category')).toBeVisible()
     await expect(page.getByLabel('Sort products')).toBeVisible()
     await expect(page.locator('#catalogue-browser')).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Marketplace' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Marketplace' }).first()).toBeVisible()
   })
 
   test('persists the selected theme after a desktop reload', async ({ page }) => {
@@ -342,7 +342,7 @@ test.describe('Worthly storefront', () => {
     const results = page.locator('article')
     await expect(results).toHaveCount(2)
 
-    await page.getByRole('combobox', { name: 'Retailer offers', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Retailer listings', exact: true }).click()
     await page.getByRole('option', { name: 'Amazon.ca' }).click()
     await expect(results).toHaveCount(1)
     await expect(results.first()).toContainText('Amazon headphones')

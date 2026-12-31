@@ -15,25 +15,29 @@ export function persistWatchlist(
   }
 }
 
-
 const RECENTLY_VIEWED_KEY = 'worthly-recently-viewed'
 const MAX_RECENTLY_VIEWED = 8
 
-export function parseRecentlyViewed(value: string | null): number[] {
+function parseRecentlyViewed(value: string | null): number[] {
   if (!value) return []
   try {
     const parsed: unknown = JSON.parse(value)
     if (!Array.isArray(parsed)) return []
-    return Array.from(new Set(parsed.filter(
-      (id): id is number => typeof id === 'number' && Number.isSafeInteger(id) && id > 0,
-    ))).slice(0, MAX_RECENTLY_VIEWED)
+    return Array.from(
+      new Set(
+        parsed.filter(
+          (id): id is number => typeof id === 'number' && Number.isSafeInteger(id) && id > 0,
+        ),
+      ),
+    ).slice(0, MAX_RECENTLY_VIEWED)
   } catch {
     return []
   }
 }
 
 export function addRecentlyViewedProduct(ids: readonly number[], productId: number): number[] {
-  if (!Number.isSafeInteger(productId) || productId <= 0) return [...ids].slice(0, MAX_RECENTLY_VIEWED)
+  if (!Number.isSafeInteger(productId) || productId <= 0)
+    return [...ids].slice(0, MAX_RECENTLY_VIEWED)
   return [productId, ...ids.filter((id) => id !== productId)].slice(0, MAX_RECENTLY_VIEWED)
 }
 
@@ -54,11 +58,10 @@ export function persistRecentlyViewed(storage: KeyValueStorage, ids: readonly nu
   }
 }
 
-
 const RECENT_SEARCHES_KEY = 'worthly-recent-searches'
 const MAX_RECENT_SEARCHES = 6
 
-export function parseRecentSearches(value: string | null): string[] {
+function parseRecentSearches(value: string | null): string[] {
   if (!value) return []
   try {
     const parsed: unknown = JSON.parse(value)
@@ -75,8 +78,10 @@ export function parseRecentSearches(value: string | null): string[] {
 export function addRecentSearch(searches: readonly string[], query: string): string[] {
   const normalized = query.trim()
   if (!normalized) return [...searches].slice(0, MAX_RECENT_SEARCHES)
-  return [normalized, ...searches.filter((item) => item.toLocaleLowerCase() !== normalized.toLocaleLowerCase())]
-    .slice(0, MAX_RECENT_SEARCHES)
+  return [
+    normalized,
+    ...searches.filter((item) => item.toLocaleLowerCase() !== normalized.toLocaleLowerCase()),
+  ].slice(0, MAX_RECENT_SEARCHES)
 }
 
 export function readRecentSearches(storage: Pick<Storage, 'getItem'>): string[] {
@@ -87,7 +92,10 @@ export function readRecentSearches(storage: Pick<Storage, 'getItem'>): string[] 
   }
 }
 
-export function persistRecentSearches(storage: KeyValueStorage, searches: readonly string[]): boolean {
+export function persistRecentSearches(
+  storage: KeyValueStorage,
+  searches: readonly string[],
+): boolean {
   try {
     storage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(searches.slice(0, MAX_RECENT_SEARCHES)))
     return true

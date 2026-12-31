@@ -408,7 +408,8 @@ export default function UnifiedMarketplaceSearch({
     )
     if (sort === 'bestMatch') {
       return [...filtered].sort(
-        (a, b) => marketplaceRelevanceScore(b.title, query) - marketplaceRelevanceScore(a.title, query),
+        (a, b) =>
+          marketplaceRelevanceScore(b.title, query) - marketplaceRelevanceScore(a.title, query),
       )
     }
     if (sort === 'price-asc' || sort === 'price-desc')
@@ -448,7 +449,17 @@ export default function UnifiedMarketplaceSearch({
         (a, b) => a.retailer.localeCompare(b.retailer) || a.title.localeCompare(b.title),
       )
     return filtered
-  }, [offers, retailer, condition, currency, shippingFilter, minimumPrice, maximumPrice, sort, query])
+  }, [
+    offers,
+    retailer,
+    condition,
+    currency,
+    shippingFilter,
+    minimumPrice,
+    maximumPrice,
+    sort,
+    query,
+  ])
 
   useEffect(() => {
     if (offers.length === 0) return
@@ -507,8 +518,7 @@ export default function UnifiedMarketplaceSearch({
                 : 'Explore products and offers'}
             </h2>
             <p className="text-muted-foreground mt-2 text-sm">
-              Search once to discover products and compare available retailer listings in one
-              place.
+              Search once to discover products and compare available retailer listings in one place.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -730,10 +740,7 @@ export default function UnifiedMarketplaceSearch({
             />
           </div>
           <div className="grid gap-1.5">
-            <Label
-              htmlFor="marketplace-sort"
-              className="text-muted-foreground text-xs font-medium"
-            >
+            <Label htmlFor="marketplace-sort" className="text-muted-foreground text-xs font-medium">
               Sort retailer offers
             </Label>
             <Select
@@ -754,18 +761,12 @@ export default function UnifiedMarketplaceSearch({
             </Select>
           </div>
         </div>
-        <p
-          className={
-            query.trim().length >= 2
-              ? 'text-muted-foreground mt-2 text-xs'
-              : 'hidden'
-          }
-        >
-          Price limits use each listing’s displayed currency. Select a currency to compare offers
-          on the same basis.
+        <p className={query.trim().length >= 2 ? 'text-muted-foreground mt-2 text-xs' : 'hidden'}>
+          Price limits use each listing’s displayed currency. Select a currency to compare offers on
+          the same basis.
         </p>
         {query.trim().length >= 2 && invalidPriceRange && (
-          <p className="mt-2 text-sm text-destructive" role="alert">
+          <p className="text-destructive mt-2 text-sm" role="alert">
             Minimum price must be less than or equal to maximum price.
           </p>
         )}
@@ -786,10 +787,7 @@ export default function UnifiedMarketplaceSearch({
           <section aria-labelledby="worthly-product-results" className="mt-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3
-                  id="worthly-product-results"
-                  className="text-base font-semibold"
-                >
+                <h3 id="worthly-product-results" className="text-base font-semibold">
                   Products
                 </h3>
                 <p className="text-muted-foreground mt-1 text-xs">
@@ -846,7 +844,9 @@ export default function UnifiedMarketplaceSearch({
         </div>
 
         {query.trim().length < 2 && (
-          <p className="text-muted-foreground mt-4 text-sm">Enter a product name above to check live retailer listings alongside these products.</p>
+          <p className="text-muted-foreground mt-4 text-sm">
+            Enter a product name above to check live retailer listings alongside these products.
+          </p>
         )}
         {loading && offers.length === 0 && (
           <div

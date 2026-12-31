@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'bun:test'
-import { addRecentSearch, addRecentlyViewedProduct, parseRecentSearches, parseRecentlyViewed, persistRecentSearches, persistRecentlyViewed, persistWatchlist, readRecentSearches, readRecentlyViewed } from '../../src/lib/storage'
+import {
+  addRecentSearch,
+  addRecentlyViewedProduct,
+  persistRecentSearches,
+  persistRecentlyViewed,
+  persistWatchlist,
+  readRecentSearches,
+  readRecentlyViewed,
+} from '../../src/lib/storage'
 import { parsePriceAlerts, persistPriceAlerts, readPriceAlerts } from '../../src/lib/priceAlerts'
 
 describe('watchlist storage', () => {
@@ -98,12 +106,11 @@ describe('price alert storage', () => {
   })
 })
 
-
 describe('recently viewed product storage', () => {
   it('parses valid positive product IDs and removes duplicates', () => {
-    expect(parseRecentlyViewed('[3,2,3,0,-1,"4",5]')).toEqual([3, 2, 5])
-    expect(parseRecentlyViewed('{bad json')).toEqual([])
-    expect(parseRecentlyViewed('null')).toEqual([])
+    expect(readRecentlyViewed({ getItem: () => '[3,2,3,0,-1,"4",5]' })).toEqual([3, 2, 5])
+    expect(readRecentlyViewed({ getItem: () => '{bad json' })).toEqual([])
+    expect(readRecentlyViewed({ getItem: () => 'null' })).toEqual([])
   })
 
   it('moves a viewed product to the front without duplicates', () => {
@@ -121,22 +128,41 @@ describe('recently viewed product storage', () => {
     const ids = addRecentlyViewedProduct([2], 7)
     expect(persistRecentlyViewed(storage, ids)).toBe(true)
     expect(readRecentlyViewed(storage)).toEqual([7, 2])
-    expect(readRecentlyViewed({ getItem: () => { throw new Error('Storage blocked') } })).toEqual([])
-    expect(persistRecentlyViewed({ setItem: () => { throw new Error('Storage blocked') } }, ids)).toBe(false)
+    expect(
+      readRecentlyViewed({
+        getItem: () => {
+          throw new Error('Storage blocked')
+        },
+      }),
+    ).toEqual([])
+    expect(
+      persistRecentlyViewed(
+        {
+          setItem: () => {
+            throw new Error('Storage blocked')
+          },
+        },
+        ids,
+      ),
+    ).toBe(false)
   })
 })
 
-
 describe('recent search storage', () => {
   it('normalizes, deduplicates, and limits stored searches', () => {
-    expect(parseRecentSearches(JSON.stringify([' RTX 5070 ', 'iPhone 16', 'RTX 5070', '', 4])))
-      .toEqual(['RTX 5070', 'iPhone 16'])
-    expect(parseRecentSearches('{invalid json')).toEqual([])
+    expect(
+      readRecentSearches({
+        getItem: () => JSON.stringify([' RTX 5070 ', 'iPhone 16', 'RTX 5070', '', 4]),
+      }),
+    ).toEqual(['RTX 5070', 'iPhone 16'])
+    expect(readRecentSearches({ getItem: () => '{invalid json' })).toEqual([])
   })
 
   it('moves a repeated query to the front without case-sensitive duplicates', () => {
-    expect(addRecentSearch(['iPhone 16', 'RTX 5070'], ' iphone 16 '))
-      .toEqual(['iphone 16', 'RTX 5070'])
+    expect(addRecentSearch(['iPhone 16', 'RTX 5070'], ' iphone 16 ')).toEqual([
+      'iphone 16',
+      'RTX 5070',
+    ])
     expect(addRecentSearch(['one', 'two'], 'three')).toEqual(['three', 'one', 'two'])
     expect(addRecentSearch(['one'], '   ')).toEqual(['one'])
   })
@@ -149,7 +175,22 @@ describe('recent search storage', () => {
     }
     expect(persistRecentSearches(storage, ['RTX 5070'])).toBe(true)
     expect(readRecentSearches(storage)).toEqual(['RTX 5070'])
-    expect(readRecentSearches({ getItem: () => { throw new Error('Storage blocked') } })).toEqual([])
-    expect(persistRecentSearches({ setItem: () => { throw new Error('Storage blocked') } }, ['x'])).toBe(false)
+    expect(
+      readRecentSearches({
+        getItem: () => {
+          throw new Error('Storage blocked')
+        },
+      }),
+    ).toEqual([])
+    expect(
+      persistRecentSearches(
+        {
+          setItem: () => {
+            throw new Error('Storage blocked')
+          },
+        },
+        ['x'],
+      ),
+    ).toBe(false)
   })
 })

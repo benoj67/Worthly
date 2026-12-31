@@ -115,24 +115,27 @@ describe('price alert storage helpers', () => {
   })
 })
 
-
 describe('price target progress', () => {
   it('uses only finite, non-negative, in-stock CAD offers', () => {
-    expect(lowestInStockCadPrice([
-      { price: 120, currency: 'CAD', in_stock: true },
-      { price: 95, currency: 'CAD', in_stock: true },
-      { price: 80, currency: 'USD', in_stock: true },
-      { price: 70, currency: 'CAD', in_stock: false },
-      { price: Number.NaN, currency: 'CAD', in_stock: true },
-      { price: -1, currency: 'CAD', in_stock: true },
-    ])).toBe(95)
+    expect(
+      lowestInStockCadPrice([
+        { price: 120, currency: 'CAD', in_stock: true },
+        { price: 95, currency: 'CAD', in_stock: true },
+        { price: 80, currency: 'USD', in_stock: true },
+        { price: 70, currency: 'CAD', in_stock: false },
+        { price: Number.NaN, currency: 'CAD', in_stock: true },
+        { price: -1, currency: 'CAD', in_stock: true },
+      ]),
+    ).toBe(95)
   })
 
   it('returns null when no comparable in-stock CAD price exists', () => {
     expect(lowestInStockCadPrice([])).toBeNull()
-    expect(lowestInStockCadPrice([
-      { price: 10, currency: 'USD', in_stock: true },
-      { price: 12, currency: 'CAD', in_stock: false },
-    ])).toBeNull()
+    expect(
+      lowestInStockCadPrice([
+        { price: 10, currency: 'USD', in_stock: true },
+        { price: 12, currency: 'CAD', in_stock: false },
+      ]),
+    ).toBeNull()
   })
 })
