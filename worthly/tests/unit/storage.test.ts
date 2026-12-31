@@ -2,8 +2,6 @@ import { describe, expect, it } from 'bun:test'
 import {
   addRecentSearch,
   addRecentlyViewedProduct,
-  parseRecentSearches,
-  parseRecentlyViewed,
   persistRecentSearches,
   persistRecentlyViewed,
   persistWatchlist,
@@ -110,9 +108,9 @@ describe('price alert storage', () => {
 
 describe('recently viewed product storage', () => {
   it('parses valid positive product IDs and removes duplicates', () => {
-    expect(parseRecentlyViewed('[3,2,3,0,-1,"4",5]')).toEqual([3, 2, 5])
-    expect(parseRecentlyViewed('{bad json')).toEqual([])
-    expect(parseRecentlyViewed('null')).toEqual([])
+    expect(readRecentlyViewed({ getItem: () => '[3,2,3,0,-1,"4",5]' })).toEqual([3, 2, 5])
+    expect(readRecentlyViewed({ getItem: () => '{bad json' })).toEqual([])
+    expect(readRecentlyViewed({ getItem: () => 'null' })).toEqual([])
   })
 
   it('moves a viewed product to the front without duplicates', () => {
@@ -153,9 +151,11 @@ describe('recently viewed product storage', () => {
 describe('recent search storage', () => {
   it('normalizes, deduplicates, and limits stored searches', () => {
     expect(
-      parseRecentSearches(JSON.stringify([' RTX 5070 ', 'iPhone 16', 'RTX 5070', '', 4])),
+      readRecentSearches({
+        getItem: () => JSON.stringify([' RTX 5070 ', 'iPhone 16', 'RTX 5070', '', 4]),
+      }),
     ).toEqual(['RTX 5070', 'iPhone 16'])
-    expect(parseRecentSearches('{invalid json')).toEqual([])
+    expect(readRecentSearches({ getItem: () => '{invalid json' })).toEqual([])
   })
 
   it('moves a repeated query to the front without case-sensitive duplicates', () => {
