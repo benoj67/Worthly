@@ -245,7 +245,9 @@ test('keeps previously available retailer offers when retrying sources that stil
   await page.getByRole('button', { name: 'Retry unavailable sources' }).click()
 
   await expect(page.getByText(/eBay Canada: eBay is still unavailable\./)).toBeVisible()
-  await expect(page.getByText(/Worthly stored offers: Catalogue is still unavailable\./)).toBeVisible()
+  await expect(
+    page.getByText(/Worthly stored offers: Catalogue is still unavailable\./),
+  ).toBeVisible()
   await expect(page.getByText('Previously available eBay headphones')).toBeVisible()
   await expect(page.getByText('Previously available catalogue headphones')).toBeVisible()
   expect(ebayAttempts).toBe(2)

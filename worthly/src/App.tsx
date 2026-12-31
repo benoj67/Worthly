@@ -9,7 +9,15 @@ import { Input } from './components/ui/input'
 import type { ApiProduct } from './api/products'
 import { apiUrl } from './api/client'
 import { productQueries, productQueryKeys } from './api/queries'
-import { addRecentSearch, addRecentlyViewedProduct, persistRecentSearches, persistRecentlyViewed, persistWatchlist, readRecentSearches, readRecentlyViewed } from './lib/storage'
+import {
+  addRecentSearch,
+  addRecentlyViewedProduct,
+  persistRecentSearches,
+  persistRecentlyViewed,
+  persistWatchlist,
+  readRecentSearches,
+  readRecentlyViewed,
+} from './lib/storage'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -372,19 +380,25 @@ function App() {
         setRecentlyViewedProducts([])
         return
       }
-      const results = await Promise.all(recentlyViewedIds.map(async (id) => {
-        try {
-          return await queryClient.fetchQuery(productQueries.byId(id))
-        } catch {
-          return null
-        }
-      }))
+      const results = await Promise.all(
+        recentlyViewedIds.map(async (id) => {
+          try {
+            return await queryClient.fetchQuery(productQueries.byId(id))
+          } catch {
+            return null
+          }
+        }),
+      )
       if (!cancelled) {
-        setRecentlyViewedProducts(results.filter((product): product is ApiProduct => product !== null))
+        setRecentlyViewedProducts(
+          results.filter((product): product is ApiProduct => product !== null),
+        )
       }
     }
     void loadRecentProducts()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [recentlyViewedIds, queryClient])
 
   useEffect(() => {
@@ -530,7 +544,9 @@ function App() {
   const navigation = [
     { label: 'Explore', href: '#explore' },
     { label: 'Marketplace', href: '#products' },
-    ...(recentlyViewedProducts.length > 0 ? [{ label: 'Recently viewed', href: '#recently-viewed' }] : []),
+    ...(recentlyViewedProducts.length > 0
+      ? [{ label: 'Recently viewed', href: '#recently-viewed' }]
+      : []),
     { label: 'Compare', href: '#compare' },
     { label: 'Watchlist', href: '#watchlist' },
     { label: 'Price Alerts', href: '#price-alerts' },
@@ -736,7 +752,9 @@ function App() {
               </div>
               {recentSearches.length > 0 && (
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                  <span className="mr-1 font-semibold text-slate-800 dark:text-slate-200">Recent:</span>
+                  <span className="mr-1 font-semibold text-slate-800 dark:text-slate-200">
+                    Recent:
+                  </span>
                   {recentSearches.map((term) => (
                     <Button
                       key={term}
@@ -897,10 +915,7 @@ function App() {
           <div className="mx-auto max-w-7xl px-5 py-6 lg:px-8">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-sm font-semibold tracking-tight">Explore categories</h2>
-              <a
-                href="#products"
-                className="text-primary text-xs font-semibold hover:underline"
-              >
+              <a href="#products" className="text-primary text-xs font-semibold hover:underline">
                 Browse marketplace <ArrowRight size={13} className="inline" />
               </a>
             </div>
@@ -945,11 +960,22 @@ function App() {
             <div className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">Pick up where you left off</p>
+                  <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">
+                    Pick up where you left off
+                  </p>
                   <h2 className="mt-1 text-xl font-semibold tracking-tight">Recently viewed</h2>
-                  <p className="text-muted-foreground mt-1 text-sm">Your latest product visits, saved on this device.</p>
+                  <p className="text-muted-foreground mt-1 text-sm">
+                    Your latest product visits, saved on this device.
+                  </p>
                 </div>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setRecentlyViewedIds([])}>Clear history</Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setRecentlyViewedIds([])}
+                >
+                  Clear history
+                </Button>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {recentlyViewedProducts.map((product) => (
@@ -978,42 +1004,99 @@ function App() {
             <div className="border-border bg-card mb-6 rounded-2xl border p-5 shadow-sm sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">Side-by-side research</p>
+                  <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">
+                    Side-by-side research
+                  </p>
                   <h2 className="mt-1 text-xl font-semibold tracking-tight">Compare products</h2>
-                  <p className="text-muted-foreground mt-1 text-sm">Select up to four products to compare their details side by side.</p>
+                  <p className="text-muted-foreground mt-1 text-sm">
+                    Select up to four products to compare their details side by side.
+                  </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary">{comparedProducts.length}/4 selected</Badge>
-                  {comparedProducts.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => { setComparedProducts([]); setCompareMessage('') }}>Clear</Button>}
+                  {comparedProducts.length > 0 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setComparedProducts([])
+                        setCompareMessage('')
+                      }}
+                    >
+                      Clear
+                    </Button>
+                  )}
                 </div>
               </div>
-              {compareMessage && <p className="text-destructive mt-3 text-sm" role="status">{compareMessage}</p>}
+              {compareMessage && (
+                <p className="text-destructive mt-3 text-sm" role="status">
+                  {compareMessage}
+                </p>
+              )}
               {comparedProducts.length === 0 ? (
-                <p className="text-muted-foreground mt-4 rounded-xl border border-dashed p-5 text-sm">Choose “Compare” on product cards to build a side-by-side comparison.</p>
+                <p className="text-muted-foreground mt-4 rounded-xl border border-dashed p-5 text-sm">
+                  Choose “Compare” on product cards to build a side-by-side comparison.
+                </p>
               ) : (
                 <div className="mt-5 overflow-x-auto">
                   <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-border border-b">
-                        <th scope="col" className="text-muted-foreground w-36 px-3 py-3 text-xs font-semibold">Product detail</th>
+                        <th
+                          scope="col"
+                          className="text-muted-foreground w-36 px-3 py-3 text-xs font-semibold"
+                        >
+                          Product detail
+                        </th>
                         {comparedProducts.map((product) => (
                           <th scope="col" key={product.id} className="min-w-40 px-3 py-3 align-top">
                             <div className="flex items-start justify-between gap-2">
                               <span className="line-clamp-3 font-semibold">{product.name}</span>
-                              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${product.name} from comparison`} onClick={() => toggleCompare(product)}><X size={14} /></Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={`Remove ${product.name} from comparison`}
+                                onClick={() => toggleCompare(product)}
+                              >
+                                <X size={14} />
+                              </Button>
                             </div>
-                            <Button type="button" variant="link" size="sm" className="mt-1 h-auto px-0" onClick={() => openProduct(product)}>View offers</Button>
+                            <Button
+                              type="button"
+                              variant="link"
+                              size="sm"
+                              className="mt-1 h-auto px-0"
+                              onClick={() => openProduct(product)}
+                            >
+                              View offers
+                            </Button>
                           </th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {([
-                        ['Brand', comparedProducts.map((product) => product.brand || 'Not listed')],
-                        ['Category', comparedProducts.map((product) => product.category || 'Not listed')],
-                        ['Model number', comparedProducts.map((product) => product.model_number || 'Not listed')],
-                        ['Description', comparedProducts.map((product) => product.description || 'Not listed')],
-                      ] as const).map(([label, values]) => (
+                      {(
+                        [
+                          [
+                            'Brand',
+                            comparedProducts.map((product) => product.brand || 'Not listed'),
+                          ],
+                          [
+                            'Category',
+                            comparedProducts.map((product) => product.category || 'Not listed'),
+                          ],
+                          [
+                            'Model number',
+                            comparedProducts.map((product) => product.model_number || 'Not listed'),
+                          ],
+                          [
+                            'Description',
+                            comparedProducts.map((product) => product.description || 'Not listed'),
+                          ],
+                        ] as const
+                      ).map(([label, values]) => (
                         <tr key={label} className="border-border border-b last:border-0">
                           <th
                             scope="row"
@@ -1208,8 +1291,8 @@ function App() {
               </div>
               <h3 className="mt-4 text-base font-semibold">Your watchlist is ready when you are</h3>
               <p className="text-muted-foreground mx-auto mt-2 max-w-md text-sm leading-6">
-                Save products from the marketplace using the bookmark icon. They’ll be collected here
-                for quick access.
+                Save products from the marketplace using the bookmark icon. They’ll be collected
+                here for quick access.
               </p>
               <Button
                 className="mt-5"
@@ -1238,8 +1321,8 @@ function App() {
             </div>
           ) : (
             <div className="border-border bg-card text-muted-foreground rounded-2xl border p-6 text-sm">
-              Your saved products are being refreshed. If a product is no longer
-              available, it may not appear here.
+              Your saved products are being refreshed. If a product is no longer available, it may
+              not appear here.
             </div>
           )}
         </div>

@@ -3,7 +3,15 @@ import type { ApiProduct } from '../../src/api/products'
 import { MAX_COMPARE_PRODUCTS, toggleComparedProduct } from '../../src/lib/productComparison'
 
 function product(id: number): ApiProduct {
-  return { id, name: `Product ${id}`, brand: 'Example', category: 'Electronics', description: null, model_number: null, image_url: null }
+  return {
+    id,
+    name: `Product ${id}`,
+    brand: 'Example',
+    category: 'Electronics',
+    description: null,
+    model_number: null,
+    image_url: null,
+  }
 }
 
 describe('catalogue product comparison', () => {
