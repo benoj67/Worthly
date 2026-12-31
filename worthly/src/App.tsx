@@ -106,7 +106,10 @@ function App() {
       }
       try {
         const product = await queryClient.fetchQuery(productQueries.byId(id))
-        if (active) setSelectedProduct(product)
+        if (active) {
+          setSelectedProduct(product)
+          setRecentlyViewedIds((current) => addRecentlyViewedProduct(current, product.id))
+        }
       } catch {
         if (active) setSelectedProduct(null)
       }
@@ -259,6 +262,7 @@ function App() {
     url.searchParams.set('product', String(product.id))
     window.history.pushState({}, '', url)
     setSelectedProduct(product)
+    setRecentlyViewedIds((current) => addRecentlyViewedProduct(current, product.id))
   }
 
   function closeProduct() {
@@ -351,12 +355,6 @@ function App() {
       // Recently viewed history remains available in memory for this session.
     }
   }, [recentlyViewedIds])
-
-  useEffect(() => {
-    if (selectedProduct) {
-      setRecentlyViewedIds((current) => addRecentlyViewedProduct(current, selectedProduct.id))
-    }
-  }, [selectedProduct])
 
   useEffect(() => {
     if (!watchlistReady) return
