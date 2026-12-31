@@ -68,8 +68,6 @@ function PriceAlerts({ products }: PriceAlertsProps) {
     const productIds = Array.from(new Set(
       alerts.map((alert) => alert.productId).filter((id): id is number => id !== null),
     ))
-    setPriceSnapshots({})
-    setPriceLookupErrors([])
     if (productIds.length === 0) return () => controller.abort()
 
     async function loadPriceSnapshots() {
