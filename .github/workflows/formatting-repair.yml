@@ -1,0 +1,47 @@
+name: One-time Worthly formatting repair
+
+on:
+  push:
+    branches:
+      - fix/latest-ci-failures
+
+permissions:
+  contents: write
+
+concurrency:
+  group: formatting-repair-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repair branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.5.0
+      - name: Install frontend dependencies
+        working-directory: worthly
+        run: bun install --frozen-lockfile
+      - name: Format frontend and QA files
+        working-directory: worthly
+        run: |
+          bun run format
+          bunx --bun prettier --write package.json knip.json playwright.config.ts tests/unit/bun-runtime.test.ts tests/unit/products.test.ts tests/e2e/home.spec.ts lighthouserc.cjs ../renovate.json "../.github/workflows/*.yml"
+      - name: Commit formatting-only changes
+        run: |
+          if git diff --quiet; then
+            echo "No formatting changes are needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add worthly
+          git add renovate.json .github/workflows
+          git commit -m "style: normalize frontend formatting"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
