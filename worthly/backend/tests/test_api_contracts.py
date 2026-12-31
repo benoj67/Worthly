@@ -1480,3 +1480,65 @@ def test_rakuten_upload_routes_reject_decompressed_gzip_bombs(
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Decompressed feed exceeds the 25 MB limit"
+
+
+def test_admin_route_fails_closed_when_server_token_is_not_configured(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.delenv("WORTHLY_ADMIN_TOKEN", raising=False)
+
+    response: Response = client.get("/api/admin/verify")
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Admin access is not configured on the server."}
+
+
+def test_admin_route_rejects_an_incorrect_bearer_token(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "expected-admin-token")
+
+    response: Response = client.get(
+        "/api/admin/verify",
+        headers={"Authorization": "Bearer incorrect-admin-token"},
+    )
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+    assert response.json() == {"detail": "A valid admin token is required."}
+
+
+def test_admin_route_accepts_the_configured_bearer_token(
+    client: ApiTestClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("WORTHLY_ADMIN_TOKEN", "expected-admin-token")
+
+    response: Response = client.get(
+        "/api/admin/verify",
+        headers={"Authorization": "Bearer expected-admin-token"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"authorized": True}
+
+
+@pytest.mark.parametrize(
+    "configured",
+    [
+        "https://example.com/path",
+        "https://user:password@example.com",
+        "ftp://example.com",
+        "https://example.com?query=1",
+        "https://example.com#fragment",
+        "https://example.com:70000",
+    ],
+)
+def test_cors_parser_rejects_non_origin_values(configured: str):
+    with pytest.raises(RuntimeError, match="WORTHLY_CORS_ORIGINS contains an invalid origin"):
+        main._parse_cors_origins(configured)
+
+
+def test_cors_parser_normalizes_and_deduplicates_origins():
+    assert main._parse_cors_origins(
+        " HTTPS://Example.COM:443,https://example.com/,http://localhost:5173 "
+    ) == ["https://example.com", "http://localhost:5173"]
