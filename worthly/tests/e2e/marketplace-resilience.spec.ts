@@ -710,8 +710,8 @@ test('shows catalogue products and live retailer listings in one unified search 
   await expect(
     page.getByRole('heading', { name: 'Search results for “wireless mouse”' }),
   ).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Worthly products' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Wireless Mouse Pro' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Retailer offers' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Retailer listings' })).toBeVisible()
   await expect(page.getByText('Wireless Mouse Pro listing')).toBeVisible()
 })
