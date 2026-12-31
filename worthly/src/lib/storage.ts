@@ -18,7 +18,7 @@ export function persistWatchlist(
 const RECENTLY_VIEWED_KEY = 'worthly-recently-viewed'
 const MAX_RECENTLY_VIEWED = 8
 
-export function parseRecentlyViewed(value: string | null): number[] {
+function parseRecentlyViewed(value: string | null): number[] {
   if (!value) return []
   try {
     const parsed: unknown = JSON.parse(value)
@@ -61,7 +61,7 @@ export function persistRecentlyViewed(storage: KeyValueStorage, ids: readonly nu
 const RECENT_SEARCHES_KEY = 'worthly-recent-searches'
 const MAX_RECENT_SEARCHES = 6
 
-export function parseRecentSearches(value: string | null): string[] {
+function parseRecentSearches(value: string | null): string[] {
   if (!value) return []
   try {
     const parsed: unknown = JSON.parse(value)
