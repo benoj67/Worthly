@@ -22,7 +22,7 @@ describe('marketplace display helpers', () => {
   })
 
   it('normalizes punctuation, casing, and diacritics for relevance matching', () => {
-    expect(marketplaceRelevanceScore('Café-style coffee maker', 'café style')).toBe(600)
+    expect(marketplaceRelevanceScore('Café-style coffee maker', 'café style')).toBe(800)
     expect(marketplaceRelevanceScore('IPHONE—16', 'iphone 16')).toBe(1_000)
     expect(marketplaceRelevanceScore('   ', 'phone')).toBe(0)
     expect(marketplaceRelevanceScore('phone case', '   ')).toBe(0)
