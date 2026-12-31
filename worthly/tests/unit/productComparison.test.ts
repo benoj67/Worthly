@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { ApiProduct } from '../../src/api/products'
-import { MAX_COMPARE_PRODUCTS, toggleComparedProduct } from '../../src/lib/productComparison'
+import { toggleComparedProduct } from '../../src/lib/productComparison'
 
 function product(id: number): ApiProduct {
   return {
@@ -25,6 +25,5 @@ describe('catalogue product comparison', () => {
     const next = toggleComparedProduct(selected, product(5))
     expect(next.map((item) => item.id)).toEqual([1, 2, 3, 4])
     expect(next).not.toBe(selected)
-    expect(MAX_COMPARE_PRODUCTS).toBe(4)
   })
 })
