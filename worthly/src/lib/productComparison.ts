@@ -1,6 +1,6 @@
 import type { ApiProduct } from '../api/products'
 
-export const MAX_COMPARE_PRODUCTS = 4
+const MAX_COMPARE_PRODUCTS = 4
 
 export function toggleComparedProduct(
   products: readonly ApiProduct[],
