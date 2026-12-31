@@ -62,7 +62,7 @@ test.describe('Worthly storefront', () => {
     await expect(page.getByLabel('Category')).toBeVisible()
     await expect(page.getByLabel('Sort products')).toBeVisible()
     await expect(page.locator('#catalogue-browser')).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Marketplace' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Marketplace' }).first()).toBeVisible()
   })
 
   test('persists the selected theme after a desktop reload', async ({ page }) => {
