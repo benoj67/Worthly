@@ -348,7 +348,7 @@ def _normalise_item(item: dict[str, Any]) -> dict[str, Any]:
     first_shipping_option: dict[str, Any] = {}
     for option in shipping_options:
         if isinstance(option, dict):
-            first_shipping_option = _mapping(option)
+            first_shipping_option = _mapping(cast(object, option))
             break
     shipping_details = _mapping(first_shipping_option.get("shippingCost"))
     shipping_cost = shipping_details.get("value")
@@ -448,7 +448,7 @@ def search_items(
     if isinstance(raw_items, list):
         for item in cast(list[object], raw_items):
             if isinstance(item, dict):
-                items.append(_normalise_item(_mapping(item)))
+                items.append(_normalise_item(_mapping(cast(object, item))))
     total = payload.get("total")
     return {
         "marketplace_id": marketplace,
