@@ -712,10 +712,19 @@ test('shows catalogue products and live retailer listings in one unified search 
   await expect(
     page.getByRole('heading', { name: 'Search results for “wireless mouse”' }),
   ).toBeVisible()
+  const unifiedGrid = page.getByTestId('marketplace-results-grid')
+  await expect(unifiedGrid).toBeVisible()
+  await expect(unifiedGrid.locator(':scope > *')).toHaveCount(2)
   await expect(
-    page.locator('section[aria-labelledby="worthly-product-results"] h3').first(),
+    unifiedGrid.getByRole('heading', { name: 'Wireless Mouse Pro', exact: true }),
   ).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Wireless Mouse Pro' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Retailer listings' })).toBeVisible()
-  await expect(page.getByText('Wireless Mouse Pro listing')).toBeVisible()
+  await expect(unifiedGrid.getByText('Wireless Mouse Pro listing')).toBeVisible()
+  await expect(
+    unifiedGrid.getByRole('button', { name: 'Save Wireless Mouse Pro to watchlist' }),
+  ).toBeVisible()
+  await expect(
+    unifiedGrid.getByRole('button', { name: 'Compare Wireless Mouse Pro' }),
+  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Retailer listings' })).toHaveCount(0)
+  await expect(page.locator('section[aria-labelledby="worthly-product-results"]')).toHaveCount(0)
 })
