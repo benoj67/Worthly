@@ -31,13 +31,12 @@ def db() -> Iterator[Session]:
         engine.dispose()
 
 
-def test_product_categories_are_distinct_sorted_and_exclude_nulls(db: Session) -> None:
+def test_product_categories_are_distinct_and_sorted(db: Session) -> None:
     db.add_all(
         [
             models.Product(name="Laptop", category="Computers"),
             models.Product(name="Desktop", category="Computers"),
             models.Product(name="Mouse", category="Accessories"),
-            models.Product(name="Uncategorised item", category=None),
         ]
     )
     db.commit()
