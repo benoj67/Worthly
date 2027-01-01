@@ -879,7 +879,7 @@ export default function UnifiedMarketplaceSearch({
           </div>
         )}
 
-        {visibleOffers.length > 0 && (
+        {(visibleOffers.length > 0 || catalogueProducts.length > 0) && (
           <>
             <div className="mt-4 flex items-center justify-between gap-3">
               <p className="text-muted-foreground text-xs">
