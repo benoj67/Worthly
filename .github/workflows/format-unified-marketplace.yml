@@ -1,5 +1,8 @@
 name: Format Worthly sources
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - fix/unified-marketplace-ci-regressions
