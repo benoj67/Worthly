@@ -349,7 +349,9 @@ test.describe('Worthly storefront', () => {
 
     await page.getByRole('button', { name: 'Reset filters' }).click()
     await expect(results).toHaveCount(2)
-    await expect(page.getByText('Showing 2 of 2 retailer offers and 0 Worthly products')).toBeVisible()
+    await expect(
+      page.getByText('Showing 2 of 2 retailer offers and 0 Worthly products'),
+    ).toBeVisible()
   })
 })
 

@@ -883,8 +883,9 @@ export default function UnifiedMarketplaceSearch({
           <>
             <div className="mt-4 flex items-center justify-between gap-3">
               <p className="text-muted-foreground text-xs">
-                Showing {visibleOffers.length} of {offers.length} retailer offers and {catalogueProducts.length} Worthly products · currencies stay separate;
-                CAD appears first and is not converted.
+                Showing {visibleOffers.length} of {offers.length} retailer offers and{' '}
+                {catalogueProducts.length} Worthly products · currencies stay separate; CAD appears
+                first and is not converted.
               </p>
               <Button
                 size="sm"
@@ -1026,7 +1027,10 @@ export default function UnifiedMarketplaceSearch({
                 </p>
               </section>
             )}
-            <div data-testid="marketplace-results-grid" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+            <div
+              data-testid="marketplace-results-grid"
+              className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+            >
               {catalogueProducts.map((product) => (
                 <ProductCard
                   key={`catalogue-${product.id}`}

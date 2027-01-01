@@ -555,7 +555,7 @@ function App() {
 
   if (selectedProduct) {
     return (
-      <div className="min-h-screen bg-background text-foreground">
+      <div className="bg-background text-foreground min-h-screen">
         <Suspense
           fallback={
             <div
@@ -578,7 +578,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
+    <div className="bg-background text-foreground min-h-screen transition-colors duration-200">
       <header className="border-border text-foreground sticky top-0 z-50 border-b bg-white/95 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-[#101c2c]/95 dark:text-white">
         <div className="mx-auto flex h-17 max-w-7xl items-center justify-between px-5 lg:px-8">
           <a href="#" className="flex items-center gap-2">
@@ -606,7 +606,7 @@ function App() {
             <Button
               variant="ghost"
               onClick={toggleTheme}
-              className="rounded-xl border border-border p-2.5 transition hover:bg-background"
+              className="border-border hover:bg-background rounded-xl border p-2.5 transition"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-pressed={darkMode}
               title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -626,7 +626,7 @@ function App() {
             <Button
               variant="ghost"
               onClick={toggleTheme}
-              className="hover:bg-muted rounded-lg border border-border p-2 transition"
+              className="hover:bg-muted border-border rounded-lg border p-2 transition"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-pressed={darkMode}
               title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -637,7 +637,7 @@ function App() {
               variant="ghost"
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="rounded-lg border border-border p-2"
+              className="border-border rounded-lg border p-2"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-primary-navigation"
@@ -1358,7 +1358,7 @@ function App() {
                 value={adminTokenInput}
                 onChange={(event) => setAdminTokenInput(event.target.value)}
                 placeholder="Admin token"
-                className="min-w-0 flex-1 rounded-xl border border-border bg-background p-3"
+                className="border-border bg-background min-w-0 flex-1 rounded-xl border p-3"
                 required
               />
               <Button
@@ -1440,7 +1440,7 @@ function App() {
         )}
       </section>
 
-      <footer className="border-t border-border bg-(--surface)">
+      <footer className="border-border border-t bg-(--surface)">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between lg:px-8">
           <div>
             <a href="#" className="text-xl font-bold tracking-tight">

@@ -91,7 +91,7 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
           type="button"
           onClick={() => void loadHealth()}
           disabled={loading}
-          className="rounded-xl border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+          className="border-border rounded-xl border px-4 py-2 text-sm font-semibold disabled:opacity-50"
         >
           {loading ? 'Refreshing…' : 'Refresh health'}
         </Button>
@@ -106,7 +106,7 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
         <>
           <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {metrics.map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-border p-3">
+              <div key={label} className="border-border rounded-lg border p-3">
                 <dt className="text-xs text-(--muted)">{label}</dt>
                 <dd className="mt-1 text-2xl font-bold tabular-nums">{value.toLocaleString()}</dd>
               </div>
@@ -123,7 +123,7 @@ export default function CatalogueHealth({ adminToken, refreshKey = 0 }: Props) {
             </p>
           </div>
           {health.products === 0 && (
-            <p className="mt-4 rounded-lg border border-border p-3 text-sm">
+            <p className="border-border mt-4 rounded-lg border p-3 text-sm">
               Your catalogue is empty. Add a retailer, then import an approved product feed to start
               populating Worthly with real products and prices.
             </p>
