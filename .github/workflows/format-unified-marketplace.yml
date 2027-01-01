@@ -1,0 +1,34 @@
+name: Format Worthly sources
+on:
+  push:
+    branches:
+      - fix/unified-marketplace-ci-regressions
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/unified-marketplace-ci-regressions
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+        working-directory: worthly
+      - name: Apply repository Prettier formatting
+        run: bun run format
+        working-directory: worthly
+      - name: Commit formatting changes
+        run: |
+          if git diff --quiet; then
+            echo "All files are already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add worthly
+          git commit -m "style: apply repository Prettier formatting"
+          git push origin HEAD:fix/unified-marketplace-ci-regressions
