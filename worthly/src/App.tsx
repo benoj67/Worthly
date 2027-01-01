@@ -555,7 +555,7 @@ function App() {
 
   if (selectedProduct) {
     return (
-      <div className="min-h-screen bg-(--background) text-(--foreground)">
+      <div className="min-h-screen bg-background text-foreground">
         <Suspense
           fallback={
             <div
@@ -578,9 +578,9 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-(--background) text-(--foreground) transition-colors duration-200">
+    <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
       <header className="border-border text-foreground sticky top-0 z-50 border-b bg-white/95 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-[#101c2c]/95 dark:text-white">
-        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-5 lg:px-8">
+        <div className="mx-auto flex h-17 max-w-7xl items-center justify-between px-5 lg:px-8">
           <a href="#" className="flex items-center gap-2">
             <div className="bg-primary flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold text-[#06251b] shadow-sm">
               W
@@ -606,7 +606,7 @@ function App() {
             <Button
               variant="ghost"
               onClick={toggleTheme}
-              className="rounded-xl border border-(--border) p-2.5 transition hover:bg-(--background)"
+              className="rounded-xl border border-border p-2.5 transition hover:bg-background"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-pressed={darkMode}
               title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -626,7 +626,7 @@ function App() {
             <Button
               variant="ghost"
               onClick={toggleTheme}
-              className="hover:bg-muted rounded-lg border border-(--border) p-2 transition"
+              className="hover:bg-muted rounded-lg border border-border p-2 transition"
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-pressed={darkMode}
               title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -637,7 +637,7 @@ function App() {
               variant="ghost"
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="rounded-lg border border-(--border) p-2"
+              className="rounded-lg border border-border p-2"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-primary-navigation"
@@ -669,7 +669,7 @@ function App() {
 
       <main>
         <section className="border-border text-foreground relative isolate overflow-hidden border-b bg-[linear-gradient(115deg,#f8fafc_0%,#eff6f5_58%,#ecfdf5_100%)] dark:bg-[linear-gradient(115deg,#101c2c_0%,#142b3d_58%,#0d3b31_100%)] dark:text-white">
-          <div className="pointer-events-none absolute -top-36 -right-24 h-[34rem] w-[34rem] rounded-full bg-emerald-300/35 blur-3xl dark:bg-emerald-300/25" />
+          <div className="pointer-events-none absolute -top-36 -right-24 h-136 w-136 rounded-full bg-emerald-300/35 blur-3xl dark:bg-emerald-300/25" />
           <div className="pointer-events-none absolute top-20 right-[28%] h-64 w-64 rounded-full bg-sky-200/45 blur-3xl dark:bg-emerald-500/10" />
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:py-16 lg:grid-cols-[1fr_1fr] lg:px-8 lg:py-20">
             <div className="relative z-10">
@@ -933,7 +933,7 @@ function App() {
                       .getElementById('products')
                       ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                   }}
-                  className={`group focus-visible:outline-ring flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border px-3 py-4 text-center transition hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 ${selectedDatabaseCategory === category ? 'border-primary bg-primary/[0.08] shadow-sm' : 'border-border/80 bg-background hover:border-primary/40 hover:bg-primary/[0.04]'}`}
+                  className={`group focus-visible:outline-ring flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border px-3 py-4 text-center transition hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 ${selectedDatabaseCategory === category ? 'border-primary bg-primary/8 shadow-sm' : 'border-border/80 bg-background hover:border-primary/40 hover:bg-primary/4'}`}
                 >
                   <span
                     className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${selectedDatabaseCategory === category ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground'}`}
@@ -1040,7 +1040,7 @@ function App() {
                 </p>
               ) : (
                 <div className="mt-5 overflow-x-auto">
-                  <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                  <table className="w-full min-w-160 border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-border border-b">
                         <th
@@ -1358,7 +1358,7 @@ function App() {
                 value={adminTokenInput}
                 onChange={(event) => setAdminTokenInput(event.target.value)}
                 placeholder="Admin token"
-                className="min-w-0 flex-1 rounded-xl border border-(--border) bg-(--background) p-3"
+                className="min-w-0 flex-1 rounded-xl border border-border bg-background p-3"
                 required
               />
               <Button
@@ -1440,7 +1440,7 @@ function App() {
         )}
       </section>
 
-      <footer className="border-t border-(--border) bg-(--surface)">
+      <footer className="border-t border-border bg-(--surface)">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between lg:px-8">
           <div>
             <a href="#" className="text-xl font-bold tracking-tight">
