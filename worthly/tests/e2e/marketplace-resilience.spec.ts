@@ -715,7 +715,7 @@ test('shows catalogue products and live retailer listings in one unified search 
   const unifiedGrid = page.getByTestId('marketplace-results-grid')
   await expect(unifiedGrid).toBeVisible()
   await expect(unifiedGrid.locator(':scope > *')).toHaveCount(2)
-  await expect(unifiedGrid.getByRole('heading', { name: 'Wireless Mouse Pro' })).toBeVisible()
+  await expect(unifiedGrid.getByRole('heading', { name: 'Wireless Mouse Pro', exact: true })).toBeVisible()
   await expect(unifiedGrid.getByText('Wireless Mouse Pro listing')).toBeVisible()
   await expect(
     unifiedGrid.getByRole('button', { name: 'Save Wireless Mouse Pro to watchlist' }),
