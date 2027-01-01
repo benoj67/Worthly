@@ -720,7 +720,9 @@ test('shows catalogue products and live retailer listings in one unified search 
   await expect(
     unifiedGrid.getByRole('button', { name: 'Save Wireless Mouse Pro to watchlist' }),
   ).toBeVisible()
-  await expect(unifiedGrid.getByRole('button', { name: 'Compare Wireless Mouse Pro' })).toBeVisible()
+  await expect(
+    unifiedGrid.getByRole('button', { name: 'Compare Wireless Mouse Pro' }),
+  ).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Retailer listings' })).toHaveCount(0)
   await expect(page.locator('section[aria-labelledby="worthly-product-results"]')).toHaveCount(0)
 })
