@@ -783,65 +783,11 @@ export default function UnifiedMarketplaceSearch({
           </p>
         )}
 
-        {(catalogueProducts.length > 0 || catalogueLoading) && (
-          <section aria-labelledby="worthly-product-results" className="mt-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 id="worthly-product-results" className="text-base font-semibold">
-                  Products
-                </h3>
-                <p className="text-muted-foreground mt-1 text-xs">
-                  Product details and retailer listings, brought together in one marketplace.
-                </p>
-              </div>
-              <Badge variant="outline">
-                {catalogueProducts.length} {catalogueProducts.length === 1 ? 'product' : 'products'}
-              </Badge>
-            </div>
-            {catalogueLoading && catalogueProducts.length === 0 && (
-              <p role="status" className="text-muted-foreground py-4 text-sm">
-                Loading products…
-              </p>
-            )}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {catalogueProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  saved={savedProductIds.includes(product.id)}
-                  onToggleSaved={() => onToggleSaved(product.id)}
-                  comparing={comparingProductIds.includes(product.id)}
-                  onToggleCompare={() => onToggleCompare(product)}
-                  onView={() => onOpenProduct(product)}
-                />
-              ))}
-            </div>
-            {hasMoreProducts && (
-              <div className="mt-6 flex justify-center">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onLoadMoreProducts}
-                  disabled={loadingMoreProducts || catalogueLoading}
-                >
-                  {loadingMoreProducts ? 'Loading more…' : 'Load more products'}
-                </Button>
-              </div>
-            )}
-          </section>
+        {catalogueLoading && catalogueProducts.length === 0 && (
+          <p role="status" className="text-muted-foreground mt-5 py-4 text-sm">
+            Loading Worthly products…
+          </p>
         )}
-
-        <div className={catalogueProducts.length > 0 ? 'mt-7 border-t pt-5' : 'mt-5'}>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-base font-semibold">Retailer listings</h3>
-              <p className="text-muted-foreground mt-1 text-xs">
-                Live marketplace results and the latest available recorded prices.
-              </p>
-            </div>
-            <Badge variant="outline">{offers.length} listings</Badge>
-          </div>
-        </div>
 
         {query.trim().length < 2 && (
           <p className="text-muted-foreground mt-4 text-sm">
@@ -937,7 +883,7 @@ export default function UnifiedMarketplaceSearch({
           <>
             <div className="mt-4 flex items-center justify-between gap-3">
               <p className="text-muted-foreground text-xs">
-                Showing {visibleOffers.length} of {offers.length} offers · currencies stay separate;
+                Showing {catalogueProducts.length + visibleOffers.length} matched products and offers · currencies stay separate;
                 CAD appears first and is not converted.
               </p>
               <Button
@@ -1081,6 +1027,17 @@ export default function UnifiedMarketplaceSearch({
               </section>
             )}
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+              {catalogueProducts.map((product) => (
+                <ProductCard
+                  key={`catalogue-${product.id}`}
+                  product={product}
+                  saved={savedProductIds.includes(product.id)}
+                  onToggleSaved={() => onToggleSaved(product.id)}
+                  comparing={comparingProductIds.includes(product.id)}
+                  onToggleCompare={() => onToggleCompare(product)}
+                  onView={() => onOpenProduct(product)}
+                />
+              ))}
               {visibleOffers.map((offer) => (
                 <article
                   key={offer.id}
@@ -1222,6 +1179,18 @@ export default function UnifiedMarketplaceSearch({
                 </article>
               ))}
             </div>
+            {hasMoreProducts && (
+              <div className="mt-6 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onLoadMoreProducts}
+                  disabled={loadingMoreProducts || catalogueLoading}
+                >
+                  {loadingMoreProducts ? 'Loading more…' : 'Load more products'}
+                </Button>
+              </div>
+            )}
           </>
         )}
 
