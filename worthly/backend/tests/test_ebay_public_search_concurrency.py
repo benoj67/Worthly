@@ -52,9 +52,7 @@ def test_concurrent_identical_searches_share_one_upstream_request(
 
     def search(client_key: str) -> None:
         try:
-            results.append(
-                ebay_api.search_public_items("wireless keyboard", client_key=client_key)
-            )
+            results.append(ebay_api.search_public_items("wireless keyboard", client_key=client_key))
         except BaseException as exc:
             errors.append(exc)
 
