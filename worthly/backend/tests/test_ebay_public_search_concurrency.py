@@ -1,3 +1,4 @@
+# pyright: reportPrivateUsage=false
 """Concurrency and quota regression tests for public eBay search."""
 
 import os
